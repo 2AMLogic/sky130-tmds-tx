@@ -9,9 +9,6 @@ __pycache__/
 # (append-only record trail), so they escape the *.log rule.
 !sim/*/corners/**/*.log
 sim/build/
-# per-invocation harness scratch workspaces (kept for diagnosis, never evidence)
-sim/*/_build/
-sim/*/_selftest/
 # synthesis / P&R scratch
 flow/build/
 # klt's retained engine logs and scripts, written beside the flow/ requests
