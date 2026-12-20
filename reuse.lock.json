@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "imports": [
+    {
+      "from": "2AMLogic/gf180-tmds-tx",
+      "commit": "88355642da7f81456837d66e126772418f4397b6",
+      "license": "Apache-2.0",
+      "located_on": "2026-12-20",
+      "files": [
+        {
+          "path": "rtl/tmds_encoder.v",
+          "upstream": "rtl/tmds_encoder.v",
+          "git_blob_sha1": "2efb3a7f0f122cd0a14dee26c6cb4c5c46211986",
+          "sha256": "ff658e3dbadbd865f2a2c1cd45b0445835ba6306596d2efffb4d453ab144bff7",
+          "bytes": 16563
+        },
+        {
+          "path": "rtl/tmds_serializer.v",
+          "upstream": "rtl/tmds_serializer.v",
+          "git_blob_sha1": "99eff68e9630203e5070949825211c0394a2bd2e",
+          "sha256": "c02a76dbaec3a27089233eb2d933f112de37ec5a5d46e0bd0380adbb51c9324c",
+          "bytes": 10319
+        },
+        {
+          "path": "verification/_bench_runner.py",
+          "upstream": "verification/_bench_runner.py",
+          "git_blob_sha1": "d950dbe33465755a0b5f8e39f6a18ddf9763f948",
+          "sha256": "87ab0e61fa900260087552c0596475876e2e072c39cc41a32ed03299a49768ab",
+          "bytes": 4091
+        },
+        {
+          "path": "verification/requirements.txt",
+          "upstream": "verification/requirements.txt",
+          "git_blob_sha1": "2883f9a28e8c7a43728a6ee19c5b4fdf8ccace32",
+          "sha256": "1baa4d37562e52bb4e45bbe28e17bd7a4f54032a20ffd5cfde203607f17048df",
+          "bytes": 303
+        },
+        {
+          "path": "verification/tmds_encoder/tmds_model.py",
+          "upstream": "verification/tmds_encoder/tmds_model.py",
+          "git_blob_sha1": "74a31cf957f15b3c46a413557bb6634c3654bab0",
+          "sha256": "d217ffa5cbbfffb056adffac4069f3b2e057d17f01f66a3cbae208b88644f2b9",
+          "bytes": 6838
+        },
+        {
+          "path": "verification/tmds_encoder/test_tmds_encoder.py",
+          "upstream": "verification/tmds_encoder/test_tmds_encoder.py",
+          "git_blob_sha1": "1dd4c2475916c5e2e30d675d7466c81940cfce3f",
+          "sha256": "15e3419bf39dc2b76486017bab824d4ccb79d11dadcb5559bf071a94ce22c94e",
+          "bytes": 19969
+        },
+        {
+          "path": "verification/tmds_encoder/runner.py",
+          "upstream": "verification/tmds_encoder/runner.py",
+          "git_blob_sha1": "9114551ebd4c6bf3d6219539c0d1ab75827acd4a",
+          "sha256": "a7d5c4bb702c88069ea5a21d43ca432ef7e4ee97339c7e998c6e1530f646b0e4",
+          "bytes": 2666
+        },
+        {
+          "path": "verification/tmds_encoder/negative_control/tmds_encoder_broken.v",
+          "upstream": "verification/tmds_encoder/negative_control/tmds_encoder_broken.v",
+          "git_blob_sha1": "48dca39ebb54a232e95cb6a7ce1cebb8349c8e42",
+          "sha256": "b277b513ca2dd4b0198d1552778ed917097004fa3363454a411631ae52f0f039",
+          "bytes": 7559
+        },
+        {
+          "path": "verification/tmds_serializer/serializer_model.py",
+          "upstream": "verification/tmds_serializer/serializer_model.py",
+          "git_blob_sha1": "8b142556d316cf4c55adef417c3eb15d0da1829b",
+          "sha256": "141a18223543debf0e0f3bf387ace85459c623292057d3e0dbc94f7b4f3e1e38",
+          "bytes": 2779
+        },
+        {
+          "path": "verification/tmds_serializer/negative_control/tmds_serializer_broken.v",
+          "upstream": "verification/tmds_serializer/negative_control/tmds_serializer_broken.v",
+          "git_blob_sha1": "bd70ec4b45ec2a09bb7a1cf137ded8819b7c2442",
+          "sha256": "d6fd298944595d1a0b0d219440d98f6ea615172d416e7f3ae2e3ff933098bc69",
+          "bytes": 3509
+        }
+      ]
+    }
+  ],
+  "adapted": [
+    {
+      "path": "verification/tmds_serializer/test_tmds_serializer.py",
+      "upstream": "verification/tmds_serializer/test_tmds_serializer.py",
+      "upstream_sha256": "dd9a88e80bda7797aa42f14880c9bd4d1dcc05c88af5202e5a9c697b19795e4b",
+      "note": "ext_tmds/ext_sel stimulus and the two source-select (SEL_MODE) tests removed; checks and clock periods unchanged"
+    },
+    {
+      "path": "verification/tmds_serializer/runner.py",
+      "upstream": "verification/tmds_serializer/runner.py",
+      "upstream_sha256": "823194ed0d05bbb718d18d5f8dcddb3669f68f21f363ae07712ad4d819ba84de",
+      "note": "single good leg without the SEL_MODE loop; cold-start path in the docstring"
+    },
+    {
+      "path": "verification/tmds_serializer/tmds_tx_chain.v",
+      "upstream": "verification/tmds_serializer/tmds_tx_chain.v",
+      "upstream_sha256": "ea936e198220292f1cd7d068ae9700fe32c3b8d996fd99be73b4b48fc57b2d05",
+      "note": "wraps tmds_encoder + tmds_serializer directly instead of the upstream tmds_tx_lane.v character-source select"
+    }
+  ]
+}
