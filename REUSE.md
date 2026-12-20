@@ -3,11 +3,9 @@
 Provenance of everything in this repository that came from somewhere else,
 and of the gate that keeps it honest. `CLAUDE.md` requires reused material to
 be recorded pinned; this file and `reuse.lock.json` are that record. The rule
-behind it is `2AMLogic/2am`'s `REUSE.md`, read at commit
-`025de6bbaeaa47baa84ba604088adecbb3079e76`: a block is designed once, a
-consumer takes a sibling's output by a pinned reference, and a port of an
-analog block onto a new PDK re-derives everything device-level, so that its
-PDK-independent half still has one master.
+it follows is this repository's own `CLAUDE.md` harness bootstrap: a block's
+digital design is ported by a pinned reference, and a port of an analog block
+onto a new PDK re-derives everything device-level.
 
 ## Source
 
@@ -175,8 +173,13 @@ this repository.) What the citations mean here:
 - `spec/` -- read, and two of its records are carried into this block's
   spec with provenance, not copied: the eye criterion and the jitter split
   (upstream DR-0004 and DR-0013 row 6, in rows E7 and E8 of
-  `spec/target-spec.md`). Every other row here comes from this block's own
-  README.
+  `spec/target-spec.md`). E7 is **adapted locally**: the upstream row asks
+  for 200 mV of eye height (half its 400 mV swing floor) across a movable
+  0.75 UI window with no fixed sampling instant; this block's E7 requires
+  400 mV at a fixed unit-interval centre and grades the 0.75 UI width
+  separately. E8's 0.25 UI total and 0.15 UI own-contribution figures are
+  carried unchanged. The remaining rows of the spec are this block's README
+  rows or this block's own proposals, each marked with its derivation.
 - `reuse.lock.json` -- upstream's own lock (it pins a sibling's PLL spec);
   this repository's lock is its own.
 
@@ -206,7 +209,6 @@ Which sibling was read for what, when `spec/target-spec.md` was drafted
 | `2AMLogic/sky130-usb2-phy` | `ff94564e96b56b0a0dfd2c8bdb4b5efe15352374` | `klt` harness conventions: request JSON, corner sets, artifacts and records |
 | `2AMLogic/sky130-io-ring` | `9f40317c57911a1264c4e3d18a9cd121dbb3ddc1` | the pad and ESD framing this block pairs with; its supply and ESD rows |
 | `2AMLogic/sky130-gate-driver` | `dd41249e9b4cb030871011b96135b634264abd67` | its reading of the SkyWater device-validity page, used for rows S1 and S2 |
-| `2AMLogic/2am` | `025de6bbaeaa47baa84ba604088adecbb3079e76` | `REUSE.md`: the rule |
 
 PDK revision on the build host: sky130A as built by open_pdks
 `f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7` (its `SOURCES` file). It is not

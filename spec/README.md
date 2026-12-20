@@ -1,10 +1,11 @@
 # spec
 
 The target specification and its decision records. **Status: proposed, not
-ratified.** Agents do not ratify their own spec. The status flips to
-`Status: RATIFIED` in the pull request that merges after a separate EE review
-and a separate market review are recorded against its head and the operator
-ratifies it. Until then every figure under `spec/` is a target.
+ratified.** Agents do not ratify their own spec. When a draft is ready, the
+status flips to `Status: RATIFIED` and is pushed in the ratifying pull request
+**before** the separate EE review and the separate market review are recorded
+against that head; the operator then ratifies the reviewed head and it is
+merged. Until then every figure under `spec/` is a target.
 
 | File | What it is |
 |---|---|

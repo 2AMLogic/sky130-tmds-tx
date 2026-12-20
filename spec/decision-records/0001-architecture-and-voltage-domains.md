@@ -47,7 +47,7 @@ simulation.
 |---|---|---|
 | The thin-oxide register floor is small enough for the half-rate clock | clock-to-Q 0.566 ns + setup 0.260 ns = 0.826 ns at the slow library corner; plus one `mux2_1` level 0.563 ns = 1.389 ns, against a 2.694 ns period at 371.25 MHz | `sky130_fd_sc_hd__ss_100C_1v60.lib`, first table point |
 | The stock level shifter is too slow and too skewed for the data path | `sky130_fd_sc_hvl__lsbuflv2hv_1`, `A`→`X`: 2.314 ns rise, 0.681 ns fall, at its slow corner | `sky130_fd_sc_hvl__ss_100C_3v00_lowhv1v65_lv1v60.lib`, first table point |
-| A thick-oxide gate can be driven from the core rail | gate oxide 11.6 nm, threshold 0.842 V at `tt`, so a 1.8 V gate leaves about 1 V of overdrive | the installed model `sky130_fd_pr__nfet_g5v0d10v5.pm3.spice`, `tt` corner |
+| A thick-oxide gate can be driven from the core rail | gate oxide 11.6 nm, threshold 0.842 V at `tt` at zero body bias. The switch's overdrive is its gate voltage minus its source (the tail node) minus the threshold, so it is fixed by the tail-node voltage, which the driver design sets | the installed model `sky130_fd_pr__nfet_g5v0d10v5.pm3.spice`, `tt` corner |
 
 All three were read on 2026-12-20 from the sky130A install built by
 open_pdks `f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7`.
@@ -88,7 +88,7 @@ multiplexer stays on the core rail.
 | Encoder, clock pattern, serializers, divider | `sky130_fd_sc_hd` cells | `VDD1V8` | README: the digital core is `sky130_fd_sc_hd` |
 | 2:1 multiplexer and the gate buffers | `sky130_fd_pr__nfet_01v8`, `pfet_01v8` | `VDD1V8` | only thin-oxide devices switch fast enough at 742.5 Mb/s with rail-to-rail 1.8 V outputs, and they never touch a pad |
 | Output switch pair | `sky130_fd_pr__nfet_g5v0d10v5` | `AVCC` at the drains | the drains sit at up to 3.465 V |
-| Tail current source | `sky130_fd_pr__nfet_g5v0d10v5` | `AVCC` through the lane | its drain is the tail node, about 2.5 V in operation |
+| Tail current source | `sky130_fd_pr__nfet_g5v0d10v5` | `AVCC` through the lane | its drain is the switch pair's common source, the tail node. With switch gates at 1.62 V to 1.98 V and a threshold of 0.84 V or more (body effect raises it), that node must sit well below the gate voltage for the switches to conduct, so the tail device has little drain headroom; the voltage is left to the driver design (#3) |
 | Tail-current bias | to be designed (#3): thin-oxide reference, mirrored into the thick-oxide tail device | `VDD1V8`, or `AVCC` if the block has that pin | — |
 
 ### 4. No level shifter and no current-steering stage in the data path
@@ -119,10 +119,12 @@ An NMOS open-drain pair, steered by a tail current source in series, per lane:
 
 ### 6. Clock contract
 
-- **Inputs.** A high-speed clock, bit-rate (preferred by the pinned serializer,
-  which divides it by two internally) or half-rate, and a pixel clock at
-  exactly one tenth or one fifth of it, edge-aligned. The pixel clock may be
-  derived inside the digital top instead of supplied.
+- **Inputs.** The pinned digital top takes a bit-rate clock and a pixel clock
+  at exactly one tenth of it as inputs, and divides the bit-rate clock by two
+  internally; the half-rate clock is 5× the pixel clock. Two alternatives are
+  **not in the pinned RTL** and need implementation and their own decision
+  record: a half-rate clock supplied directly to the serializers, and a pixel
+  clock derived inside the top.
 - **Double data rate.** The 2:1 multiplexer samples on both edges of the
   half-rate clock, so that clock's duty cycle is a timing parameter (C3). The
   block's own divide-by-two makes it 50 % by construction.
@@ -130,7 +132,8 @@ An NMOS open-drain pair, steered by a tail current source in series, per lane:
   clock source reports lock (C6).
 - **Source.** The clock source is a sibling block and is not designed here.
   The interface is specified in C1 to C8 and compared against
-  `2AMLogic/sky130-pll` at a commit. Until a sibling meets it, the block is
+  `2AMLogic/sky130-pll` at a commit; its RMS period jitter is not comparable
+  with this block's peak-to-peak time-interval allocation (C4). Until a sibling meets it, the block is
   verified with an ideal clock source and every evidence record says so.
 
 ### 7. Operating conditions
@@ -146,9 +149,12 @@ An NMOS open-drain pair, steered by a tail current source in series, per lane:
 
 ### 8. Safe-operating-area ceilings
 
-Every thin-oxide terminal pair stays within 1.98 V and every thick-oxide
-terminal pair within 5.5 V at the gate and 10.5 V at the drain, in the
-active, disabled, transition and unpowered states (S1, S2). The basis of each
+Every thin-oxide device stays within the signed ranges of S1 (1.98 V) and
+every thick-oxide device within the signed ranges of S2 (5.5 V at the gate
+and bulk, 10.5 V drain to source), with the polarity-correct sign of each
+quantity, in the active, disabled, transition and unpowered states. These are
+project limits, kept distinct from the published model-validity ranges, and a
+result reports both and any excursion. The basis of each
 figure is stated under the rows in the spec. No thin-oxide terminal connects
 to a pad or to a net the pull-up can raise above `VDD1V8` (S3). The audit
 lists every device, with transient overshoot included.
@@ -189,18 +195,21 @@ lists every device, with transient overshoot included.
 
 ## Consequences
 
-- **Wide output devices.** A thick-oxide gate driven at 1.8 V, 1.62 V at the
-  window bottom, against a threshold near 0.84 V leaves less overdrive than
-  a 3.3 V gate would. The switch pair is wide, its drain capacitance counts
-  against P2, and its sizing is the driver design's first task (#3).
+- **Wide output devices and tail headroom.** A thick-oxide switch gate driven
+  at 1.62 V to 1.98 V, against a threshold near 0.84 V, leaves less overdrive
+  than a 3.3 V gate would, and the overdrive shrinks as the tail node rises.
+  The switch overdrive and the tail source's headroom are computed from the
+  same tail-node voltage, which this record does not estimate. The switch
+  pair is wide, its drain capacitance counts against P2, and its sizing and
+  the tail-node voltage are the driver design's first task (#3).
 - **Power is the binding row.** Four tail currents at `AVCC` nearly fill W1
   on their own. The nominal tail current sits at the bottom of the swing
   window under the literal reading of W1, which leaves little room above the
   swing floor across G45. The spec records this as finding 1.
 - **The divide-by-two is the tightest standard-cell path.** At 742.5 MHz its
   clock has 0.219 ns between the half period and the library's minimum pulse
-  width. A half-rate clock supplied directly removes that path and is the
-  preferred interface if a sibling provides one.
+  width. A half-rate clock supplied directly would remove that path, but needs
+  implementation, as section 6 states.
 - **The clock source is a gap.** `sky130-pll`'s draft band ends at 200 MHz.
   The requirement is recorded in the spec; filing this block's figures on the
   sibling is open.
