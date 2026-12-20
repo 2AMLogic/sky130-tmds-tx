@@ -88,6 +88,7 @@ THICK_VBS_MAX_V = 0.0
 SKEW_MAX_PS = 0.15 * UI * 1e12
 EDGE_MAX_PS = 0.40 * UI * 1e12
 LIMITS = {
+    # Whole-transient excursion screen; the settled swing target remains open.
     "vdiff_pp": {"min": 0.80, "max": 1.20},
     "tr_diff_ps": {"min": 75.0, "max": EDGE_MAX_PS},
     "tf_diff_ps": {"min": 75.0, "max": EDGE_MAX_PS},
@@ -95,9 +96,9 @@ LIMITS = {
     "skew_pf_nr_ps": {"min": -SKEW_MAX_PS, "max": SKEW_MAX_PS},
 }
 SPEC_ROWS = (
-    ("vdiff_pp", "V", "Differential output swing, peak to peak (800 mVpp..1200 mVpp)"),
-    ("tr_diff_ps", "ps", "Differential 20 %–80 % rise time"),
-    ("tf_diff_ps", "ps", "Differential 80 %–20 % fall time"),
+    ("vdiff_pp", "V", "Differential transient excursion, max minus min"),
+    ("tr_diff_ps", "ps", "Differential 20 %–80 % rise time, whole-run extrema references"),
+    ("tf_diff_ps", "ps", "Differential 80 %–20 % fall time, whole-run extrema references"),
     ("skew_pr_nf_ps", "ps", "Intra-pair skew: OUTP 50 % rise crossing minus OUTN 50 % fall crossing"),
     ("skew_pf_nr_ps", "ps", "Intra-pair skew: OUTP 50 % fall crossing minus OUTN 50 % rise crossing"),
 )
@@ -622,7 +623,8 @@ def write_record(record_id: str) -> int:
              "high/high); full matrix, no subset",
              f"- **Result**: all 45 physical corners completed in each state. "
              f"{sum(map(len, failures.values()))} measurement limit violations. "
-             f"Nominal current target {'met' if current_pass else 'missed'}.",
+             f"Nominal current target {'met' if current_pass else 'missed'}. "
+             "Settled differential and single-ended swing targets remain open on #3.",
              f"- **Timestamp / author**: {run['started_utc']} / {run['author']}",
              f"- **Supersedes**: {run.get('supersedes') or '(none)'}", "",
              "## Provenance", "",
@@ -642,13 +644,16 @@ def write_record(record_id: str) -> int:
              f"- Stimulus: 742.5 Mb/s (UI = {UI * 1e12:.4f} ps), half-rate d0/d1 from PRBS7 "
              f"(x^7 + x^6 + 1) then a 1010.. clock pattern; `tran` 5 ps step, linearized before the "
              "integral measurements.",
-             f"- Differential swing: `max(v(outp) - v(outn)) - min(...)` over the whole run, "
-             "peak to peak.",
-             "- Rise/fall: 20 %-80 % of the differential low/high range (each pin also measured for diagnosis), integrated over the clock "
+             f"- Differential transient excursion: `max(v(outp) - v(outn)) - min(...)` over the whole run. "
+             "The screen includes overshoot and undershoot. The 0.8–1.2 Vpp settled differential "
+             "and 0.4–0.6 V single-ended swing targets require settled terminated levels for both bit polarities.",
+             "- Rise/fall: 20 %-80 % of the whole-run differential minimum/maximum (each pin uses its "
+             "own whole-run extrema for diagnosis), integrated over the clock "
              f"pattern window (UI {EDGE_T1_UI}..{EDGE_T2_UI}, {EDGE_COUNT} edges per direction), "
              "reported as the mean edge.",
              "- Skew: the 50 % crossing time of OUTP's rise minus OUTN's fall (and fall minus rise) "
-             "within the same UI, mean over the clock-pattern edges.",
+             "within the same UI, mean over the clock-pattern edges. Each pin's 50 % reference "
+             "is the midpoint of its whole-run minimum and maximum.",
              f"- Eye: `klt sim` phase fold over {EYE_UIS} PRBS7 UIs of `v(outp) - v(outn)` at the best "
              "sampling phase (height) and at the decision level (width).",
              "- Currents: source energy divided by rail voltage and the recorded integration window. "
@@ -656,15 +661,18 @@ def write_record(record_id: str) -> int:
              "- SOA: peak absolute DS, GD and GS across the full transient. For each output NFET, "
              "the signed extrema of V(body) − V(source) are also checked against the published "
              "SPICE model interval of −5.5 to 0 V.", "",
-             "## Working-target rows (active)", "",
+             "## Working-target screens (active)", "",
              "| Measurement | Unit | Limit | Min | at | Max | at | Verdict |", "|---|---|---|---|---|---|---|---|"]
     for name, unit, desc in SPEC_ROWS:
         ex = extrema(name, active)
         low, high = LIMITS[name]["min"], LIMITS[name]["max"]
         bad = failures.get(name, [])
+        verdict = f"FAIL in {len(bad)} corner(s)" if bad else "pass, 45/45"
+        if name == "vdiff_pp":
+            verdict += " (transient excursion screen only; settled swing open)"
         lines.append(f"| `{name}` ({desc}) | {unit} | {low:.6g} .. {high:.6g} | "
                      f"{_fmt(ex['min'])} | `{ex['min_at']}` | {_fmt(ex['max'])} | `{ex['max_at']}` | "
-                     f"{'FAIL in ' + str(len(bad)) + ' corner(s)' if bad else 'pass, 45/45'} |")
+                     f"{verdict} |")
     lines += ["", f"At TT, 27 °C and 1.80/3.30 V the fixed-bit sink draws {_fmt(settled)} mA "
               f"against the 10–12 mA nominal target ({'PASS' if current_pass else 'FAIL'}). "
               f"The PRBS-window average is {_fmt(_scaled(nominal, 'i_avcc'))} mA.",

@@ -49,7 +49,7 @@ Each line is a **current sink with a switched tail current**: a 5 V-class
 thin-oxide mirror device *below* it, never by the output NFET's own I–V (that
 would swing ±30 % over PVT). With a 0.5 mA reference at TT, 27 °C and 1.80/3.30 V, the selected
 leg sinks 8.282 mA during a fixed bit. That gives a 414 mV drop across 50 Ω.
-The AVCC current averaged over the PRBS window is 8.262 mA. The fixed-bit
+The AVCC current averaged over the corrected PRBS window is 8.210 mA. The fixed-bit
 result is 1.718 mA below the 10–12 mA nominal target in issue #3.
 
 Device choices (all values as simulated):
@@ -96,32 +96,32 @@ does. Sizing above is written that way.
 
 ## Measurements and open items on #3
 
-Both original batch jobs completed all 45 physical corners. The correction record
-reconciles those results and adds four single-corner probes. Full-grid results for
-the revised timing, body-bias and shutdown measurements are pending.
-[Correction record and per-device results](../sim/tmds-lane-pvt/records/20261220-093153-13e9520.md).
+Both corrected batch jobs completed all 45 physical corners (45 active and 45
+disabled). The complete [FAIL record](../sim/tmds-lane-pvt/records/20261220-095727-a4cb028.md)
+contains the per-device results and 692 active + 720 disabled measurement-limit
+violations. The [swing and timing interpretation addendum](../sim/tmds-lane-pvt/records/20261220-102323-8639f73.md)
+qualifies the excursion screen and documents the settled-level shortfall.
 
 | Measurement | Evidence | Working target |
 |---|---|---|
-| Differential swing | 0.845–0.938 Vpp over 45 corners | 0.8–1.2 Vpp |
-| Differential rise / fall | 85.36 / 85.36 ps at FF, −40 °C, high supply. OUTP fall alone is 68.03 ps. | 75–538.72 ps on OUTP − OUTN |
-| Intra-pair skew | −216.96 and +216.78 ps at SS, −40 °C, low supply. Both exceed the bound. | ±202.02 ps |
-| Eye height / width | 0.780–0.863 V / roughly one UI in the original PRBS fold | No working limit |
-| Nominal sink current | 8.282 mA with a fixed bit and 8.262 mA averaged over PRBS | 10–12 mA nominal |
-| Thick-oxide peak DS / GD / GS | At most 3.505 / 3.473 / 1.399 V in the original grids | 10.5 / 5.5 / 5.5 V |
-| Output NFET body bias | XMON at SF, 125 °C, high supply spans −0.81519 V to +0.000275 V | Published model range −5.5 ≤ VBS ≤ 0 V |
-| Thin-oxide peak voltage | 2.05215 V active and 2.05432 V disabled in the original grids. The 60 ns shutdown probe reached 2.05443 V on the P mux enable NFET. | ≤ 1.98 V |
+| Differential transient excursion | 0.859–0.944 Vpp across 45 corners, using whole-transient extrema including overshoot/undershoot. All 45 pass this screen. | Settled swing remains open |
+| Settled terminated swing | The Judge's FS, −40 °C, 1.62/3.135 V fixed-bit probes give ±0.38972 V differential (0.77943 Vpp), below target. | 0.8–1.2 Vpp differential, 0.4–0.6 V single-ended |
+| Differential rise / fall | 87.14–271.96 / 86.96–272.14 ps, using whole-transient min/max of OUTP − OUTN as the 20/80 % references. | 75–538.72 ps |
+| Intra-pair skew | −220.17 and +220.17 ps at SS, −40 °C, low supply, using each pin's whole-transient min/max midpoint. Both exceed the bound. | ±202.02 ps |
+| Eye height / width | 0.780–0.863 V / 1.202–1.209 ns over the corrected PRBS fold | No working limit |
+| Nominal sink current | 8.282 mA with a fixed bit and 8.210 mA averaged over PRBS | 10–12 mA nominal |
+| Thick-oxide peak DS / GD / GS | At most 3.505 / 3.473 / 1.401 V across both corrected grids | 10.5 / 5.5 / 5.5 V |
+| Output NFET body bias | Active extrema −0.81519 to +0.01754 V; disabled extrema −0.000193 to +0.000135 V. Both output NFETs exceed the upper limit at every corner in each state. | Published model range −5.5 ≤ VBS ≤ 0 V |
+| Thin-oxide peak voltage | 2.052 V active and 2.054 V disabled, including both bit polarities over the 60 ns shutdown window. | ≤ 1.98 V |
 
 The original 28 source-bulk flags came from applying a 0.5 V ceiling to the
 absolute voltage. At the largest flagged value the source is above its body.
-The signed probe also resolves small positive VBS excursions beyond the
-published range. Those peaks and their physical significance need assessment.
-The original flags provide no basis for requiring an isolated well.
+The corrected signed VBS results establish excursions beyond the published
+upper bound. Those peaks and their physical significance need assessment.
 
-The nominal-current shortfall, skew and strict thin-oxide limit violations
-remain open. The 60 ns shutdown probe exercises both bit polarities. The
-corrected batch runs are needed to bound every device and the differential
-edge times across the full matrix.
+The settled swing, nominal-current shortfall, skew, thin-oxide stress and
+signed body-bias violations remain open on #3. The full-grid simulations are
+complete. Timing with settled reference levels also needs assessment on #3.
 
 ## Regenerate the netlists
 
