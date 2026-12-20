@@ -31,8 +31,10 @@ Design stage: spec
      — describing what this repo has produced and recorded evidence for, never
      what it is aiming at. One token; not a range, not a hedge, not prose. -->
 
-**Just opened, specification phase.** Nothing is designed yet, nothing has been
-taped out, and nothing has been measured.
+**Specification and digital verification phase.** The pinned TMDS encoder
+and serializer RTL and SKY130 four-lane digital handoff have passed functional
+simulation (PR #7). Digital physical sign-off is in progress in issue #5.
+No silicon measurements have been recorded.
 
 **Not being built yet:**
 - **10x bit-rate clock multiplier PLL and Display Data Channel (DDC/HPD) I2C master.** The digital top needs external bit and pixel clocks. Its bit-clock input exceeds the draft band of [`sky130-pll`](https://github.com/2AMLogic/sky130-pll) at both endpoints (see [clock interface](spec/target-spec.md#26-clock-interface)). Pad/ESD framing pairs with [`sky130-io-ring`](https://github.com/2AMLogic/sky130-io-ring).
