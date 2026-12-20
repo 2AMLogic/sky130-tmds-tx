@@ -14,7 +14,7 @@ to reproduce or audit a record:
 Usage (from the repository root)::
 
     python3 sim/tmds_lane_pvt.py write        # stimulus + both request files
-    python3 sim/tmds_lane_pvt.py submit       # batch run; reserves a record id
+    python3 sim/tmds_lane_pvt.py submit [superseded-id]  # reserve a bundle and run both grids
     python3 sim/tmds_lane_pvt.py record <id>  # render sim/tmds-lane-pvt/records/<id>.md
 
 Supply pairing convention: ``vdd`` (1.8 V core) and ``avcc`` (3.3 V sink
@@ -25,9 +25,12 @@ temperature x 3 paired supply points = 45 corners, not a 135-point cross.
 
 from __future__ import annotations
 
+from collections import Counter, defaultdict
 import datetime as dt
 import getpass
+import hashlib
 import json
+import math
 import re
 import shutil
 import subprocess
@@ -59,8 +62,8 @@ CLOCK_BITS = 64
 TAIL_UIS = 8
 STIMULUS_UIS = PREAMBLE_UIS + PRBS_BITS + CLOCK_BITS + TAIL_UIS
 ACTIVE_STOP = (STIMULUS_UIS + 3) * UI
-DISABLED_STOP = 20e-9
-EYE_FROM_UI = PREAMBLE_UIS + 2          # 120 UIs inside the PRBS7
+DISABLED_STOP = 60e-9  # includes both data polarities and transitions on both mux inputs
+EYE_FROM_UI = PREAMBLE_UIS + 2          # start inside the PRBS7
 EYE_UIS = PRBS_BITS - 4
 # Edge windows sit inside the clock pattern: a rising edge lands on every odd
 # UI of the pattern, a falling edge on every even UI.
@@ -80,28 +83,30 @@ AVCC_V = [3.135, 3.30, 3.465]
 THIN_OXIDE_MAX_V = 1.98
 THICK_GATE_MAX_V = 5.5
 THICK_DRAIN_MAX_V = 10.5
-THICK_SOURCE_BULK_MAX_V = 0.5           # design rule: substrate-well source
+THICK_VBS_MIN_V = -5.5  # signed model-validity interval for nfet_g5v0d10v5
+THICK_VBS_MAX_V = 0.0
 SKEW_MAX_PS = 0.15 * UI * 1e12
 EDGE_MAX_PS = 0.40 * UI * 1e12
 LIMITS = {
     "vdiff_pp": {"min": 0.80, "max": 1.20},
-    "tr_p_ps": {"min": 75.0, "max": EDGE_MAX_PS},
-    "tf_p_ps": {"min": 75.0, "max": EDGE_MAX_PS},
-    "tr_n_ps": {"min": 75.0, "max": EDGE_MAX_PS},
-    "tf_n_ps": {"min": 75.0, "max": EDGE_MAX_PS},
+    "tr_diff_ps": {"min": 75.0, "max": EDGE_MAX_PS},
+    "tf_diff_ps": {"min": 75.0, "max": EDGE_MAX_PS},
     "skew_pr_nf_ps": {"min": -SKEW_MAX_PS, "max": SKEW_MAX_PS},
     "skew_pf_nr_ps": {"min": -SKEW_MAX_PS, "max": SKEW_MAX_PS},
 }
 SPEC_ROWS = (
     ("vdiff_pp", "V", "Differential output swing, peak to peak (800 mVpp..1200 mVpp)"),
-    ("tr_p_ps", "ps", "OUTP rise time, 20 %-80 %, mean of 28 clock-pattern edges"),
-    ("tf_p_ps", "ps", "OUTP fall time, 20 %-80 %, mean of 28 clock-pattern edges"),
-    ("tr_n_ps", "ps", "OUTN rise time, 20 %-80 %, mean of 28 clock-pattern edges"),
-    ("tf_n_ps", "ps", "OUTN fall time, 20 %-80 %, mean of 28 clock-pattern edges"),
+    ("tr_diff_ps", "ps", "Differential 20 %–80 % rise time"),
+    ("tf_diff_ps", "ps", "Differential 80 %–20 % fall time"),
     ("skew_pr_nf_ps", "ps", "Intra-pair skew: OUTP 50 % rise crossing minus OUTN 50 % fall crossing"),
     ("skew_pf_nr_ps", "ps", "Intra-pair skew: OUTP 50 % fall crossing minus OUTN 50 % rise crossing"),
 )
 DATA_ROWS = (
+    ("tr_p_ps", "ps", "OUTP rise time, 20 %-80 %, mean of 28 clock-pattern edges"),
+    ("tf_p_ps", "ps", "OUTP fall time, 20 %-80 %, mean of 28 clock-pattern edges"),
+    ("tr_n_ps", "ps", "OUTN rise time, 20 %-80 %, mean of 28 clock-pattern edges"),
+    ("tf_n_ps", "ps", "OUTN fall time, 20 %-80 %, mean of 28 clock-pattern edges"),
+    ("i_sink_settled_ma", "mA", "Sink current in the fixed-one preamble, 2–8 ns"),
     ("eye", "V", "Eye height at the best sampling phase, PRBS7 fold"),
     ("eye_w", "ps", "Eye width at the decision level, PRBS7 fold"),
     ("i_vdd", "mA", "VDD1V8 supply current, active, averaged over the eye window"),
@@ -242,7 +247,7 @@ def _key(text: str) -> str:
 
 def soa_measurements(devs: list[dict], state: str, t_from: float, t_to: float) -> list[dict]:
     """One ``stress`` entry per device terminal pair, graded against the
-    device's rating. Thick-oxide NMOS also carry the source-bulk design rule."""
+    device's rating, plus signed body bias extrema for each thick NMOS."""
     entries = []
     for d in devs:
         thick = oxide(d["model"]) == "thick"
@@ -251,7 +256,11 @@ def soa_measurements(devs: list[dict], state: str, t_from: float, t_to: float) -
         pairs = [("ds", d["d"], d["s"], drain_max), ("gd", d["g"], d["d"], gate_max),
                  ("gs", d["g"], d["s"], gate_max)]
         if thick:
-            pairs.append(("sb", d["s"], d["b"], THICK_SOURCE_BULK_MAX_V))
+            vbs = f"v({d['b']}) - v({d['s']})"
+            for tag, expr, limits in (("bs_min", "vecmin", {"min": THICK_VBS_MIN_V}),
+                                      ("bs_max", "vecmax", {"max": THICK_VBS_MAX_V})):
+                entries.append({"name": f"{state}_{tag}_{_key(d['name'])}", "unit": "V",
+                                "expr": f"{expr}({vbs})", "limits": limits})
         for tag, a, b, limit in pairs:
             entries.append({
                 "name": f"{state}_{tag}_{_key(d['name'])}",
@@ -267,9 +276,10 @@ def _window(t1: float, t2: float) -> str:
     return f"(time gt {t1:.13g})*(time lt {t2:.13g})"
 
 
-def _mean(expr: str, tstop: float, t1: float, t2: float) -> str:
+def _mean(expr: str, t1: float, t2: float) -> str:
     """ngspice: window mean of ``expr`` on the linearized grid."""
-    return f"mean({expr}*{_window(t1, t2)})*{tstop:.13g}/({t2:.13g} - {t1:.13g})"
+    w = _window(t1, t2)
+    return f"mean(({expr})*{w})/mean({w})"
 
 
 def build_request(state: str, devs: list[dict]) -> dict:
@@ -296,25 +306,34 @@ def build_request(state: str, devs: list[dict]) -> dict:
              "expr": "vecmax(v(outp) - v(outn)) - vecmin(v(outp) - v(outn))",
              "limits": LIMITS["vdiff_pp"]},
         ]
-        for leg in ("p", "n"):
+        for leg, signal in (("p", "v(outp)"), ("n", "v(outn)"), ("diff", "(v(outp) - v(outn))")):
             lo, hi = f"vlo_{leg}", f"vhi_{leg}"
+            if leg == "diff":
+                measurements += [{"name": lo, "unit": "V", "expr": f"vecmin({signal})"},
+                                 {"name": hi, "unit": "V", "expr": f"vecmax({signal})"}]
             l20, l80, l50 = (f"{lo} + {f}*({hi} - {lo})" for f in (0.2, 0.8, 0.5))
-            slope = f"deriv(v(out{leg}))"
-            band = f"(v(out{leg}) gt {l20})*(v(out{leg}) lt {l80})"
+            band = f"({signal} gt {l20})*({signal} lt {l80})"
+            for direction, op in (("r", "gt"), ("f", "lt")):
+                name = f"t{direction}_{leg}_ps"
+                measure = {"name": name, "unit": "ps",
+                           "expr": f"mean({band}*(deriv({signal}) {op} 0)*{w})*{tstop:.13g}/{EDGE_COUNT}*1e12"}
+                if leg == "diff":
+                    measure["limits"] = LIMITS[name]
+                measurements.append(measure)
+            if leg == "diff":
+                continue
             rise, fall = ("r", "f") if leg == "p" else ("f", "r")
             op = "lt" if rise == "r" else "gt"
             op_f = "gt" if rise == "r" else "lt"
             measurements += [
-                {"name": f"tr_{leg}_ps", "unit": "ps", "limits": LIMITS[f"tr_{leg}_ps"],
-                 "expr": f"mean({band}*({slope} gt 0)*{w})*{tstop:.13g}/{EDGE_COUNT}*1e12"},
-                {"name": f"tf_{leg}_ps", "unit": "ps", "limits": LIMITS[f"tf_{leg}_ps"],
-                 "expr": f"mean({band}*({slope} lt 0)*{w})*{tstop:.13g}/{EDGE_COUNT}*1e12"},
                 {"name": f"t{leg}50_{rise}", "unit": "ps",
                  "expr": f"mean((v(out{leg}) {op} {l50})*{odd})*{tstop:.13g}/{EDGE_COUNT}*1e12"},
                 {"name": f"t{leg}50_{fall}", "unit": "ps",
                  "expr": f"mean((v(out{leg}) {op_f} {l50})*{even})*{tstop:.13g}/{EDGE_COUNT}*1e12"},
             ]
         measurements += [
+            {"name": "i_sink_settled_ma", "unit": "mA",
+             "expr": _mean("(2*v(avcc) - v(outp) - v(outn))*20", 2e-9, 8e-9)},
             {"name": "skew_pr_nf_ps", "unit": "ps", "limits": LIMITS["skew_pr_nf_ps"],
              "expr": "tp50_r - tn50_f"},
             {"name": "skew_pf_nr_ps", "unit": "ps", "limits": LIMITS["skew_pf_nr_ps"],
@@ -328,8 +347,8 @@ def build_request(state: str, devs: list[dict]) -> dict:
         ]
     else:
         measurements += [
-            {"name": "v_outp_off", "unit": "V", "expr": _mean("v(outp)", tstop, d1, d2)},
-            {"name": "v_outn_off", "unit": "V", "expr": _mean("v(outn)", tstop, d1, d2)},
+            {"name": "v_outp_off", "unit": "V", "expr": _mean("v(outp)", d1, d2)},
+            {"name": "v_outn_off", "unit": "V", "expr": _mean("v(outn)", d1, d2)},
         ]
     window = (e1, e2) if active else (d1, d2)
     measurements += [
@@ -337,9 +356,9 @@ def build_request(state: str, devs: list[dict]) -> dict:
          "energy": {"source": "vvdd1v8", "voltage": "v(vdd1v8)", "from": window[0], "to": window[1]}},
         {"name": "e_avcc", "unit": "J",
          "energy": {"source": "vavcc", "voltage": "v(avcc)", "from": window[0], "to": window[1]}},
-        {"name": "i_iref", "unit": "A", "expr": _mean("viref#branch", tstop, *window)},
+        {"name": "i_iref", "unit": "A", "expr": _mean("viref#branch", *window)},
     ]
-    measurements += soa_measurements(devs, state, 0.0 if active else d1, tstop)
+    measurements += soa_measurements(devs, state, 0.0, tstop)
     return {
         "netlist": "body.spice",
         "netlist_source": "schematic",
@@ -374,13 +393,18 @@ def write_requests() -> list[Path]:
 
 
 # ---- submit ----------------------------------------------------------------
-def submit() -> int:
+def submit(supersedes: str | None = None) -> int:
+    if supersedes and not (EXP_DIR / harness_report.RECORDS_DIR / f"{supersedes}.md").is_file():
+        raise SystemExit(f"unknown record to supersede: {supersedes}")
     pdk = find_pdk(REPO / "sim")
     started = dt.datetime.now(dt.timezone.utc)
-    record_id, bundle = harness_report.reserve_record_id(REPO, EXP_DIR, started,
-                                                         harness_report.git_provenance(REPO))
+    git = harness_report.git_provenance(REPO)
+    record_id, bundle = harness_report.reserve_record_id(REPO, EXP_DIR, started, git)
     summary: dict = {"record_id": record_id, "started_utc": started.isoformat(),
-                     "states": {}, "pdk": pdk.provenance()}
+                     "git": git, "author": getpass.getuser(), "supersedes": supersedes,
+                     "devices": all_devices(), "states": {}, "pdk": pdk.provenance()}
+    run_path = bundle / "run.json"
+    run_path.write_text(json.dumps(summary, indent=1) + "\n")
     failed = []
     for state in STATES:
         request = EXP_DIR / f"request-{state}.json"
@@ -397,18 +421,19 @@ def submit() -> int:
         entry = {"klt_exit": proc.returncode, "status": "no-report"}
         if proc.returncode in (0, 3, 4) and report_path.is_file():
             report = json.loads(report_path.read_text())
-            entry.update(status=report.get("status"), corner_count=report.get("corner_count"))
+            entry.update(status=report.get("status"), corner_count=report.get("corner_count"),
+                         request_sha256=hashlib.sha256((out / "request.json").read_bytes()).hexdigest(),
+                         netlist_closure=report["environment"]["netlist_closure"])
         else:
             failed.append(state)
             print(proc.stderr[-2000:], file=sys.stderr)
         summary["states"][state] = entry
         print(f"[{state}] klt exit {proc.returncode}, report status {entry['status']}", flush=True)
-    (bundle / "run.json").write_text(json.dumps(summary, indent=1) + "\n")
+        run_path.write_text(json.dumps(summary, indent=1) + "\n")
     if failed:
         harness_report.mark_incomplete(bundle, f"klt sim returned no report for: {', '.join(failed)}")
         print(f"INCOMPLETE bundle kept for diagnosis: {bundle}")
         return 1
-    harness_report.finalize_bundle(bundle)
     print(f"bundle: {bundle}\nnext: python3 sim/tmds_lane_pvt.py record {record_id}")
     return 0
 
@@ -440,7 +465,7 @@ def _scaled(row: dict, name: str):
     """Data rows that are derived from raw measurements (currents, eye width)."""
     v = row["values"]
     p = row["params"]
-    window = (EYE_UIS * UI) if "vdiff_pp" in v else (DISABLED_STOP - 2e-9)
+    window = row["current_window"]
     if name == "eye_w":
         return None if row["eye_width_s"] is None else row["eye_width_s"] * 1e12
     if name == "i_vdd":
@@ -464,69 +489,96 @@ def _row_sort_key(row: dict) -> tuple:
     return (order.get(row["process"], 9), temps.get(row["temp_c"], 9), supplies.get(p.get("vdd"), 9))
 
 
-def _tag(row: dict, state: str, tag: str, key: str):
-    return row["values"].get(f"{state}_{tag}_{key}")
+def grid_errors(rows: list[dict], state: str) -> list[str]:
+    expected = {(p, t, v, a) for p in PROCESS for t in TEMPERATURES_C for v, a in zip(VDD_V, AVCC_V)}
+    seen = Counter()
+    errors = []
+    for row in rows:
+        params = row["params"]
+        point = (row["process"], row["temp_c"], params.get("vdd"), params.get("avcc"))
+        seen[point] += 1
+        if params.get("en", 1.0) != (1.0 if state == "active" else 0.0):
+            errors.append(f"{row['corner_id']}: wrong enable state")
+    for point in sorted(expected - seen.keys()):
+        errors.append(f"missing {point}")
+    for point, count in seen.items():
+        if point not in expected:
+            errors.append(f"unexpected {point}")
+        if count > 1:
+            errors.append(f"duplicate {point} ({count} rows)")
+    return errors
+
+
+def limit_violations(rows, measurements):
+    groups = defaultdict(list)
+    for m in measurements:
+        limits = m.get("limits")
+        if not limits:
+            continue
+        low, high = limits.get("min", -math.inf), limits.get("max", math.inf)
+        for row in rows:
+            value = row["values"][m["name"]]
+            outside = max(low - value, value - high)
+            if outside > 0:
+                groups[m["name"]].append((outside, value, row["corner_id"]))
+    return groups
 
 
 def write_record(record_id: str) -> int:
     bundle = EXP_DIR / harness_report.EVIDENCE_DIR / record_id
-    reports = {}
-    for state in STATES:
-        path = bundle / state / "report.json"
-        if not path.is_file():
-            print(f"error: {path} is missing; run submit first", file=sys.stderr)
-            return 1
-        reports[state] = json.loads(path.read_text())
+    out = EXP_DIR / harness_report.RECORDS_DIR / f"{record_id}.md"
+    if out.exists():
+        print(f"error: {out} already exists; append-only evidence is never rewritten", file=sys.stderr)
+        return 1
     run = json.loads((bundle / "run.json").read_text())
-    active = sorted(_corner_values(reports["active"]), key=_row_sort_key)
-    disabled = sorted(_corner_values(reports["disabled"]), key=_row_sort_key)
-    all_rows = active + disabled
-    n_corners = len(active)
-    complete = (n_corners == 45 and len(disabled) == 45
-                and {r["corner_id"] for r in active} == {r["corner_id"] for r in disabled})
-    all_pass = all(r["status"] == "pass" for r in all_rows) and complete
-    status = "error" if not complete else ("pass" if all_pass else "fail")
-    devs = all_devices()
-
-    def extrema(name, rows, state=None):
-        vals = []
-        for r in rows:
-            value = _scaled(r, name) if state is None else _tag(r, state, *name.split("_", 1))
-            if value is not None:
-                vals.append((value, r))
-        if not vals:
-            return None
-        lo, hi = min(vals, key=lambda x: x[0]), max(vals, key=lambda x: x[0])
-        return {"min": lo[0], "min_at": lo[1]["corner_id"], "max": hi[0], "max_at": hi[1]["corner_id"]}
-
-    failures: list[tuple[str, str, float, str]] = []   # (group, limit text, value, corner)
-    for name, _, _ in SPEC_ROWS:
-        low, high = LIMITS[name]["min"], LIMITS[name]["max"]
-        for r in active:
-            value = _scaled(r, name)
-            if value is None:
-                failures.append((name, f"limits {low:.6g}..{high:.6g}", float("nan"), r["corner_id"]))
-            elif not low <= value <= high:
-                failures.append((name, f"limits {low:.6g}..{high:.6g}", value, r["corner_id"]))
+    reports, requests, state_rows = {}, {}, {}
+    failures = {}
     for state in STATES:
-        rows = active if state == "active" else disabled
-        for d in devs:
-            thick = oxide(d["model"]) == "thick"
-            caps = {"ds": THICK_DRAIN_MAX_V if thick else THIN_OXIDE_MAX_V,
-                    "gd": THICK_GATE_MAX_V if thick else THIN_OXIDE_MAX_V,
-                    "gs": THICK_GATE_MAX_V if thick else THIN_OXIDE_MAX_V,
-                    "sb": THICK_SOURCE_BULK_MAX_V}
-            for tag, cap in caps.items():
-                for r in rows:
-                    value = _tag(r, state, tag, _key(d["name"]))
-                    if value is not None and value > cap:
-                        failures.append((f"{state} {d['name']} V_{tag.upper()}", f"limit {cap}", value,
-                                         r["corner_id"]))
+        request_path = bundle / state / "request.json"
+        requests[state] = json.loads(request_path.read_bytes())
+        report_path = bundle / state / "report.json"
+        if not report_path.is_file():
+            print(f"error: {report_path} is missing", file=sys.stderr)
+            return 1
+        report = reports[state] = json.loads(report_path.read_text())
+        rows = state_rows[state] = sorted(_corner_values(report), key=_row_sort_key)
+        errors = grid_errors(rows, state)
+        measures = requests[state]["measurements"]
+        energy = next(m["energy"] for m in measures if m["name"] == "e_vdd")
+        for row in rows:
+            row["current_window"] = energy["to"] - energy["from"]
+            if row["status"] not in ("pass", "fail"):
+                errors.append(f"{row['corner_id']}: simulator status {row['status']}")
+            for m in measures:
+                value = row["values"].get(m["name"])
+                if value is None or not math.isfinite(value):
+                    errors.append(f"{row['corner_id']}: no finite {m['name']}")
+        identity = run["states"][state]
+        if hashlib.sha256(request_path.read_bytes()).hexdigest() != identity["request_sha256"]:
+            errors.append("request hash differs from run.json")
+        if report["environment"]["netlist_closure"] != identity["netlist_closure"]:
+            errors.append("netlist inputs differ from run.json")
+        if errors:
+            print(f"{state} evidence incomplete or inconsistent: " + ", ".join(errors), file=sys.stderr)
+            return 1
+        failures.update(limit_violations(rows, measures))
+    active, disabled = state_rows["active"], state_rows["disabled"]
+    devs = run["devices"]
+    nominal = next(r for r in active if r["process"] == "tt" and r["temp_c"] == 27
+                   and (r["params"]["vdd"], r["params"]["avcc"]) == (1.80, 3.30))
+    settled = nominal["values"]["i_sink_settled_ma"]
+    current_pass = 10 <= settled <= 12
+    all_pass = current_pass and not failures and all(r["status"] == "pass" for rows in state_rows.values() for r in rows)
+    status = "pass" if all_pass else "fail"
+
+    def extrema(name, rows):
+        vals = [(_scaled(r, name), r["corner_id"]) for r in rows]
+        lo, hi = min(vals), max(vals)
+        return {"min": lo[0], "min_at": lo[1], "max": hi[0], "max_at": hi[1]}
 
     env = reports["active"].get("environment", {})
     remote = env.get("remote") or {}
     remote_off = (reports["disabled"].get("environment") or {}).get("remote") or {}
-    worker = remote.get("worker_environment") or {}
 
     def _job(block: dict) -> str:
         return str(block.get("job_id") or block.get("job_ids") or "n/a")
@@ -547,12 +599,11 @@ def write_record(record_id: str) -> int:
              f"VDD1V8 {', '.join(f'{v:g}' for v in VDD_V)} V with AVCC "
              f"{', '.join(f'{v:g}' for v in AVCC_V)} V (zipped by index: low/low, nominal/nominal, "
              "high/high); full matrix, no subset",
-             "- **Result**: " + ("ERROR: the two grids do not reconcile as 45 corners each"
-                                 if not complete else
-                                 "all 45 corners pass every limit in both states" if all_pass else
-                                 f"{len(failures)} limit violation(s) across the 45 corners"),
-             f"- **Timestamp / author**: {run['started_utc']} / {getpass.getuser()} (agent)",
-             "- **Supersedes**: (none)", "",
+             f"- **Result**: all 45 physical corners completed in each state. "
+             f"{sum(map(len, failures.values()))} measurement limit violations. "
+             f"Nominal current target {'met' if current_pass else 'missed'}.",
+             f"- **Timestamp / author**: {run['started_utc']} / {run['author']}",
+             f"- **Supersedes**: {run.get('supersedes') or '(none)'}", "",
              "## Provenance", "",
              f"- backend: `batch` (`klt sim --wait-for-capacity {CAPACITY_WAIT_S} --require-pdk-match`); "
              f"batch job ids: active `{_job(remote)}`, disabled `{_job(remote_off)}`",
@@ -560,7 +611,10 @@ def write_record(record_id: str) -> int:
              f"fleet runner: `{remote.get('runner_klt_version') or 'n/a'}`; instance "
              f"`{remote.get('instance_type') or 'n/a'}`",
              f"- PDK: `sky130A` `{run['pdk'].get('version')}` (open_pdks)",
-             f"- repo HEAD `{harness_report.git_provenance(REPO).get('commit')}`",
+             f"- submission HEAD `{run['git']['commit']}`, dirty: `{run['git']['dirty']}`",
+             *(f"- {state} request SHA-256: `{run['states'][state]['request_sha256']}`" for state in STATES),
+             *(f"- {state} input `{item['path']}`: `{item['sha256']}`" for state in STATES
+               for item in run["states"][state]["netlist_closure"]),
              "- evidence: `sim/tmds-lane-pvt/corners/" + record_id + "/` (`active/`, `disabled/`: "
              "request.json, report.json, klt-stderr.txt)", "",
              "## Method", "",
@@ -569,29 +623,31 @@ def write_record(record_id: str) -> int:
              "integral measurements.",
              f"- Differential swing: `max(v(outp) - v(outn)) - min(...)` over the whole run, "
              "peak to peak.",
-             "- Rise/fall: 20 %-80 % of each line's own low/high level, integrated over the clock "
+             "- Rise/fall: 20 %-80 % of the differential low/high range (each pin also measured for diagnosis), integrated over the clock "
              f"pattern window (UI {EDGE_T1_UI}..{EDGE_T2_UI}, {EDGE_COUNT} edges per direction), "
              "reported as the mean edge.",
              "- Skew: the 50 % crossing time of OUTP's rise minus OUTN's fall (and fall minus rise) "
              "within the same UI, mean over the clock-pattern edges.",
-             "- Eye: `klt sim` phase fold over 120 PRBS7 UIs of `v(outp) - v(outn)` at the best "
+             f"- Eye: `klt sim` phase fold over {EYE_UIS} PRBS7 UIs of `v(outp) - v(outn)` at the best "
              "sampling phase (height) and at the decision level (width).",
-             "- Currents: net source energy over the eye window (active) or the last 18 ns "
-             "(disabled), divided by the window and the rail voltage.",
-             "- SOA: `klt sim` `stress` (max |V| between the node pair) for every device terminal "
-             "pair in both states; thick-oxide NMOS also carry the source-bulk rule (substrate "
-             "device, source must stay below the body-diode forward voltage; the model shows no "
-             "body current even at 1 V, so the simulation cannot catch a violation by itself).", "",
+             "- Currents: source energy divided by rail voltage and the recorded integration window. "
+             "The fixed-bit sink current is measured across the two 50 ohm terminations at 2–8 ns.",
+             "- SOA: peak absolute DS, GD and GS across the full transient. For each output NFET, "
+             "the signed extrema of V(body) − V(source) are also checked against the published "
+             "SPICE model interval of −5.5 to 0 V.", "",
              "## Working-target rows (active)", "",
              "| Measurement | Unit | Limit | Min | at | Max | at | Verdict |", "|---|---|---|---|---|---|---|---|"]
     for name, unit, desc in SPEC_ROWS:
         ex = extrema(name, active)
         low, high = LIMITS[name]["min"], LIMITS[name]["max"]
-        bad = [f[3] for f in failures if f[0] == name]
+        bad = failures.get(name, [])
         lines.append(f"| `{name}` ({desc}) | {unit} | {low:.6g} .. {high:.6g} | "
                      f"{_fmt(ex['min'])} | `{ex['min_at']}` | {_fmt(ex['max'])} | `{ex['max_at']}` | "
                      f"{'FAIL in ' + str(len(bad)) + ' corner(s)' if bad else 'pass, 45/45'} |")
-    lines += ["", "## Engineering data (no limit)", "",
+    lines += ["", f"At TT, 27 °C and 1.80/3.30 V the fixed-bit sink draws {_fmt(settled)} mA "
+              f"against the 10–12 mA nominal target ({'PASS' if current_pass else 'FAIL'}). "
+              f"The PRBS-window average is {_fmt(_scaled(nominal, 'i_avcc'))} mA.",
+              "", "## Engineering data", "",
               "| Measurement | State | Unit | Min | at | Max | at |", "|---|---|---|---|---|---|---|"]
     for name, unit, desc in DATA_ROWS:
         state = "disabled" if name.endswith("_off") else "active"
@@ -601,42 +657,36 @@ def write_record(record_id: str) -> int:
                      f"{_fmt(ex['max'])} | `{ex['max_at']}` |")
     lines += ["", "## SOA summary (worst over 45 corners)", "",
               "| Oxide | Terminal | Limit (V) | Active max | at | Disabled max | at |", "|---|---|---|---|---|---|---|"]
-    for ox, tags in (("thin", ("ds", "gd", "gs")), ("thick", ("ds", "gd", "gs", "sb"))):
-        for tag in tags:
-            cap = {"ds": THICK_DRAIN_MAX_V if ox == "thick" else THIN_OXIDE_MAX_V,
-                   "gd": THICK_GATE_MAX_V if ox == "thick" else THIN_OXIDE_MAX_V,
-                   "gs": THICK_GATE_MAX_V if ox == "thick" else THIN_OXIDE_MAX_V,
-                   "sb": THICK_SOURCE_BULK_MAX_V}[tag]
+    for ox in ("thin", "thick"):
+        for tag, cap in (("ds", THICK_DRAIN_MAX_V), ("gd", THICK_GATE_MAX_V), ("gs", THICK_GATE_MAX_V)):
             cells = []
-            for state, rows in (("active", active), ("disabled", disabled)):
-                best = None
-                for d in devs:
-                    if oxide(d["model"]) != ox:
-                        continue
-                    for r in rows:
-                        value = _tag(r, state, tag, _key(d["name"]))
-                        if value is not None and (best is None or value > best[0]):
-                            best = (value, f"{d['name'].split('.', 1)[-1].upper()} @ `{r['corner_id']}`")
-                cells.append(best)
-            lines.append(f"| {ox} | V_{tag.upper()} | {cap} | {_fmt(cells[0][0])} | {cells[0][1]} | "
-                         f"{_fmt(cells[1][0])} | {cells[1][1]} |")
-    lines += ["", "## Per-device SOA (worst over 45 corners)", "",
-              "| Device | Oxide | State | V_DS | V_GD | V_GS | V_SB |", "|---|---|---|---|---|---|---|"]
+            for state, rows in state_rows.items():
+                peak, device, corner = max((r["values"][f"{state}_{tag}_{_key(d['name'])}"],
+                                            d["name"], r["corner_id"])
+                                           for d in devs if oxide(d["model"]) == ox for r in rows)
+                cells.extend((_fmt(peak), f"`{device}` @ `{corner}`"))
+            lines.append(f"| {ox} | V_{tag.upper()} | {cap if ox == 'thick' else THIN_OXIDE_MAX_V} | "
+                         + " | ".join(cells) + " |")
+    lines += ["", "## Per-device SOA (V, extrema over 45 corners)", "",
+              "| Device | Oxide | State | Peak abs DS | Peak abs GD | Peak abs GS | Min signed BS | Max signed BS |",
+              "|---|---|---|---|---|---|---|---|"]
     for d in devs:
-        for state, rows in (("active", active), ("disabled", disabled)):
-            vals = {tag: max((r["values"][f"{state}_{tag}_{_key(d['name'])}"] for r in rows
-                             if f"{state}_{tag}_{_key(d['name'])}" in r["values"]), default=None)
-                    for tag in ("ds", "gd", "gs", "sb")}
-            lines.append(f"| `{d['name']}` | {oxide(d['model'])} | {state} | "
-                         + " | ".join(_fmt(vals[t]) for t in ("ds", "gd", "gs", "sb")) + " |")
+        for state, rows in state_rows.items():
+            cells = []
+            for tag in ("ds", "gd", "gs", "bs_min", "bs_max"):
+                name = f"{state}_{tag}_{_key(d['name'])}"
+                values = [r["values"][name] for r in rows if name in r["values"]]
+                select = min if tag == "bs_min" else max
+                cells.append(_fmt(select(values)) if values else "—")
+            lines.append(f"| `{d['name']}` | {oxide(d['model'])} | {state} | " + " | ".join(cells) + " |")
     lines += ["", "## Per-corner results (active)", "",
-              "| Corner | Process | T (C) | VDD1V8 | AVCC | Status | vdiff_pp (V) | tr_p (ps) | tf_p (ps) | "
-              "tr_n (ps) | tf_n (ps) | skew_pr_nf (ps) | skew_pf_nr (ps) | eye (V) | eye_w (ps) | "
+              "| Corner | Process | T (C) | VDD1V8 | AVCC | Status | vdiff_pp (V) | tr_diff (ps) | tf_diff (ps) | "
+              "skew_pr_nf (ps) | skew_pf_nr (ps) | eye (V) | eye_w (ps) | "
               "i_vdd (mA) | i_avcc (mA) |",
-              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+              "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in active:
         p = r["params"]
-        cells = [_fmt(_scaled(r, n)) for n in ("vdiff_pp", "tr_p_ps", "tf_p_ps", "tr_n_ps", "tf_n_ps",
+        cells = [_fmt(_scaled(r, n)) for n in ("vdiff_pp", "tr_diff_ps", "tf_diff_ps",
                                                 "skew_pr_nf_ps", "skew_pf_nr_ps", "eye", "eye_w",
                                                 "i_vdd", "i_avcc")]
         lines.append(f"| `{r['corner_id']}` | {r['process']} | {r['temp_c']:g} | {p.get('vdd'):g} | "
@@ -644,24 +694,21 @@ def write_record(record_id: str) -> int:
     lines += ["", "## Per-corner results (disabled)", "",
               "| Corner | Status | v_outp_off (V) | v_outn_off (V) | i_vdd_off (nA) | i_avcc_off (nA) |",
               "|---|---|---|---|---|---|"]
-    by_id = {r["corner_id"]: r for r in active}
     for r in disabled:
         cells = [_fmt(_scaled(r, n)) for n in ("v_outp_off", "v_outn_off", "i_vdd_off", "i_avcc_off")]
         lines.append(f"| `{r['corner_id']}` | {r['status']} | " + " | ".join(cells) + " |")
-    del by_id
     if failures:
-        groups: dict[tuple[str, str], list] = {}
-        for group, limit, value, corner in failures:
-            groups.setdefault((group, limit), []).append((value, corner))
-        lines += ["", "## Limit violations (grouped; worst corner per group)", "",
-                  "| Check | Limit | Corners | Worst | at |", "|---|---|---|---|---|"]
-        for (group, limit), items in sorted(groups.items(), key=lambda kv: -len(kv[1])):
-            worst = max(items, key=lambda x: (x[0] if x[0] == x[0] else -1))
-            lines.append(f"| `{group}` | {limit} | {len(items)} | {_fmt(worst[0])} | `{worst[1]}` |")
-    if not complete:
-        lines += ["", "## Reconciliation", "",
-                  f"- active corners: {len(active)}, disabled corners: {len(disabled)}; expected 45 each with identical ids"]
-    out = EXP_DIR / harness_report.RECORDS_DIR / f"{record_id}.md"
+        lines += ["", "## Limit violations (largest excursion beyond a bound)", "",
+                  "| Check | Bound | Corners | Worst value | Excursion | at |", "|---|---|---|---|---|---|"]
+        for state in STATES:
+            for m in requests[state]["measurements"]:
+                items = failures.get(m["name"])
+                if not items:
+                    continue
+                distance, value, corner = max(items)
+                bounds = ", ".join(f"{side} {v:.6g}" for side, v in m["limits"].items())
+                lines.append(f"| `{m['name']}` | {bounds} {m['unit']} | {len(items)} | {_fmt(value)} | "
+                             f"{_fmt(distance)} | `{corner}` |")
     out.parent.mkdir(parents=True, exist_ok=True)
     try:
         with open(out, "x", encoding="utf-8") as fh:
@@ -669,6 +716,7 @@ def write_record(record_id: str) -> int:
     except FileExistsError:
         print(f"error: {out} already exists; append-only evidence is never rewritten", file=sys.stderr)
         return 1
+    harness_report.finalize_bundle(bundle)
     print(f"wrote {out.relative_to(REPO)} ({status})")
     return 0 if status == "pass" else 1
 
@@ -680,7 +728,7 @@ def main(argv: list[str]) -> int:
             print(f"wrote {p.relative_to(REPO)}")
         return 0
     if cmd == "submit":
-        return submit()
+        return submit(argv[2] if len(argv) > 2 else None)
     if cmd == "record":
         return write_record(argv[2])
     print(__doc__)

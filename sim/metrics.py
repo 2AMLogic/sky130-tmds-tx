@@ -64,15 +64,20 @@ def crossing_times(t, v, level, edge="either", t_start=None, t_stop=None) -> lis
     if t_start is not None or t_stop is not None:
         t, v = _select(t, v, -float("inf") if t_start is None else t_start,
                        float("inf") if t_stop is None else t_stop)
+    if edge not in ("rise", "fall", "either"):
+        raise MetricError(f"unknown edge {edge!r}")
     out = []
-    for i in range(1, len(t)):
-        a, b = v[i - 1] - level, v[i] - level
-        if a == 0 and i > 1:
+    at_start = v[0] == level
+    for i, (a, b) in enumerate(zip(v, v[1:])):
+        if a == b:
             continue
-        if a == 0 or a * b < 0:
-            rising = v[i] > v[i - 1]
-            if edge == "either" or (edge == "rise") == rising:
-                out.append(t[i - 1] if a == 0 else _interp(t[i - 1], v[i - 1], t[i], v[i], level))
+        # Count the first arrival at a level, including an exact sample.
+        # If the trace starts on the level, count its first departure.
+        if a < level <= b or b <= level < a or at_start:
+            direction = "rise" if b > a else "fall"
+            if edge in ("either", direction):
+                out.append(_interp(t[i], a, t[i + 1], b, level))
+        at_start = False
     return out
 
 
@@ -98,22 +103,31 @@ def edge_time(t, v, direction="rise", t_start=None, t_stop=None,
     The levels are fractions of the waveform's own low/high level in the
     window, so the result does not depend on the absolute swing.
     """
-    lo, hi = levels(t, v, t_start, t_stop)
-    span = hi - lo
-    if span <= 0:
-        raise MetricError("zero swing: no edge to time")
+    t, v = _check(t, v)
+    if direction not in ("rise", "fall"):
+        raise MetricError(f"unknown direction {direction!r}")
     if not 0.0 <= low_frac < high_frac <= 1.0:
         raise MetricError("need 0 <= low_frac < high_frac <= 1")
-    rising = direction == "rise"
-    if not rising and direction != "fall":
-        raise MetricError(f"unknown direction {direction!r}")
-    first = lo + (low_frac if rising else high_frac) * span
-    second = lo + (high_frac if rising else low_frac) * span
-    t_first = crossing_times(t, v, first, direction, t_start, t_stop)
-    t_second = crossing_times(t, v, second, direction, t_start, t_stop)
-    if not t_first or not t_second:
-        raise MetricError(f"the window holds no complete {direction} crossing both levels")
-    return t_second[0] - t_first[0]
+    if t_start is not None or t_stop is not None:
+        t, v = _select(t, v, t[0] if t_start is None else t_start,
+                       t[-1] if t_stop is None else t_stop)
+    if direction == "fall":
+        v = [-x for x in v]
+        low_frac, high_frac = 1 - high_frac, 1 - low_frac
+    lo, hi = min(v), max(v)
+    if hi == lo:
+        raise MetricError("zero swing: no edge to time")
+    first = lo + low_frac * (hi - lo)
+    second = lo + high_frac * (hi - lo)
+    start = None
+    for i, (a, b) in enumerate(zip(v, v[1:])):
+        if b < first:
+            start = None
+        if a <= first <= b and b > a and start is None:
+            start = _interp(t[i], a, t[i + 1], b, first)
+        if start is not None and a < second <= b:
+            return _interp(t[i], a, t[i + 1], b, second) - start
+    raise MetricError(f"the window holds no complete {direction} crossing both levels")
 
 
 def mean_edge_time(t, v, ui, t_start, n_edges, direction="rise",

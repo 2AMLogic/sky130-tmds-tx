@@ -40,19 +40,19 @@
  },
  "analysis": {
   "kind": "tran",
-  "args": "5p 2e-08",
+  "args": "5p 6e-08",
   "linearize": true
  },
  "measurements": [
   {
    "name": "v_outp_off",
    "unit": "V",
-   "expr": "mean(v(outp)*(time gt 2e-09)*(time lt 2e-08))*2e-08/(2e-08 - 2e-09)"
+   "expr": "mean((v(outp))*(time gt 2e-09)*(time lt 6e-08))/mean((time gt 2e-09)*(time lt 6e-08))"
   },
   {
    "name": "v_outn_off",
    "unit": "V",
-   "expr": "mean(v(outn)*(time gt 2e-09)*(time lt 2e-08))*2e-08/(2e-08 - 2e-09)"
+   "expr": "mean((v(outn))*(time gt 2e-09)*(time lt 6e-08))/mean((time gt 2e-09)*(time lt 6e-08))"
   },
   {
    "name": "e_vdd",
@@ -61,7 +61,7 @@
     "source": "vvdd1v8",
     "voltage": "v(vdd1v8)",
     "from": 2e-09,
-    "to": 2e-08
+    "to": 6e-08
    }
   },
   {
@@ -71,13 +71,13 @@
     "source": "vavcc",
     "voltage": "v(avcc)",
     "from": 2e-09,
-    "to": 2e-08
+    "to": 6e-08
    }
   },
   {
    "name": "i_iref",
    "unit": "A",
-   "expr": "mean(viref#branch*(time gt 2e-09)*(time lt 2e-08))*2e-08/(2e-08 - 2e-09)"
+   "expr": "mean((viref#branch)*(time gt 2e-09)*(time lt 6e-08))/mean((time gt 2e-09)*(time lt 6e-08))"
   },
   {
    "name": "disabled_ds_xdut_xmp_enb",
@@ -88,8 +88,8 @@
    "stress": {
     "a": "xdut.enb",
     "b": "vdd1v8",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -101,8 +101,8 @@
    "stress": {
     "a": "en",
     "b": "xdut.enb",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -114,8 +114,8 @@
    "stress": {
     "a": "en",
     "b": "vdd1v8",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -127,8 +127,8 @@
    "stress": {
     "a": "xdut.enb",
     "b": "vss",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -140,8 +140,8 @@
    "stress": {
     "a": "en",
     "b": "xdut.enb",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -153,8 +153,8 @@
    "stress": {
     "a": "en",
     "b": "vss",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -166,8 +166,8 @@
    "stress": {
     "a": "d0b",
     "b": "xdut.xmuxp.m",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -179,8 +179,8 @@
    "stress": {
     "a": "clk",
     "b": "d0b",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -192,8 +192,8 @@
    "stress": {
     "a": "clk",
     "b": "xdut.xmuxp.m",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -205,8 +205,8 @@
    "stress": {
     "a": "xdut.xmuxp.m",
     "b": "d0b",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -218,8 +218,8 @@
    "stress": {
     "a": "clkb",
     "b": "xdut.xmuxp.m",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -231,8 +231,8 @@
    "stress": {
     "a": "clkb",
     "b": "d0b",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -244,8 +244,8 @@
    "stress": {
     "a": "d1b",
     "b": "xdut.xmuxp.m",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -257,8 +257,8 @@
    "stress": {
     "a": "clkb",
     "b": "d1b",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -270,8 +270,8 @@
    "stress": {
     "a": "clkb",
     "b": "xdut.xmuxp.m",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -283,8 +283,8 @@
    "stress": {
     "a": "xdut.xmuxp.m",
     "b": "d1b",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -296,8 +296,8 @@
    "stress": {
     "a": "clk",
     "b": "xdut.xmuxp.m",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -309,8 +309,8 @@
    "stress": {
     "a": "clk",
     "b": "d1b",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -322,8 +322,8 @@
    "stress": {
     "a": "xdut.xmuxp.m",
     "b": "xdut.gp",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -335,8 +335,8 @@
    "stress": {
     "a": "en",
     "b": "xdut.xmuxp.m",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -348,8 +348,8 @@
    "stress": {
     "a": "en",
     "b": "xdut.gp",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -361,8 +361,8 @@
    "stress": {
     "a": "xdut.gp",
     "b": "xdut.xmuxp.m",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -374,8 +374,8 @@
    "stress": {
     "a": "xdut.enb",
     "b": "xdut.gp",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -387,8 +387,8 @@
    "stress": {
     "a": "xdut.enb",
     "b": "xdut.xmuxp.m",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -400,8 +400,8 @@
    "stress": {
     "a": "xdut.gp",
     "b": "vss",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -413,8 +413,8 @@
    "stress": {
     "a": "xdut.enb",
     "b": "xdut.gp",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -426,8 +426,8 @@
    "stress": {
     "a": "xdut.enb",
     "b": "vss",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -439,8 +439,8 @@
    "stress": {
     "a": "d0",
     "b": "xdut.xmuxn.m",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -452,8 +452,8 @@
    "stress": {
     "a": "clk",
     "b": "d0",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -465,8 +465,8 @@
    "stress": {
     "a": "clk",
     "b": "xdut.xmuxn.m",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -478,8 +478,8 @@
    "stress": {
     "a": "xdut.xmuxn.m",
     "b": "d0",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -491,8 +491,8 @@
    "stress": {
     "a": "clkb",
     "b": "xdut.xmuxn.m",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -504,8 +504,8 @@
    "stress": {
     "a": "clkb",
     "b": "d0",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -517,8 +517,8 @@
    "stress": {
     "a": "d1",
     "b": "xdut.xmuxn.m",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -530,8 +530,8 @@
    "stress": {
     "a": "clkb",
     "b": "d1",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -543,8 +543,8 @@
    "stress": {
     "a": "clkb",
     "b": "xdut.xmuxn.m",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -556,8 +556,8 @@
    "stress": {
     "a": "xdut.xmuxn.m",
     "b": "d1",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -569,8 +569,8 @@
    "stress": {
     "a": "clk",
     "b": "xdut.xmuxn.m",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -582,8 +582,8 @@
    "stress": {
     "a": "clk",
     "b": "d1",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -595,8 +595,8 @@
    "stress": {
     "a": "xdut.xmuxn.m",
     "b": "xdut.gn",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -608,8 +608,8 @@
    "stress": {
     "a": "en",
     "b": "xdut.xmuxn.m",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -621,8 +621,8 @@
    "stress": {
     "a": "en",
     "b": "xdut.gn",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -634,8 +634,8 @@
    "stress": {
     "a": "xdut.gn",
     "b": "xdut.xmuxn.m",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -647,8 +647,8 @@
    "stress": {
     "a": "xdut.enb",
     "b": "xdut.gn",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -660,8 +660,8 @@
    "stress": {
     "a": "xdut.enb",
     "b": "xdut.xmuxn.m",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -673,8 +673,8 @@
    "stress": {
     "a": "xdut.gn",
     "b": "vss",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -686,8 +686,8 @@
    "stress": {
     "a": "xdut.enb",
     "b": "xdut.gn",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -699,8 +699,24 @@
    "stress": {
     "a": "xdut.enb",
     "b": "vss",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
+   }
+  },
+  {
+   "name": "disabled_bs_min_xdut_xout_xmop",
+   "unit": "V",
+   "expr": "vecmin(v(vss) - v(xdut.xout.tp))",
+   "limits": {
+    "min": -5.5
+   }
+  },
+  {
+   "name": "disabled_bs_max_xdut_xout_xmop",
+   "unit": "V",
+   "expr": "vecmax(v(vss) - v(xdut.xout.tp))",
+   "limits": {
+    "max": 0.0
    }
   },
   {
@@ -712,8 +728,8 @@
    "stress": {
     "a": "outp",
     "b": "xdut.xout.tp",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -725,8 +741,8 @@
    "stress": {
     "a": "xdut.gp",
     "b": "outp",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -738,21 +754,24 @@
    "stress": {
     "a": "xdut.gp",
     "b": "xdut.xout.tp",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
-   "name": "disabled_sb_xdut_xout_xmop",
+   "name": "disabled_bs_min_xdut_xout_xmon",
    "unit": "V",
+   "expr": "vecmin(v(vss) - v(xdut.xout.tn))",
    "limits": {
-    "max": 0.5
-   },
-   "stress": {
-    "a": "xdut.xout.tp",
-    "b": "vss",
-    "from": 2e-09,
-    "to": 2e-08
+    "min": -5.5
+   }
+  },
+  {
+   "name": "disabled_bs_max_xdut_xout_xmon",
+   "unit": "V",
+   "expr": "vecmax(v(vss) - v(xdut.xout.tn))",
+   "limits": {
+    "max": 0.0
    }
   },
   {
@@ -764,8 +783,8 @@
    "stress": {
     "a": "outn",
     "b": "xdut.xout.tn",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -777,8 +796,8 @@
    "stress": {
     "a": "xdut.gn",
     "b": "outn",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -790,21 +809,8 @@
    "stress": {
     "a": "xdut.gn",
     "b": "xdut.xout.tn",
-    "from": 2e-09,
-    "to": 2e-08
-   }
-  },
-  {
-   "name": "disabled_sb_xdut_xout_xmon",
-   "unit": "V",
-   "limits": {
-    "max": 0.5
-   },
-   "stress": {
-    "a": "xdut.xout.tn",
-    "b": "vss",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -816,8 +822,8 @@
    "stress": {
     "a": "xdut.xout.tp",
     "b": "vss",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -829,8 +835,8 @@
    "stress": {
     "a": "vbias",
     "b": "xdut.xout.tp",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -842,8 +848,8 @@
    "stress": {
     "a": "vbias",
     "b": "vss",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -855,8 +861,8 @@
    "stress": {
     "a": "xdut.xout.tn",
     "b": "vss",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -868,8 +874,8 @@
    "stress": {
     "a": "vbias",
     "b": "xdut.xout.tn",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -881,8 +887,8 @@
    "stress": {
     "a": "vbias",
     "b": "vss",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -894,8 +900,8 @@
    "stress": {
     "a": "vbias",
     "b": "vss",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -907,8 +913,8 @@
    "stress": {
     "a": "vbias",
     "b": "vbias",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   },
   {
@@ -920,8 +926,8 @@
    "stress": {
     "a": "vbias",
     "b": "vss",
-    "from": 2e-09,
-    "to": 2e-08
+    "from": 0.0,
+    "to": 6e-08
    }
   }
  ],

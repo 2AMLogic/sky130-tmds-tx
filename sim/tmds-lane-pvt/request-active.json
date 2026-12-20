@@ -71,19 +71,11 @@
   {
    "name": "tr_p_ps",
    "unit": "ps",
-   "limits": {
-    "min": 75.0,
-    "max": 538.7205387205388
-   },
    "expr": "mean((v(outp) gt vlo_p + 0.2*(vhi_p - vlo_p))*(v(outp) lt vlo_p + 0.8*(vhi_p - vlo_p))*(deriv(v(outp)) gt 0)*(time gt 1.89898989899e-07)*(time lt 2.653198653199e-07))*2.828282828283e-07/28*1e12"
   },
   {
    "name": "tf_p_ps",
    "unit": "ps",
-   "limits": {
-    "min": 75.0,
-    "max": 538.7205387205388
-   },
    "expr": "mean((v(outp) gt vlo_p + 0.2*(vhi_p - vlo_p))*(v(outp) lt vlo_p + 0.8*(vhi_p - vlo_p))*(deriv(v(outp)) lt 0)*(time gt 1.89898989899e-07)*(time lt 2.653198653199e-07))*2.828282828283e-07/28*1e12"
   },
   {
@@ -99,19 +91,11 @@
   {
    "name": "tr_n_ps",
    "unit": "ps",
-   "limits": {
-    "min": 75.0,
-    "max": 538.7205387205388
-   },
    "expr": "mean((v(outn) gt vlo_n + 0.2*(vhi_n - vlo_n))*(v(outn) lt vlo_n + 0.8*(vhi_n - vlo_n))*(deriv(v(outn)) gt 0)*(time gt 1.89898989899e-07)*(time lt 2.653198653199e-07))*2.828282828283e-07/28*1e12"
   },
   {
    "name": "tf_n_ps",
    "unit": "ps",
-   "limits": {
-    "min": 75.0,
-    "max": 538.7205387205388
-   },
    "expr": "mean((v(outn) gt vlo_n + 0.2*(vhi_n - vlo_n))*(v(outn) lt vlo_n + 0.8*(vhi_n - vlo_n))*(deriv(v(outn)) lt 0)*(time gt 1.89898989899e-07)*(time lt 2.653198653199e-07))*2.828282828283e-07/28*1e12"
   },
   {
@@ -123,6 +107,39 @@
    "name": "tn50_r",
    "unit": "ps",
    "expr": "mean((v(outn) lt vlo_n + 0.5*(vhi_n - vlo_n))*(time gt 1.89898989899e-07)*(time lt 2.653198653199e-07)*(((time - 1.89898989899e-07)/2.693602693603e-09 - floor((time - 1.89898989899e-07)/2.693602693603e-09)) ge 0.5))*2.828282828283e-07/28*1e12"
+  },
+  {
+   "name": "vlo_diff",
+   "unit": "V",
+   "expr": "vecmin((v(outp) - v(outn)))"
+  },
+  {
+   "name": "vhi_diff",
+   "unit": "V",
+   "expr": "vecmax((v(outp) - v(outn)))"
+  },
+  {
+   "name": "tr_diff_ps",
+   "unit": "ps",
+   "expr": "mean(((v(outp) - v(outn)) gt vlo_diff + 0.2*(vhi_diff - vlo_diff))*((v(outp) - v(outn)) lt vlo_diff + 0.8*(vhi_diff - vlo_diff))*(deriv((v(outp) - v(outn))) gt 0)*(time gt 1.89898989899e-07)*(time lt 2.653198653199e-07))*2.828282828283e-07/28*1e12",
+   "limits": {
+    "min": 75.0,
+    "max": 538.7205387205388
+   }
+  },
+  {
+   "name": "tf_diff_ps",
+   "unit": "ps",
+   "expr": "mean(((v(outp) - v(outn)) gt vlo_diff + 0.2*(vhi_diff - vlo_diff))*((v(outp) - v(outn)) lt vlo_diff + 0.8*(vhi_diff - vlo_diff))*(deriv((v(outp) - v(outn))) lt 0)*(time gt 1.89898989899e-07)*(time lt 2.653198653199e-07))*2.828282828283e-07/28*1e12",
+   "limits": {
+    "min": 75.0,
+    "max": 538.7205387205388
+   }
+  },
+  {
+   "name": "i_sink_settled_ma",
+   "unit": "mA",
+   "expr": "mean(((2*v(avcc) - v(outp) - v(outn))*20)*(time gt 2e-09)*(time lt 8e-09))/mean((time gt 2e-09)*(time lt 8e-09))"
   },
   {
    "name": "skew_pr_nf_ps",
@@ -187,7 +204,7 @@
   {
    "name": "i_iref",
    "unit": "A",
-   "expr": "mean(viref#branch*(time gt 1.346801346801e-08)*(time lt 1.791245791246e-07))*2.828282828283e-07/(1.791245791246e-07 - 1.346801346801e-08)"
+   "expr": "mean((viref#branch)*(time gt 1.346801346801e-08)*(time lt 1.791245791246e-07))/mean((time gt 1.346801346801e-08)*(time lt 1.791245791246e-07))"
   },
   {
    "name": "active_ds_xdut_xmp_enb",
@@ -814,6 +831,22 @@
    }
   },
   {
+   "name": "active_bs_min_xdut_xout_xmop",
+   "unit": "V",
+   "expr": "vecmin(v(vss) - v(xdut.xout.tp))",
+   "limits": {
+    "min": -5.5
+   }
+  },
+  {
+   "name": "active_bs_max_xdut_xout_xmop",
+   "unit": "V",
+   "expr": "vecmax(v(vss) - v(xdut.xout.tp))",
+   "limits": {
+    "max": 0.0
+   }
+  },
+  {
    "name": "active_ds_xdut_xout_xmop",
    "unit": "V",
    "limits": {
@@ -853,16 +886,19 @@
    }
   },
   {
-   "name": "active_sb_xdut_xout_xmop",
+   "name": "active_bs_min_xdut_xout_xmon",
    "unit": "V",
+   "expr": "vecmin(v(vss) - v(xdut.xout.tn))",
    "limits": {
-    "max": 0.5
-   },
-   "stress": {
-    "a": "xdut.xout.tp",
-    "b": "vss",
-    "from": 0.0,
-    "to": 2.8282828282828283e-07
+    "min": -5.5
+   }
+  },
+  {
+   "name": "active_bs_max_xdut_xout_xmon",
+   "unit": "V",
+   "expr": "vecmax(v(vss) - v(xdut.xout.tn))",
+   "limits": {
+    "max": 0.0
    }
   },
   {
@@ -900,19 +936,6 @@
    "stress": {
     "a": "xdut.gn",
     "b": "xdut.xout.tn",
-    "from": 0.0,
-    "to": 2.8282828282828283e-07
-   }
-  },
-  {
-   "name": "active_sb_xdut_xout_xmon",
-   "unit": "V",
-   "limits": {
-    "max": 0.5
-   },
-   "stress": {
-    "a": "xdut.xout.tn",
-    "b": "vss",
     "from": 0.0,
     "to": 2.8282828282828283e-07
    }

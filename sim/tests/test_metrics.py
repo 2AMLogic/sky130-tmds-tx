@@ -78,6 +78,17 @@ class SwingTests(unittest.TestCase):
 
 
 class EdgeTimeTests(unittest.TestCase):
+    def test_exact_threshold_sample(self):
+        self.assertEqual(metrics.crossing_times([0, 1, 2], [0, 0.5, 1], 0.5, "rise"), [1])
+        self.assertEqual(metrics.crossing_times(range(4), [1, 0.5, 0.5, 0], 0.5, "fall"), [1])
+        self.assertEqual(metrics.edge_time(range(6), range(6)), 3)
+
+    def test_skips_incomplete_edges(self):
+        self.assertAlmostEqual(metrics.edge_time(range(5), [0.5, 1, 0, 0.5, 1]), 1.2)
+        self.assertAlmostEqual(metrics.edge_time(range(5), [1, 0.6, 1, 0.5, 0], "fall"), 1.2)
+        with self.assertRaises(metrics.MetricError):
+            metrics.edge_time(range(4), [0.5, 1, 0, 0.5])
+
     def test_rc_edge_matches_closed_form(self):
         tau = 100e-12
         t, v = clock_pattern(4, tau)
