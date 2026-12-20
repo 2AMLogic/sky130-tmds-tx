@@ -10,6 +10,7 @@ name: CI
 # | encoder bench + negative control                        | iverilog, cocotb       | `digital`      |
 # | serializer bench (vs. real encoder) + negative control  | iverilog, cocotb       | `digital`      |
 # | four-lane top bench (independent lanes) + neg. control  | iverilog, cocotb       | `digital`      |
+# | committed flow evidence: hashes, provenance, structural gates; and the checkers' own tests, each with a negative control | python3 (stdlib) | `flow-evidence` |
 #
 # Every bench runner asserts BOTH legs: the real DUT must pass every test,
 # and the bench's negative-control DUT must FAIL the same, unmodified test
@@ -17,7 +18,10 @@ name: CI
 #
 # Deliberately headless and PDK-free: nothing here downloads the sky130 PDK
 # or runs xschem/ngspice. Analog results under sim/ are append-only evidence
-# produced deliberately, never minted by CI.
+# produced deliberately, never minted by CI. The digital physical evidence
+# under flow/reports/ is the same kind of record: CI only checks that what
+# was committed is still intact (flow/check_reports.py), it never regenerates
+# it -- that needs the pinned klt, OpenROAD and the PDK (flow/README.md).
 
 on:
   pull_request:
@@ -47,6 +51,25 @@ jobs:
 
       - name: reuse-check's own tests (the check must be able to fail)
         run: python3 -I -m unittest discover -s scripts/tests -v
+
+  flow-evidence:
+    name: Committed flow evidence is intact
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # The committed klt reports under flow/reports/ still parse, were all
+      # taken by the pinned klt build, name committed artifacts whose bytes
+      # still hash to what they recorded, and carry the structural gates
+      # (PDN, LVS incl. power, DRC, ERC supply). The timing verdict they
+      # carry is printed, not enforced: it is a property of the design under
+      # record (flow/README.md), not of this commit's hygiene.
+      - name: flow evidence integrity (stdlib only, no klt, no PDK)
+        run: python3 -I flow/check_reports.py
 
   digital:
     name: TMDS digital regression (${{ matrix.bench }})

@@ -1,0 +1,789 @@
+#!/usr/bin/env python3
+"""Check the committed klt JSON reports under flow/reports/ against issue #5's gates.
+
+Stdlib only: reads the reports and the committed artifacts they name, runs
+no klt, needs no PDK. Two modes:
+
+    python3 flow/check_reports.py               # evidence integrity (CI)
+    python3 flow/check_reports.py --timing-gate # integrity + the timing verdict
+
+Integrity is what makes the committed evidence usable at all: every report
+parses, was produced by the pinned klt build (layout/toolchain.json), names
+committed artifacts whose bytes still hash to what the report recorded, and
+carries the structural gates:
+
+  P&R    power.pdn true, a named tapcell master, routing and antenna clean
+  LVS    status and power_connectivity.status both "match", nothing unchecked
+  DRC    status "clean", zero violations
+  ERC    erc_status "clean", one island per supply, missing_tie checked, and a
+         supply spec that declares both supplies over every P&R strap layer
+
+The timing verdict is reported in both modes and enforced only in
+--timing-gate. Every violating endpoint is classified by the startpoint and
+endpoint klt names, and only classes the RTL or the clocks themselves
+require count against the verdict:
+
+  gated      divider_toggle (clk_bit, 1 T)   encoder (clk_pix, 10 T)
+             half_rate_reg (clk_half, 2 T)  pixel_to_half_rate (the handoff)
+             sampler_setup                 reset_release   pixel_inputs
+             and anything unclassified
+  reported   ser_outputs, clk_half_outputs: budgets this flow assumed for the
+             final multiplexer of issue #3, not ratified requirements
+  documented sampler hold (one clk_half sample per pixel period coincides
+             with clk_pix's falling edge: a functional don't-care that klt sta
+             cannot except) and reset removal on RESET_B (checked against a
+             clk_half edge the stopped divider cannot produce). Both are
+             spelled out in flow/README.md; neither is a waiver of a path
+             the design relies on.
+
+Exit codes: 0 pass, 1 a check failed, 2 the reports cannot be read at all.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+REPORTS = REPO_ROOT / "flow" / "reports"
+LAYOUT = REPO_ROOT / "layout"
+PIN = LAYOUT / "toolchain.json"
+
+TOP = "tmds_tx_digital"
+CORNERS = (
+    "ss_n40C_1v60",
+    "ss_100C_1v60",
+    "tt_025C_1v80",
+    "tt_100C_1v80",
+    "ff_n40C_1v95",
+    "ff_100C_1v95",
+)
+#: 742.5 Mb/s: one bit period T, clk_half = 2 T. Ratio-exact, as the requests state them.
+BIT_PERIOD_NS = 1.3468013468
+HALF_RATE_PERIOD_NS = 2 * BIT_PERIOD_NS
+HANDOFF_ENDPOINTS = 30  # three data lanes x ten character bits
+
+REPORT_FILES = {
+    "synthesize": "synthesize.json",
+    "place_and_route": "place-and-route.json",
+    "sta": "sta.json",
+    "drc": "drc.json",
+    "erc_spec": "erc-supply-spec.json",
+}
+
+_SER = r"u_ser_(?:0|1|2|clk)/"
+_LANE = r"(?:0|1|2|clk)"
+
+
+class ReportError(RuntimeError):
+    """A report cannot be read at all."""
+
+
+def classify(startpoint: str, endpoint: str, side: str) -> str:
+    """Name the timing class of one violating endpoint, from klt's own pin names."""
+    if re.fullmatch(_SER + r"_47_/Q", startpoint) and re.fullmatch(
+        _SER + r"_47_/D", endpoint
+    ):
+        return "divider_toggle"
+    if startpoint == "clk_pix" and re.fullmatch(_SER + r"_48_/D", endpoint):
+        return "sampler_dont_care" if side == "hold" else "sampler_setup"
+    if re.fullmatch(r"u_enc_(?:0|1|2)/_47\d_/Q", startpoint) and re.fullmatch(
+        _SER + r"_5\d_/D", endpoint
+    ):
+        return "pixel_to_half_rate"
+    if startpoint == "rst":
+        # The removal check is timed against a clk_half edge that sits just
+        # after the release in STA's periodic, latency-less clock model. The
+        # divider holds clk_half low while rst is asserted, so no such edge
+        # exists; the recovery check on the same pin (side "setup") is real.
+        if side == "hold" and endpoint.endswith("/RESET_B"):
+            return "reset_removal_stopped_clock"
+        return "reset_release"
+    if re.match(r"(?:data|ctrl|de)_", startpoint):
+        return "pixel_inputs"
+    if startpoint.startswith("u_enc_") and endpoint.startswith("u_enc_"):
+        return "encoder"
+    if startpoint.startswith("u_ser_") and re.fullmatch(
+        _SER + r"(?:_4[89]|_5\d|_6\d)_/D", endpoint
+    ):
+        return "half_rate_reg"
+    if re.match(rf"ser_{_LANE}\[", endpoint):
+        return "ser_outputs"
+    if re.match(rf"clk_half_{_LANE}$", endpoint):
+        return "clk_half_outputs"
+    return "unclassified"
+
+
+GATED_CLASSES = (
+    "divider_toggle",
+    "encoder",
+    "half_rate_reg",
+    "pixel_to_half_rate",
+    "sampler_setup",
+    "reset_release",
+    "pixel_inputs",
+    "unclassified",
+)
+REPORTED_CLASSES = ("ser_outputs", "clk_half_outputs")
+DOCUMENTED_CLASSES = ("sampler_dont_care", "reset_removal_stopped_clock")
+
+
+def load_json(path: Path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except FileNotFoundError as exc:
+        raise ReportError(f"{path.relative_to(REPO_ROOT)} is missing") from exc
+    except ValueError as exc:
+        raise ReportError(
+            f"{path.relative_to(REPO_ROOT)} is not valid JSON: {exc}"
+        ) from exc
+
+
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def field(obj, *path, default=...):
+    """Walk nested dicts/lists; raise ReportError naming the missing field."""
+    node = obj
+    walked = []
+    for key in path:
+        walked.append(key)
+        if (
+            isinstance(node, dict)
+            and key in node
+            or isinstance(node, list)
+            and isinstance(key, int)
+            and -len(node) <= key < len(node)
+        ):
+            node = node[key]
+        elif default is not ...:
+            return default
+        else:
+            raise ReportError(
+                ".".join(map(str, walked)) + " is missing from the report"
+            )
+    return node
+
+
+class Checks:
+    """Collects named pass/fail results and prints them as one table."""
+
+    def __init__(self) -> None:
+        self.rows: list[tuple[str, bool, str]] = []
+
+    def add(self, name: str, ok: bool, detail: str) -> bool:
+        self.rows.append((name, bool(ok), detail))
+        return bool(ok)
+
+    def expect(self, name: str, ok: bool, detail: str) -> None:
+        self.add(name, ok, detail)
+
+    @property
+    def failures(self) -> list[tuple[str, str]]:
+        return [(name, detail) for name, ok, detail in self.rows if not ok]
+
+    def print(self) -> None:
+        for name, ok, detail in self.rows:
+            print(f"[{'PASS' if ok else 'FAIL'}] {name}: {detail}")
+
+
+def check_toolchain(reports: dict, checks: Checks) -> dict:
+    pin = load_json(PIN)
+    commit = field(pin, "klt_last_verified_commit")
+    for stage in ("synthesize", "place_and_route", "sta", "lvs", "drc", "erc"):
+        found = field(reports[stage], "provenance", "klt_git_commit")
+        checks.expect(
+            f"toolchain/{stage}",
+            found == commit,
+            f"klt {str(found)[:12]} {'==' if found == commit else '!='} pin {commit[:12]}",
+        )
+    return pin
+
+
+def check_synthesize(rep: dict, checks: Checks) -> None:
+    netlist = LAYOUT / f"{TOP}.synth.v"
+    if not netlist.is_file():
+        checks.expect(
+            "synthesize/netlist", False, f"{netlist.relative_to(REPO_ROOT)} is missing"
+        )
+        return
+    recorded = field(rep, "netlist_sha256")
+    found = sha256_file(netlist)
+    checks.expect(
+        "synthesize/netlist", recorded == found, f"{TOP}.synth.v sha256 {found[:12]}"
+    )
+    checks.expect(
+        "synthesize/status",
+        field(rep, "status") == "ok",
+        f"status {field(rep, 'status')}",
+    )
+    for key, label in (
+        ("latches", "latches"),
+        ("comb_loops", "combinational loops"),
+        ("multi_driven", "multi-driven nets"),
+    ):
+        count = field(rep, "structural", key)
+        checks.expect(f"synthesize/{label}", count == 0, f"{count} {label}")
+
+
+def check_place_and_route(rep: dict, request: dict, checks: Checks) -> None:
+    checks.expect(
+        "par/status",
+        field(rep, "status") == "ok" and field(rep, "stage_reached") == "route",
+        f"status {field(rep, 'status')}, stage_reached {field(rep, 'stage_reached')}",
+    )
+    power = field(rep, "power")
+    checks.expect("par/pdn", power["pdn"] is True, f"power.pdn {power['pdn']}")
+    checks.expect(
+        "par/global_connect",
+        power["global_connect"] is True,
+        f"global_connect {power['global_connect']}",
+    )
+    master = power.get("tapcell_master")
+    checks.expect(
+        "par/tapcell_master",
+        isinstance(master, str) and master,
+        f"tapcell_master {master}",
+    )
+    checks.expect(
+        "par/tapcell_distance",
+        power.get("tapcell_distance_um") is not None,
+        f"tapcell_distance_um {power.get('tapcell_distance_um')}",
+    )
+    placed = field(power, "placed")
+    checks.expect(
+        "par/power_placed",
+        placed["status"] == "complete" and placed["missing"] == [],
+        f"placed {placed['status']}, {placed['tapcells']} tapcells, {placed['fillers']} fillers",
+    )
+    straps = [strap["layer"] for strap in field(request, "power", "straps")]
+    want_nets = {
+        field(request, "power", "power_net"),
+        field(request, "power", "ground_net"),
+    }
+    special = {net["name"]: net for net in placed["special_nets"]}
+    ok = want_nets <= set(special) and all(
+        set(straps) <= set(special[net]["stripe_layers"]) and special[net]["vias"] > 0
+        for net in want_nets
+    )
+    checks.expect(
+        "par/special_nets",
+        ok,
+        f"{sorted(want_nets)} strapped on {straps}: "
+        + ", ".join(
+            f"{name} {len(special.get(name, {}).get('stripe_layers', []))} layers"
+            for name in sorted(want_nets)
+        ),
+    )
+    for key, label in (
+        ("route_drc_violation_count", "route_drc"),
+        ("antenna_violation_count", "antenna"),
+    ):
+        count = field(rep, key)
+        checks.expect(f"par/{label}", count == 0, f"{key} {count}")
+    swept = {corner["name"] for corner in field(rep, "corners")}
+    checks.expect(
+        "par/sweep_corners",
+        set(CORNERS) <= swept,
+        f"swept {len(swept)} corners",
+    )
+    spef = field(rep, "spef_sta", default=None)
+    checks.expect(
+        "par/spef_annotation",
+        bool(spef) and spef.get("annotation_complete") is True,
+        "post-route SPEF annotated every design net"
+        if spef and spef.get("annotation_complete")
+        else f"post-route SPEF annotation {spef and spef.get('annotation_warning')}",
+    )
+
+
+def timing_classes(corner: dict) -> dict[str, dict[str, list[tuple[str, str, float]]]]:
+    """violations[side][class] -> [(startpoint, endpoint, slack)] for one corner."""
+    violations: dict[str, dict[str, list[tuple[str, str, float]]]] = {}
+    for side in ("setup", "hold"):
+        by_class: dict[str, list[tuple[str, str, float]]] = {}
+        for entry in field(corner, "violating_endpoints", side):
+            kind = classify(entry["startpoint"], entry["endpoint"], side)
+            by_class.setdefault(kind, []).append(
+                (entry["startpoint"], entry["endpoint"], float(entry["slack_ns"]))
+            )
+        violations[side] = by_class
+    return violations
+
+
+def check_sta(rep: dict, checks: Checks, enforce_timing: bool) -> list[str]:
+    failures: list[str] = []
+    checks.expect(
+        "sta/sdc_of_record",
+        field(rep, "sdc_drift", "status") == "match"
+        and field(rep, "sdc_drift", "mismatches") == [],
+        "request and flow/tmds_tx_digital.sdc agree",
+    )
+    # "match" only covers what the reader parsed. klt's reader cannot tokenize
+    # a bus bit inside [get_ports X[N]] (it stops at the first "]"), so those
+    # lines are "unchecked"; everything else in the SDC must have been compared.
+    sdc = (REPO_ROOT / "flow" / "tmds_tx_digital.sdc").read_text(encoding="utf-8")
+    bus_bits = len(
+        re.findall(
+            r"^set_(?:input|output)_delay .*\[get_ports \S+\[\d+\]\]", sdc, re.MULTILINE
+        )
+    )
+    unchecked = field(rep, "sdc_drift", "unchecked")
+    unchecked_io = [
+        u for u in unchecked if u["command"] in ("set_input_delay", "set_output_delay")
+    ]
+    other = sorted({u["command"] for u in unchecked if u not in unchecked_io})
+    checks.expect(
+        "sta/sdc_compared_except_bus_bits",
+        len(unchecked_io) == bus_bits
+        and all(
+            u["reason"] == "unsupported option or argument form" for u in unchecked_io
+        )
+        and set(other) <= {"create_generated_clock", "set_propagated_clock"},
+        f"{bus_bits} bus-bit I/O lines unchecked (reader limit), "
+        f"{other} outside the checked subset, everything else compared",
+    )
+    checks.expect(
+        "sta/clock_mode",
+        field(rep, "clock_mode") == "propagated",
+        f"clock_mode {field(rep, 'clock_mode')}",
+    )
+    corners = field(rep, "corners")
+    checks.expect(
+        "sta/corners",
+        tuple(corner["corner"] for corner in corners) == CORNERS,
+        f"{len(corners)} corners: {', '.join(corner['corner'] for corner in corners)}",
+    )
+    for corner in corners:
+        name = corner["corner"]
+        tag = f"sta/{name}"
+        checks.expect(
+            f"{tag}/constrained",
+            corner["timing_status"] == "constrained",
+            f"timing_status {corner['timing_status']}",
+        )
+        completeness = field(corner, "constraint_completeness")
+        unclocked = completeness["unclocked_registers"]["count"]
+        unconstrained = completeness["unconstrained_endpoints"]["count"]
+        checks.expect(
+            f"{tag}/no_unclocked_registers",
+            unclocked == 0,
+            f"{unclocked} unclocked registers",
+        )
+        checks.expect(
+            f"{tag}/no_unconstrained_endpoints",
+            unconstrained == 0,
+            f"{unconstrained} unconstrained endpoints"
+            + (
+                f" {completeness['unconstrained_endpoints']['sample']}"
+                if unconstrained
+                else ""
+            ),
+        )
+        generated = field(corner, "generated_clocks")
+        ok = len(generated) == 4 and all(
+            entry["edges"] == [3, 5, 7]
+            and abs(entry["period_ns"] - HALF_RATE_PERIOD_NS) < 1e-6
+            and entry["clocked_registers"] == 14
+            for entry in generated
+        )
+        checks.expect(
+            f"{tag}/generated_clocks",
+            ok,
+            f"{len(generated)} half-rate clocks, "
+            + ", ".join(
+                f"{entry['period_ns']:.6f} ns x{entry['clocked_registers']}"
+                for entry in generated
+            ),
+        )
+        probe = field(corner, "multicycle_paths", 0, default=None)
+        # Both probes relax a hold check and leave setup alone, so setup is read
+        # from the applied session and hold from the entry's "without" session,
+        # the default check. The relaxation may only ever add slack.
+        handoff_ok = (
+            probe is not None
+            and probe["matched_endpoints"] == HANDOFF_ENDPOINTS
+            and abs(
+                probe["setup_slack_ns"]["with"] - probe["setup_slack_ns"]["without"]
+            )
+            < 1e-6
+            and probe["hold_slack_ns"]["with"] >= probe["hold_slack_ns"]["without"]
+        )
+        handoff_setup = probe["setup_slack_ns"]["with"] if probe else float("nan")
+        handoff_hold = probe["hold_slack_ns"]["without"] if probe else float("nan")
+        checks.expect(
+            f"{tag}/handoff_measured",
+            handoff_ok,
+            f"pixel-to-half-rate handoff: {probe and probe['matched_endpoints']} paths, "
+            f"setup {handoff_setup:+.3f} ns, hold {handoff_hold:+.3f} ns"
+            if probe
+            else "no handoff measurement",
+        )
+        # The 742.5 MHz domain as its own measurement: the second entry selects
+        # the divide-by-two registers' toggle loops (Q -> inverter -> own D),
+        # the only paths on clk_bit.
+        loop = field(corner, "multicycle_paths", 1, default=None)
+        loop_ok = (
+            loop is not None
+            and loop["matched_endpoints"] == 4
+            and abs(loop["setup_slack_ns"]["with"] - loop["setup_slack_ns"]["without"])
+            < 1e-6
+            and loop["hold_slack_ns"]["with"] >= loop["hold_slack_ns"]["without"]
+        )
+        loop_setup = loop["setup_slack_ns"]["with"] if loop else float("nan")
+        loop_hold = loop["hold_slack_ns"]["without"] if loop else float("nan")
+        checks.add(
+            f"{tag}/divider_toggle",
+            loop_ok and loop_setup >= 0 and loop_hold >= 0,
+            f"divider toggle loop: {loop and loop['matched_endpoints']} paths, "
+            f"setup {loop_setup:+.3f} ns, hold {loop_hold:+.3f} ns"
+            if loop
+            else "no divider toggle measurement",
+        )
+        toggle_fails = not loop_ok or loop_setup < 0 or loop_hold < 0
+        violations = timing_classes(corner)
+        gated = [
+            (side, kind, entry)
+            for side in ("setup", "hold")
+            for kind, entries in violations[side].items()
+            if kind in GATED_CLASSES
+            for entry in entries
+        ]
+        documented = [
+            (side, kind, entry)
+            for side in ("setup", "hold")
+            for kind, entries in violations[side].items()
+            if kind in DOCUMENTED_CLASSES
+            for entry in entries
+        ]
+        reported = [
+            (side, kind, entry)
+            for side in ("setup", "hold")
+            for kind, entries in violations[side].items()
+            if kind in REPORTED_CLASSES
+            for entry in entries
+        ]
+        summary = (
+            f"{len(gated)} required-class violations (of {corner['setup_violation_count']} setup and "
+            f"{corner['hold_violation_count']} hold in the envelope); handoff setup {handoff_setup:+.3f} ns, "
+            f"divider toggle setup {loop_setup:+.3f} ns"
+        )
+        checks.add(
+            f"{tag}/timing",
+            not gated and handoff_setup >= 0 and handoff_hold >= 0 and not toggle_fails,
+            summary,
+        )
+        for side, kind, (start, end, slack) in sorted(
+            gated, key=lambda item: item[2][2]
+        ):
+            print(
+                f"         required  {side:<5} {kind:<20} {slack:+.3f} ns  {start} -> {end}"
+            )
+        for side, kind, (start, end, slack) in sorted(
+            documented, key=lambda item: item[2][2]
+        ):
+            print(
+                f"         dont-care {side:<5} {kind:<20} {slack:+.3f} ns  {start} -> {end}"
+            )
+        for side, kind, (start, end, slack) in sorted(
+            reported, key=lambda item: item[2][2]
+        )[:4]:
+            print(
+                f"         budgeted  {side:<5} {kind:<20} {slack:+.3f} ns  {start} -> {end}"
+            )
+        if enforce_timing and (
+            gated or handoff_setup < 0 or handoff_hold < 0 or toggle_fails
+        ):
+            failures.append(name)
+    return failures
+
+
+def check_lvs(rep: dict, checks: Checks) -> None:
+    status = field(rep, "status")
+    checks.expect("lvs/status", status == "match", f"status {status}")
+    power = field(rep, "power_connectivity")
+    checks.expect(
+        "lvs/power_connectivity",
+        power["status"] == "match" and power.get("finding_count", 0) == 0,
+        f"power_connectivity.status {power['status']}, {power.get('finding_count', 0)} findings",
+    )
+    expected = power.get("expected_nets")
+    checks.expect(
+        "lvs/expected_nets",
+        expected == {"VGND": "VSS", "VPWR": "VDD"},
+        f"expected_nets {expected}",
+    )
+    checks.expect(
+        "lvs/nothing_unchecked",
+        power.get("unchecked_expected_pins") == []
+        and power.get("unmatched_domains", []) == [],
+        f"unchecked_expected_pins {power.get('unchecked_expected_pins')}",
+    )
+    checks.expect(
+        "lvs/gate_level_reference",
+        field(rep, "reference_conversion", "form") == "gate-level-verilog"
+        and field(rep, "reference")
+        == {"path": f"layout/{TOP}.asbuilt.v", "scope": "repo"}
+        and field(rep, "layout") == {"path": f"layout/{TOP}.gds", "scope": "repo"},
+        f"{field(rep, 'reference_conversion', 'form')} reference {field(rep, 'reference', 'path')} "
+        f"vs layout {field(rep, 'layout', 'path')}",
+    )
+    errors = field(rep, "error_count")
+    checks.expect("lvs/errors", errors == 0, f"error_count {errors}")
+    real = [
+        entry for entry in field(rep, "mismatches") if entry.get("severity") == "error"
+    ]
+    checks.expect("lvs/mismatches", not real, f"{len(real)} error-severity mismatches")
+
+
+def check_drc(rep: dict, checks: Checks) -> None:
+    status = field(rep, "status")
+    count = field(rep, "violation_count")
+    checks.expect(
+        "drc/status",
+        status == "clean" and count == 0,
+        f"status {status}, {count} violations",
+    )
+    checks.expect(
+        "drc/deck",
+        field(rep, "deck") == "sky130",
+        f"deck {field(rep, 'deck')} (curated engine)",
+    )
+
+
+def check_erc(rep: dict, spec: dict, request: dict, checks: Checks) -> None:
+    checks.expect(
+        "erc/erc_status",
+        rep["erc_status"] == "clean" and rep["erc_finding_count"] == 0,
+        f"erc_status {rep['erc_status']}, {rep['erc_finding_count']} findings (antenna status {rep['status']})",
+    )
+    nets = {net["name"]: net for net in field(rep, "nets")}
+    straps = [strap["layer"] for strap in field(request, "power", "straps")]
+    stack = [entry["name"] for entry in field(spec, "stackup")]
+    declared = {
+        net["name"]: net for net in field(spec, "nets") if net.get("kind") == "supply"
+    }
+    for name in (
+        field(request, "power", "power_net"),
+        field(request, "power", "ground_net"),
+    ):
+        island = nets.get(name, {})
+        checks.expect(
+            f"erc/island_{name}",
+            island.get("matched_islands") == 1 and island.get("expected_islands") == 1,
+            f"{island.get('matched_islands')} matched / {island.get('expected_islands')} expected islands",
+        )
+        checks.expect(
+            f"erc/declared_{name}", name in declared, "kind supply in the spec"
+        )
+    checks.expect(
+        "erc/strap_layers",
+        set(straps) <= set(stack),
+        f"stackup {stack} covers straps {straps}",
+    )
+    coverage = field(rep, "erc_coverage")
+    checked = coverage["checked"]
+    tie_rules = [entry for entry in checked if entry.startswith("erc.missing_tie")]
+    missing_tie_findings = [
+        entry
+        for entry in field(rep, "erc_findings")
+        if entry.get("rule") == "erc.missing_tie"
+    ]
+    checks.expect(
+        "erc/missing_tie",
+        coverage["missing_tie_checked"] is True
+        and tie_rules
+        and not missing_tie_findings,
+        f"checked {tie_rules}, {len(missing_tie_findings)} findings",
+    )
+    for net in declared:
+        checks.expect(
+            f"erc/checked_{net}",
+            f'erc.net_connectivity:["{net}"]' in checked,
+            "net connectivity checked",
+        )
+    skipped = coverage["skipped"] + coverage["inapplicable"]
+    checks.expect(
+        "erc/nothing_skipped", skipped == [], f"{len(skipped)} skipped or inapplicable"
+    )
+
+
+def check_hashes(reports: dict, checks: Checks) -> None:
+    """The committed artifacts still hash to what the reports recorded."""
+    gds = LAYOUT / f"{TOP}.gds"
+    pairs = [
+        (
+            "hash/gds_drc",
+            gds,
+            field(reports["drc"], "provenance", "input", "content_hash", default=None),
+        ),
+        (
+            "hash/gds_erc",
+            gds,
+            field(reports["erc"], "provenance", "input", "content_hash", default=None),
+        ),
+        (
+            "hash/gds_lvs",
+            gds,
+            _raw(field(reports["lvs"], "environment", "layout_sha256", default=None)),
+        ),
+        (
+            "hash/verilog_lvs",
+            LAYOUT / f"{TOP}.asbuilt.v",
+            _raw(
+                field(reports["lvs"], "environment", "reference_sha256", default=None)
+            ),
+        ),
+        (
+            "hash/def_sta",
+            LAYOUT / f"{TOP}.def",
+            field(reports["sta"], "provenance", "input", "content_hash", default=None),
+        ),
+        (
+            "hash/spef_sta",
+            LAYOUT / f"{TOP}.spef",
+            field(reports["sta"], "spef_content_hash", default=None),
+        ),
+        (
+            "hash/sdc_sta",
+            REPO_ROOT / "flow" / "tmds_tx_digital.sdc",
+            field(reports["sta"], "sdc_drift", "path", "content_hash", default=None),
+        ),
+        (
+            "hash/spec_erc",
+            REPORTS / "erc-supply-spec.json",
+            field(reports["erc"], "provenance", "spec", "content_hash", default=None),
+        ),
+    ]
+    for name, path, recorded in pairs:
+        if recorded is None or not path.is_file():
+            checks.expect(
+                name,
+                False,
+                f"{path.relative_to(REPO_ROOT)} or its recorded hash is missing",
+            )
+            continue
+        found = sha256_file(path)
+        checks.expect(name, _raw(recorded) == found, f"{path.name} sha256 {found[:12]}")
+
+
+def _raw(recorded) -> str | None:
+    if recorded is None:
+        return None
+    return recorded.split(":", 1)[1] if recorded.startswith("sha256:") else recorded
+
+
+#: Envelopes klt wrote with -o <path>.gz (deterministic gzip): the two whose
+#: plain form is megabytes of per-net or per-gate tables.
+GZIPPED = {"lvs": "lvs.json.gz", "erc": "erc.json.gz"}
+
+
+def load_envelope(path: Path):
+    """Parse a committed report, transparently un-gzipping a .gz envelope."""
+    if path.suffix == ".gz":
+        import gzip
+
+        try:
+            with gzip.open(path, "rt", encoding="utf-8") as handle:
+                return json.load(handle)
+        except (OSError, EOFError, ValueError) as exc:
+            raise ReportError(
+                f"{path.relative_to(REPO_ROOT)} cannot be read: {exc}"
+            ) from exc
+    return load_json(path)
+
+
+def load_reports() -> dict:
+    reports = {}
+    for stage, filename in REPORT_FILES.items():
+        reports[stage] = load_json(REPORTS / filename)
+    for stage, filename in GZIPPED.items():
+        path = REPORTS / filename
+        if not path.is_file():
+            raise ReportError(f"flow/reports/{filename} is missing")
+        reports[stage] = load_envelope(path)
+    return reports
+
+
+def run(enforce_timing: bool) -> int:
+    try:
+        reports = load_reports()
+        request_par = load_json(REPO_ROOT / "flow" / "request-par.json")
+    except ReportError as exc:
+        print(f"cannot check the flow evidence: {exc}", file=sys.stderr)
+        return 2
+    checks = Checks()
+    try:
+        check_toolchain(reports, checks)
+        check_synthesize(reports["synthesize"], checks)
+        check_place_and_route(reports["place_and_route"], request_par, checks)
+        timing_failures = check_sta(reports["sta"], checks, enforce_timing)
+        check_lvs(reports["lvs"], checks)
+        check_drc(reports["drc"], checks)
+        check_erc(reports["erc"], reports["erc_spec"], request_par, checks)
+        check_hashes(reports, checks)
+    except ReportError as exc:
+        checks.print()
+        print(f"cannot check the flow evidence: {exc}", file=sys.stderr)
+        return 2
+    checks.print()
+    if not enforce_timing:
+        timing_failures = [
+            name
+            for name in CORNERS
+            if any(row[0] == f"sta/{name}/timing" and not row[1] for row in checks.rows)
+        ]
+    if timing_failures:
+        print(
+            "timing verdict: FAILS the required classes at "
+            + ", ".join(timing_failures)
+            + (
+                " (enforced)"
+                if enforce_timing
+                else " (reported; --timing-gate enforces it)"
+            )
+        )
+    else:
+        print("timing verdict: every required class is nonnegative at all six corners")
+    # Outside --timing-gate the per-corner timing rows are a verdict on the
+    # design, not on the evidence, so they are printed but do not fail this run.
+    failed = [
+        row
+        for row in checks.failures
+        if enforce_timing or not row[0].endswith("/timing")
+    ]
+    if enforce_timing:
+        failed = failed + [
+            (f"timing/{name}", "required-class violations") for name in timing_failures
+        ]
+    if failed:
+        print(
+            f"{len(failed)} check(s) failed: " + ", ".join(name for name, _ in failed)
+        )
+        return 1
+    print("all checks passed")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument(
+        "--timing-gate",
+        action="store_true",
+        help="also fail when a required timing class has a violating endpoint",
+    )
+    args = parser.parse_args(argv)
+    return run(args.timing_gate)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
