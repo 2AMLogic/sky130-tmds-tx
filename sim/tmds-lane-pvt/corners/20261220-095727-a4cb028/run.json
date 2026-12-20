@@ -1,0 +1,247 @@
+{
+ "record_id": "20261220-095727-a4cb028",
+ "started_utc": "2026-12-20T09:57:27.574444+00:00",
+ "git": {
+  "commit": "a4cb028df37340cf791d53cf71c4a9bcb36394fa",
+  "short": "a4cb028",
+  "branch": "feature/issue-3",
+  "dirty": false
+ },
+ "author": "ubuntu",
+ "supersedes": "20261220-093153-13e9520",
+ "devices": [
+  {
+   "name": "xdut.xmp_enb",
+   "model": "pfet_01v8",
+   "d": "xdut.enb",
+   "g": "en",
+   "s": "vdd1v8",
+   "b": "vdd1v8"
+  },
+  {
+   "name": "xdut.xmn_enb",
+   "model": "nfet_01v8",
+   "d": "xdut.enb",
+   "g": "en",
+   "s": "vss",
+   "b": "vss"
+  },
+  {
+   "name": "xdut.xmuxp.xmn_t1",
+   "model": "nfet_01v8",
+   "d": "d0b",
+   "g": "clk",
+   "s": "xdut.xmuxp.m",
+   "b": "vss"
+  },
+  {
+   "name": "xdut.xmuxp.xmp_t1",
+   "model": "pfet_01v8",
+   "d": "xdut.xmuxp.m",
+   "g": "clkb",
+   "s": "d0b",
+   "b": "vdd1v8"
+  },
+  {
+   "name": "xdut.xmuxp.xmn_t2",
+   "model": "nfet_01v8",
+   "d": "d1b",
+   "g": "clkb",
+   "s": "xdut.xmuxp.m",
+   "b": "vss"
+  },
+  {
+   "name": "xdut.xmuxp.xmp_t2",
+   "model": "pfet_01v8",
+   "d": "xdut.xmuxp.m",
+   "g": "clk",
+   "s": "d1b",
+   "b": "vdd1v8"
+  },
+  {
+   "name": "xdut.xmuxp.xmn_t3",
+   "model": "nfet_01v8",
+   "d": "xdut.xmuxp.m",
+   "g": "en",
+   "s": "xdut.gp",
+   "b": "vss"
+  },
+  {
+   "name": "xdut.xmuxp.xmp_t3",
+   "model": "pfet_01v8",
+   "d": "xdut.gp",
+   "g": "xdut.enb",
+   "s": "xdut.xmuxp.m",
+   "b": "vdd1v8"
+  },
+  {
+   "name": "xdut.xmuxp.xmn_pd",
+   "model": "nfet_01v8",
+   "d": "xdut.gp",
+   "g": "xdut.enb",
+   "s": "vss",
+   "b": "vss"
+  },
+  {
+   "name": "xdut.xmuxn.xmn_t1",
+   "model": "nfet_01v8",
+   "d": "d0",
+   "g": "clk",
+   "s": "xdut.xmuxn.m",
+   "b": "vss"
+  },
+  {
+   "name": "xdut.xmuxn.xmp_t1",
+   "model": "pfet_01v8",
+   "d": "xdut.xmuxn.m",
+   "g": "clkb",
+   "s": "d0",
+   "b": "vdd1v8"
+  },
+  {
+   "name": "xdut.xmuxn.xmn_t2",
+   "model": "nfet_01v8",
+   "d": "d1",
+   "g": "clkb",
+   "s": "xdut.xmuxn.m",
+   "b": "vss"
+  },
+  {
+   "name": "xdut.xmuxn.xmp_t2",
+   "model": "pfet_01v8",
+   "d": "xdut.xmuxn.m",
+   "g": "clk",
+   "s": "d1",
+   "b": "vdd1v8"
+  },
+  {
+   "name": "xdut.xmuxn.xmn_t3",
+   "model": "nfet_01v8",
+   "d": "xdut.xmuxn.m",
+   "g": "en",
+   "s": "xdut.gn",
+   "b": "vss"
+  },
+  {
+   "name": "xdut.xmuxn.xmp_t3",
+   "model": "pfet_01v8",
+   "d": "xdut.gn",
+   "g": "xdut.enb",
+   "s": "xdut.xmuxn.m",
+   "b": "vdd1v8"
+  },
+  {
+   "name": "xdut.xmuxn.xmn_pd",
+   "model": "nfet_01v8",
+   "d": "xdut.gn",
+   "g": "xdut.enb",
+   "s": "vss",
+   "b": "vss"
+  },
+  {
+   "name": "xdut.xout.xmop",
+   "model": "nfet_g5v0d10v5",
+   "d": "outp",
+   "g": "xdut.gp",
+   "s": "xdut.xout.tp",
+   "b": "vss"
+  },
+  {
+   "name": "xdut.xout.xmon",
+   "model": "nfet_g5v0d10v5",
+   "d": "outn",
+   "g": "xdut.gn",
+   "s": "xdut.xout.tn",
+   "b": "vss"
+  },
+  {
+   "name": "xdut.xout.xmtp",
+   "model": "nfet_01v8",
+   "d": "xdut.xout.tp",
+   "g": "vbias",
+   "s": "vss",
+   "b": "vss"
+  },
+  {
+   "name": "xdut.xout.xmtn",
+   "model": "nfet_01v8",
+   "d": "xdut.xout.tn",
+   "g": "vbias",
+   "s": "vss",
+   "b": "vss"
+  },
+  {
+   "name": "xbias.xmref",
+   "model": "nfet_01v8",
+   "d": "vbias",
+   "g": "vbias",
+   "s": "vss",
+   "b": "vss"
+  }
+ ],
+ "states": {
+  "active": {
+   "klt_exit": 3,
+   "status": "fail",
+   "corner_count": 45,
+   "request_sha256": "8db1b06246a6248140083bcf134f674a3e28405ee3dd2526f6cc03f8ec50b892",
+   "netlist_closure": [
+    {
+     "path": "sim/tmds-lane-pvt/body.spice",
+     "scope": "repo",
+     "sha256": "351f0c20fa9937fc9aa1f3a8a2e01c2577435933f0ec0a53b1b7dfb28151a2a8"
+    },
+    {
+     "path": "design/tmds_lane/tmds_lane.spice",
+     "scope": "repo",
+     "sha256": "6362ce88b0193eee74f90409ff3836a1120f5edff2cdb7928751e6604aaaaa23"
+    },
+    {
+     "path": "design/bias_tail/bias_tail.spice",
+     "scope": "repo",
+     "sha256": "4b78c9ab63441b526f94aa9dd56904335000f9ed303134583fd525a0f67eaf8f"
+    },
+    {
+     "path": "sim/tmds-lane-pvt/stimulus.spice",
+     "scope": "repo",
+     "sha256": "1f85fba8bc9c934e6264c35ca125d8cd4c48e70db19c6cfae5b525a90fc572a8"
+    }
+   ]
+  },
+  "disabled": {
+   "klt_exit": 3,
+   "status": "fail",
+   "corner_count": 45,
+   "request_sha256": "2cea4ce640d573711dd372442979beaa193abc80bee6445f725d2320d57f0204",
+   "netlist_closure": [
+    {
+     "path": "sim/tmds-lane-pvt/body.spice",
+     "scope": "repo",
+     "sha256": "351f0c20fa9937fc9aa1f3a8a2e01c2577435933f0ec0a53b1b7dfb28151a2a8"
+    },
+    {
+     "path": "design/tmds_lane/tmds_lane.spice",
+     "scope": "repo",
+     "sha256": "6362ce88b0193eee74f90409ff3836a1120f5edff2cdb7928751e6604aaaaa23"
+    },
+    {
+     "path": "design/bias_tail/bias_tail.spice",
+     "scope": "repo",
+     "sha256": "4b78c9ab63441b526f94aa9dd56904335000f9ed303134583fd525a0f67eaf8f"
+    },
+    {
+     "path": "sim/tmds-lane-pvt/stimulus.spice",
+     "scope": "repo",
+     "sha256": "1f85fba8bc9c934e6264c35ca125d8cd4c48e70db19c6cfae5b525a90fc572a8"
+    }
+   ]
+  }
+ },
+ "pdk": {
+  "name": "sky130",
+  "path": "/home/ubuntu/.ciel/sky130A",
+  "variant": "sky130A",
+  "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+  "discovered_via": "search_root:~/.ciel"
+ }
+}

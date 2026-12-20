@@ -1,0 +1,23 @@
+{
+ "record_id": "20261220-085405-dca4619",
+ "started_utc": "2026-12-20T08:54:05.305055+00:00",
+ "states": {
+  "active": {
+   "klt_exit": 3,
+   "status": "fail",
+   "corner_count": 45
+  },
+  "disabled": {
+   "klt_exit": 3,
+   "status": "fail",
+   "corner_count": 45
+  }
+ },
+ "pdk": {
+  "name": "sky130",
+  "path": "/home/ubuntu/.ciel/sky130A",
+  "variant": "sky130A",
+  "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+  "discovered_via": "search_root:~/.ciel"
+ }
+}

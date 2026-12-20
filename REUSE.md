@@ -2,7 +2,10 @@
 
 Provenance of everything in this repository that came from somewhere else,
 and of the gate that keeps it honest. `CLAUDE.md` requires reused material to
-be recorded pinned; this file and `reuse.lock.json` are that record.
+be recorded pinned; this file and `reuse.lock.json` are that record. The rule
+it follows is this repository's own `CLAUDE.md` harness bootstrap: a block's
+digital design is ported by a pinned reference, and a port of an analog block
+onto a new PDK re-derives everything device-level.
 
 ## Source
 
@@ -144,6 +147,10 @@ this repository.) What the citations mean here:
   the divider, in either direction; that is unmeasured here and belongs to
   this block's physical flow. `rtl/tmds_serializer.v`'s "READ THIS BEFORE
   USING THIS MODULE AT 720p60" section should be read with that in mind.
+  [`spec/target-spec.md`](spec/target-spec.md) rows D5 to D7 and
+  [`DR-0001`](spec/decision-records/0001-architecture-and-voltage-domains.md)
+  carry a first-order budget for those two clocks, read from the published
+  `sky130_fd_sc_hd` library arcs. It is analysis, not a measurement.
 - **`rtl/tmds_tx_lane.v` and its records (DR-0016, DR-0018)** -- the external
   character source and its select -- are not reused; see "The adaptations".
 
@@ -154,11 +161,79 @@ this repository.) What the citations mean here:
   video does not need.
 - `design/`, `layout/`, `sim/`, `signoff/` -- the custom CML driver, the
   final multiplexer, the pad ring, and every gf180mcu result. This block has
-  its own driver and final multiplexer, on sky130, under its own issues.
+  its own driver and final multiplexer, on sky130, under its own issues. The
+  upstream schematics, sizing notes and benches were read for the
+  measurement method and the architecture; none fits a different PDK's
+  devices, a 1.5 pF load or this block's 45-point grid, and this
+  repository's `sim/harness/` is not to be forked from a sibling
+  (`sim/harness/README.md`).
 - `flow/` -- synthesis, place-and-route and STA drivers written for the
-  gf180mcu libraries.
+  gf180mcu libraries. This repository drives those tools through `klt`
+  requests (`flow/README.md`).
+- `spec/` -- read, and two of its records are carried into this block's
+  spec with provenance, not copied: the eye criterion and the jitter split
+  (upstream DR-0004 and DR-0013 row 6, in rows E7 and E8 of
+  `spec/target-spec.md`). E7 is **adapted locally**: the upstream row asks
+  for 200 mV of eye height (half its 400 mV swing floor) across a movable
+  0.75 UI window with no fixed sampling instant; this block's E7 requires
+  400 mV at a fixed unit-interval centre and grades the 0.75 UI width
+  separately. E8's 0.25 UI total and 0.15 UI own-contribution figures are
+  carried unchanged. The remaining rows of the spec are this block's README
+  rows or this block's own proposals, each marked with its derivation.
 - `reuse.lock.json` -- upstream's own lock (it pins a sibling's PLL spec);
   this repository's lock is its own.
+
+## Rebuilt for sky130A
+
+What this block designs itself, and why it is not the source block's:
+
+| Item | Why it is not the source block's |
+|---|---|
+| The 2:1 double-data-rate multiplexer | custom thin-oxide CMOS on `VDD1V8`, driving thick-oxide gates directly, where upstream has a current-steering cell on 3.3 V (`DR-0001`, decision 4) |
+| The output driver | a 3.3 V current-mode (CML) open-drain pair and tail source on `sky130_fd_pr__nfet_g5v0d10v5`, for a 3.3 V ± 5 % termination, where upstream uses 3.3 V core devices on one rail |
+| The tail-current bias | new: its window is fixed by this block's swing and power rows, which have no upstream equivalent |
+| `rtl/tmds_tx_digital.v` | the SKY130 top (#4): wiring only, three encoder-and-serializer lanes and a serializer for the clock-lane character. Upstream's lane wrapper carries the character select that is not reused |
+| `flow/request-par.json` | this repository's own scaffold: a `sky130_fd_sc_hd` request with that library's PDN strap geometry. Upstream has no request file. Its starter fields are updated by the physical issues (#2, #5) |
+| The analog testbenches | new, on the scaffolded `sim/harness/`, against the G45 grid of `spec/target-spec.md` (#3) |
+
+## Siblings read for the spec, at commits
+
+Which sibling was read for what, when `spec/target-spec.md` was drafted
+(2026-12-20):
+
+| Sibling | Commit | What was read |
+|---|---|---|
+| `2AMLogic/sky130-pll` | `0fc541bd5a0455ff3db9e08406bbf848a8613946` | `spec/target-spec.md`: the clock interface this block's rows C1 to C8 are compared against |
+| `2AMLogic/sky130-adpll` | `7a2bb5b4121bdfff86ae0fb633181db6ad494abf` | `README.md`: the alternative clock source |
+| `2AMLogic/sky130-lvds-tx` | `d8a54aa66c431f284021545462f084fbe3cd1b9c` | spec layout, device-flavour and clock-gap decision records, the slow-corner budget method |
+| `2AMLogic/sky130-usb2-phy` | `ff94564e96b56b0a0dfd2c8bdb4b5efe15352374` | `klt` harness conventions: request JSON, corner sets, artifacts and records |
+| `2AMLogic/sky130-io-ring` | `9f40317c57911a1264c4e3d18a9cd121dbb3ddc1` | the pad and ESD framing this block pairs with; its supply and ESD rows |
+| `2AMLogic/sky130-gate-driver` | `dd41249e9b4cb030871011b96135b634264abd67` | its reading of the SkyWater device-validity page, used for rows S1 and S2 |
+
+PDK revision on the build host: sky130A as built by open_pdks
+`f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7` (its `SOURCES` file). It is not
+yet pinned by this repository; `sim/pdk.json` and `sim/toolchain.json` are
+owed by the harness and analog issues.
+
+## Not this block's to build
+
+- **Pad cells and ESD framing** come from `2AMLogic/sky130-io-ring`.
+- **The clock source** is an integration dependency. The pinned top needs
+  external bit and pixel clocks. Its 250 to 742.5 MHz bit-clock range is
+  above the sibling PLL’s draft 200 MHz ceiling. Section 2.6 of
+  `spec/target-spec.md` compares the current ports and the proposed
+  direct half-rate alternative.
+
+## What this record does not claim
+
+- The spec's figures for the encoder's disparity behaviour (row D2 of
+  `spec/target-spec.md`) were re-derived on 2026-12-20 from the pinned
+  golden model by a script that is not committed here. The pinned bench in
+  `verification/tmds_encoder/` checks the same properties in this
+  repository's CI.
+- The sky130 timing conclusion is a first-order budget from published library
+  arcs. No synthesis, place-and-route or STA run of the pinned RTL on
+  `sky130_fd_sc_hd` exists yet (#2, #5).
 
 ## Pin history
 

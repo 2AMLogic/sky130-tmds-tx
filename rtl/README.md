@@ -51,7 +51,7 @@ encoders accept all four control tokens on any lane.
 ### Clocks
 
 | Clock | At 720p60 | Made by | Clocks |
-|---|---|---|---|---|
+|---|---|---|---|
 | `clk_bit` | 742.5 MHz (1.347 ns) | the PLL | the 4 divider flip-flops |
 | `clk_pix` | 74.25 MHz (13.468 ns) | the PLL, `clk_bit` / 10 | the 3 encoders |
 | `clk_half_x` | 371.25 MHz (2.694 ns) | `clk_bit` / 2, inside the top | the `ser` registers |

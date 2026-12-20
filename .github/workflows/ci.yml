@@ -71,6 +71,16 @@ jobs:
       - name: flow evidence integrity (stdlib only, no klt, no PDK)
         run: python3 -I flow/check_reports.py
 
+  analog-metrics:
+    name: Analog waveform and PVT report tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python3 -m unittest discover -s sim/tests
+
   digital:
     name: TMDS digital regression (${{ matrix.bench }})
     runs-on: ubuntu-latest

@@ -1,0 +1,18 @@
+** klt-netlist-inputs: {"pdk_variant": "sky130A", "rcfile": "xschemrc", "xschem_version": "3.4.7"}
+** sch_path: design/tmds_out/tmds_out.sch
+.subckt tmds_out GP GN VBIAS OUTP OUTN VSS
+*.ipin GP
+*.ipin GN
+*.ipin VBIAS
+*.iopin OUTP
+*.iopin OUTN
+*.iopin VSS
+XMOP OUTP GP tp VSS sky130_fd_pr__nfet_g5v0d10v5 L=0.5 W=180 nf=6 ad=26.1 as=34.8 pd=181.74 ps=242.32 nrd=0.00161111111111111
++ nrs=0.00161111111111111 sa=0 sb=0 sd=0 mult=2 m=2
+XMON OUTN GN tn VSS sky130_fd_pr__nfet_g5v0d10v5 L=0.5 W=180 nf=6 ad=26.1 as=34.8 pd=181.74 ps=242.32 nrd=0.00161111111111111
++ nrs=0.00161111111111111 sa=0 sb=0 sd=0 mult=2 m=2
+XMTP tp VBIAS VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=20 nf=2 ad=2.9 as=5.8 pd=20.58 ps=41.16 nrd=0.0145 nrs=0.0145 sa=0 sb=0 sd=0
++ mult=85 m=85
+XMTN tn VBIAS VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=20 nf=2 ad=2.9 as=5.8 pd=20.58 ps=41.16 nrd=0.0145 nrs=0.0145 sa=0 sb=0 sd=0
++ mult=85 m=85
+.ends
