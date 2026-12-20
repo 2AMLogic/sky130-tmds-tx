@@ -37,7 +37,7 @@ simulation (PR #7). Digital physical sign-off is in progress in issue #5.
 No silicon measurements have been recorded.
 
 **Not being built yet:**
-- **10x bit-rate clock multiplier PLL and Display Data Channel (DDC/HPD) I2C master.** High-speed half-rate/bit-rate clocks are supplied by sibling [`sky130-pll`](https://github.com/2AMLogic/sky130-pll), and pad/ESD framing pairs with [`sky130-io-ring`](https://github.com/2AMLogic/sky130-io-ring).
+- **10x bit-rate clock multiplier PLL and Display Data Channel (DDC/HPD) I2C master.** The digital top needs external bit and pixel clocks. Its bit-clock input exceeds the draft band of [`sky130-pll`](https://github.com/2AMLogic/sky130-pll) at both endpoints (see [clock interface](spec/target-spec.md#26-clock-interface)). Pad/ESD framing pairs with [`sky130-io-ring`](https://github.com/2AMLogic/sky130-io-ring).
 - **HDCP content encryption or HDMI 2.x 16b/18b FRL modes** (this block implements DVI 1.0-compatible TMDS encoding and current-mode open-drain differential driving).
 
 ## Built agent-native
@@ -51,11 +51,17 @@ result. Where the agents hit friction with the open-source tooling — most ofte
 filed as a public issue against the tool itself, so the fix benefits everyone
 using sky130, not just this repo.
 
-## Target specification (DRAFT — engineering to ratify, see issue #1)
+## Target specification (proposed — not yet ratified)
+
+The authority is [`spec/target-spec.md`](spec/target-spec.md) (`Status:
+proposed`), with its decision record
+[`DR-0001`](spec/decision-records/0001-architecture-and-voltage-domains.md).
+The table below carries the same bounds as the spec's rows marked README;
+the spec's measurement definition governs how each is measured.
 
 | Parameter | Target | Stretch |
 |---|---|---|
-| Supplies (`VDD1V8` core / `VDD3V3` I/O sink) | `VDD1V8`: 1.8 V ± 10%; `AVCC` sink termination: 3.3 V ± 5% across `-40 °C` to `125 °C` | — |
+| Supplies (`VDD1V8` core / `AVCC` I/O sink) | `VDD1V8`: 1.8 V ± 10%; `AVCC` sink termination: 3.3 V ± 5% across `-40 °C` to `125 °C` | — |
 | Lane serial data rate (3 data + 1 clock lane) | 250 Mb/s to 742.5 Mb/s per lane (VGA 60 Hz through 720p60, `74.25 MHz` pixel clock) | 1.485 Gb/s (1080p60) |
 | Differential output swing into 50 Ω to 3.3 V (`V_swing,diff`) | 800 mVpp to 1200 mVpp (`400–600 mV` single-ended swing) across PVT | — |
 | Differential rise/fall time (`20%–80%`, `C_load <= 1.5 pF`) | `75 ps <= t_r, t_f <= 0.40 UI` (`<= 538 ps` at 742.5 Mb/s) | `<= 0.30 UI` |
@@ -63,12 +69,13 @@ using sky130, not just this repo.
 | Active total power (4 lanes active at 742.5 Mb/s, `tt`, `27 °C`) | `<= 120 mW` (including driver tail currents) | `<= 85 mW` |
 | Macro core area (4 lanes + digital encoder/serializer) | `<= 0.35 mm²` | `<= 0.22 mm²` |
 
-Issue #1 takes this target spec through review. A separate EE reviewer and a
+The spec goes through review before it is ratified. A separate EE reviewer and a
 separate market reviewer, neither the author of the PR or of the design, read centrally pinned
 instructions and record their reviews against the PR's current head; the
 operator then ratifies, and the `2am/ratification` status turns green. The
 review instructions are not stored in this repo, and a new push to the PR
-starts the reviews over.
+starts the reviews over. What is pinned from the source block, at which
+commits, and what is rebuilt for sky130 is recorded in [`REUSE.md`](REUSE.md).
 
 ## Repo layout
 
@@ -79,9 +86,10 @@ layout/        physical verification (DRC/LVS) + its tooling; artifact locations
 measurements/  silicon characterization (empty until tape-out)
 WORK_LOG.md    chronological record of completed work
 WORK_PLAN.md   snapshot of GitHub backlog label state
+REUSE.md       what is pinned from the source block, at which commits, and what is rebuilt
 rtl/           Verilog sources
 sim/           analog testbenches + PVT corner results
-spec/          ratified spec + decision records
+spec/          target spec + decision records
 verification/  cocotb testbenches
 ```
 
