@@ -263,15 +263,16 @@ Three consequences, recorded for ratification in section 6:
 |---|---|---|---|---|---|---|
 | D1 | Encoding function (**proposed**) | each data lane's encoder implements DVI 1.0 section 3.3, transition minimization then DC balancing, and emits the four control characters in blanking. Exhaustive against an independent golden model: 256 data words × 9 disparity states = 2304 vectors, and the 4 control tokens | — | bench | n/a | det. |
 | D2 | DC-balance disparity compliance (**proposed**) | (a) the encoder's running-disparity accumulator takes only the values −8, −6, −4, −2, 0, 2, 4, 6, 8 and is 0 in blanking and after reset; (b) at most 3 transitions among the 8 data-derived bits of every data character; (c) 460 distinct data characters, none equal to a control character; (d) the transmitted stream's cumulative disparity is reported against the bench's 5·√n sanity bound, with no fixed limit claimed | — | bench | n/a | det. |
-| D3 | Serializer function and latency (**proposed**) | bit 0 first; five ordered 2-bit pairs per pixel period; the first pair leaves three half-rate cycles after the launching pixel edge; the encoder's latency is 4 pixel clocks; all four lanes have the same latency | — | bench | n/a | det. |
+| D3 | Serializer function and latency (**proposed**) | bit 0 first; five ordered 2-bit pairs per pixel period, the first pair on `ser` five bit periods after the launching pixel edge; the encoder's latency is 4 pixel clocks; all four lanes have the same latency | — | bench | n/a | det. |
 | D4 | Encoder timing, pixel clock (**proposed**) | setup and hold slack ≥ 0 at 74.25 MHz (13.468 ns period), post-route with extracted parasitics | 148.5 MHz | `sta` | STA-8 | det. |
 | D5 | Serializer timing, half-rate clock (**proposed**) | setup and hold slack ≥ 0 at 371.25 MHz (2.694 ns period), post-route with extracted parasitics | does not close at 742.5 MHz (below) | analysis now, `sta` when routed | STA-8 | det. |
-| D6 | Divide-by-two, bit-rate clock (**proposed**) | if the digital top keeps the upstream divider: setup and hold slack ≥ 0 at 742.5 MHz (1.347 ns period), post-route with extracted parasitics | does not close at 1.485 GHz (below) | analysis now, `sta` when routed | STA-8 | det. |
-| D7 | Pixel-to-half-rate handoff (**proposed**) | every path from the pixel-clock domain into the half-rate domain is timed as a related-clock path (exact 10:1, edge-aligned), with zero unconstrained paths, and has setup and hold slack ≥ 0 with the two-cycle capture of section 3.9 | — | `sta` | STA-8 | det. |
+| D6 | Divide-by-two, bit-rate clock (**proposed**) | `rtl/tmds_tx_digital.v` keeps the upstream divider, one toggle flip-flop per lane: setup and hold slack ≥ 0 on each at 742.5 MHz (1.347 ns period), post-route with extracted parasitics | does not close at 1.485 GHz (below) | analysis now, `sta` when routed | STA-8 | det. |
+| D7 | Pixel-to-half-rate handoff (**proposed**) | every path from the pixel-clock domain into the half-rate domain is timed as a related-clock path (exact 10:1, rising edges coinciding), with zero unconstrained paths, and has setup and hold slack ≥ 0 under the capture relationship of section 3.9 | — | `sta` | STA-8 | det. |
 
-D1 to D3 restate what the pinned benches of `2AMLogic/gf180-tmds-tx` verify at
-commit `88355642da7f81456837d66e126772418f4397b6` (`REUSE.md`). The three
-figures in D2 were re-derived for this spec from the pinned golden model
+D1 to D3 restate what the ported benches under `verification/` verify
+(`verification/README.md`), pinned from `2AMLogic/gf180-tmds-tx` at commit
+`88355642da7f81456837d66e126772418f4397b6` (`REUSE.md`). The three
+figures in D2 were re-derived for this spec from the vendored golden model
 `verification/tmds_encoder/tmds_model.py` on 2026-12-20: the reachable
 accumulator set is those nine values, the largest transition count in a data
 character is 3, and the reachable data codes number 460. D2 is compliance
@@ -329,7 +330,7 @@ repeated when either sibling's band or jitter row is ratified or changes.
 | C5 | Levels | `VDD1V8`-domain CMOS, rail to rail: `V_OH` ≥ 0.9 × `VDD1V8`, `V_OL` ≤ 0.1 × `VDD1V8` | row 15, draft: the same levels | not specified | Fits in kind |
 | C6 | Lock indication | a digital `lock`; the serializers and the 2:1 multiplexers are held in reset until it is asserted | row 16, draft: a `lock` output | not specified | Fits in kind |
 | C7 | Reference and multiplication | `f` = N × `f_ref` with an integer N: 371.25 MHz = 15 × 24.75 MHz or 25 × 14.85 MHz; 742.5 MHz = 30 × 24.75 MHz | rows 3 and 4, draft: `f_ref` 1 to 25 MHz, N = 4 to 64 | integer N | Fits by arithmetic, if the band reaches |
-| C8 | Output load | four serializers, the divider, four 2:1 multiplexers and three encoders; fixed at clock-tree design | row 15: its load is stated in its own record | not specified | Open |
+| C8 | Output load | four serializers, their four divide-by-two flip-flops, four 2:1 multiplexers and three encoders; fixed at clock-tree design | row 15: its load is stated in its own record | not specified | Open |
 
 **Fit verdict: no sibling provides the 371.25 MHz or 742.5 MHz clock today.**
 The pixel clock is inside `sky130-pll`'s draft band; the high-speed clock and
@@ -460,12 +461,17 @@ running.
 - `klt sta` at each of the STA-8 corners, post-route, with extracted
   parasitics, on the routed digital top. The three clocks are modelled as
   related: bit-rate, half-rate (a divide-by-two of the bit-rate clock) and
-  pixel (one fifth of the half-rate clock), edge-aligned.
-- **Handoff.** The serializer captures the encoder's character on the second
-  half-rate edge after the launching pixel edge, the two clocks being
-  edge-aligned by C2. Setup is checked with that two-cycle relationship, with
-  the clocks' alignment tolerance inside the clock uncertainty, and hold with
-  a one-cycle separation, the worst case. The record states the number of
+  pixel (one tenth of the bit-rate clock, rising edges coinciding), with the
+  phase that the top's reset-release rule fixes.
+- **Handoff.** The serializers capture the encoder's character on the second
+  `clk_half` rising edge after the launching `clk_pix` rising edge. Under
+  the reset-release rule of `rtl/tmds_tx_digital.v` those two edges fall one
+  and three bit periods after the launch, so the capture is three bit
+  periods out (4.04 ns at 720p60) and the boundary detector samples `clk_pix`
+  a full bit period from its nearest edge. STA constrains these paths with
+  that relationship: setup against the three-bit-period capture, hold
+  against the one-bit-period edge, and the clocks' alignment tolerance
+  inside the clock uncertainty. The record states the number of
   unconstrained paths, which is zero, and names any multicycle exception it
   used.
 - A failing gate at the specified rate is recorded with its corner and path.

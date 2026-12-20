@@ -209,8 +209,9 @@ lists every device, with transient overshoot included.
   two-rail point and this grid as the mandated matrix are owed before the
   first recorded analog run.
 - **Timing evidence is post-route.** The handoff across the pixel-to-half-rate
-  boundary is closed under extracted parasitics with the two-cycle capture
-  (D7), not by the first-order budget.
+  boundary is closed under extracted parasitics with the capture
+  relationship the spec's section 3.9 defines (D7), not by the first-order
+  budget.
 - **The pad ring decides one open case.** With `VDD1V8` absent and the sink's
   termination live, the lane's own devices draw no current. Whether the pad
   cell's protection diode back-powers a dead `AVCC` rail is a property of the
