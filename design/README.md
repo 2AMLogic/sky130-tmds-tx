@@ -108,7 +108,7 @@ qualifies the excursion screen and documents the settled-level shortfall.
 | Settled terminated swing | The Judge's FS, −40 °C, 1.62/3.135 V fixed-bit probes give ±0.38972 V differential (0.77943 Vpp), below target. | 0.8–1.2 Vpp differential, 0.4–0.6 V single-ended |
 | Differential rise / fall | 87.14–271.96 / 86.96–272.14 ps, using whole-transient min/max of OUTP − OUTN as the 20/80 % references. | 75–538.72 ps |
 | Intra-pair skew | −220.17 and +220.17 ps at SS, −40 °C, low supply, using each pin's whole-transient min/max midpoint. Both exceed the bound. | ±202.02 ps |
-| Eye height / width | 0.780–0.863 V / 1.202–1.209 ns over the corrected PRBS fold | No working limit |
+| Eye height / width | 0.780–0.863 V / 1.202–1.209 ns over the corrected PRBS fold | Diagnostic in this run; proposed E7 defines UI-centre height and 0 V width |
 | Nominal sink current | 8.282 mA with a fixed bit and 8.210 mA averaged over PRBS | 10–12 mA nominal |
 | Thick-oxide peak DS / GD / GS | At most 3.505 / 3.473 / 1.401 V across both corrected grids | 10.5 / 5.5 / 5.5 V |
 | Output NFET body bias | Active extrema −0.81519 to +0.01754 V; disabled extrema −0.000193 to +0.000135 V. Both output NFETs exceed the upper limit at every corner in each state. | Published model range −5.5 ≤ VBS ≤ 0 V |
@@ -121,7 +121,9 @@ upper bound. Those peaks and their physical significance need assessment.
 
 The settled swing, nominal-current shortfall, skew, thin-oxide stress and
 signed body-bias violations remain open on #3. The full-grid simulations are
-complete. Timing with settled reference levels also needs assessment on #3.
+complete. The [proposed specification](../spec/target-spec.md#32-swing-high-level-and-common-mode-e2-e3)
+formalizes the settled-level swing and per-transition timing definitions.
+Those measurements remain part of #3.
 
 ## Regenerate the netlists
 

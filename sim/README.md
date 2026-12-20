@@ -43,12 +43,17 @@ condition leaves the bundle incomplete. Existing records are never overwritten. 
 record should say which one it supersedes.
 
 **Working targets, not a ratified spec.** `spec/` has no ratified spec yet (issue #1).
-The limits screened here (whole-transient differential excursion 0.8–1.2 Vpp, 20 %-80 % edges 75 ps to
-0.40 UI, intra-pair skew within 0.15 UI, thin-oxide terminals ≤ 1.98 V, thick-oxide
-gate ≤ 5.5 V and drain ≤ 10.5 V) come from the draft targets and issue #3.
+The limits screened here (whole-transient differential excursion 0.8–1.2 Vpp,
+20 %-80 % edges 75 ps to 0.40 UI, intra-pair skew within 0.15 UI, thin-oxide
+terminals ≤ 1.98 V, thick-oxide gate ≤ 5.5 V and drain ≤ 10.5 V) come from the
+working targets used at submission and issue #3.
 Settled differential swing (0.8–1.2 Vpp) and single-ended swing (0.4–0.6 V)
 remain open on #3. Overshoot and undershoot can make the excursion screen pass
-even when the terminated levels have insufficient separation.
+even when the terminated levels have insufficient separation. The
+[proposed specification](../spec/target-spec.md#32-swing-high-level-and-common-mode-e2-e3)
+now defines E2 using the mean of the middle 50 % of each UI, and E4 using
+steady-state references and per-transition edge extrema. Those measurements
+remain open on #3.
 The output NFET also has a signed SPICE validity interval of −5.5 to 0 V
 for VBS. The requests measure its minimum and maximum over the full transient.
 [SkyWater device details](https://skywater-pdk.readthedocs.io/en/main/rules/device-details.html#v-10-5v-nmos-fet).
