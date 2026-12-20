@@ -5,3 +5,8 @@
 # fully re-derived by the next resync regardless of which side "wins".
 .loom/install-metadata.json merge=ours
 # END LOOM-MANAGED (merge drivers, #4528)
+
+# The routed layout and klt's gzipped JSON envelopes are binary records that
+# change whole when the flow re-runs: never diff or merge them.
+*.gds binary
+*.gz binary

@@ -79,12 +79,17 @@ a 371.25 MHz cycle. The half-rate registers are one 2:1 multiplexer deep
 (the vendored serializer's header says why), and the divider's own toggle
 path is the only logic at the full bit rate.
 
-**Not measured here:** no synthesis, place-and-route or static timing run of
-this RTL on `sky130_fd_sc_hd` exists in this repository. Whether the
-reduction closes at 371.25 MHz and the divider at 742.5 MHz, on which
-corners, and with how much margin, is the physical flow's first question.
-The gf180mcu numbers in the vendored serializer's header are that library's
-and do not transfer in either direction.
+**Measured in `flow/`**: the routed `sky130_fd_sc_hd` implementation of this
+top is recorded under `flow/reports/` (issue #5), and `flow/README.md` is the
+record to read — the clocks as constrained, the corners, and every failing
+path with its numbers. With zero clock uncertainty and no timing derate,
+the divider's toggle loop and the pixel-to-half-rate handoff are
+nonnegative at all six corners. The half-rate register-to-register path
+and the one-bit-period reset release fail at `ss_n40C_1v60`, the library's
+slowest corner. The gf180mcu
+numbers in the vendored serializer's header are that library's and do not
+transfer in either direction; the SKY130 numbers come from that record, not
+from here.
 
 ### Handoff timing
 
@@ -135,7 +140,8 @@ of the release path is the one from that `clk_pix` register to the four
 divider flip-flops: one bit period, the same as the divider's own toggle
 path.
 
-`flow/request-par.json` in this repository is a starter request whose fields
-(netlist path, top-level module, floorplan utilization, IO layers, clock
-constraints) are to be filled in by the physical flow; its `clock_port`
-placeholder predates this top and does not name any of these clocks.
+`flow/request-par.json` constrains both input clocks with ratio-exact periods
+(`clk_bit` 1.3468013468 ns, `clk_pix` ten times that); the four `clk_half_x`
+are declared as generated clocks on their divider outputs in
+`flow/request-sta-tmds_tx_digital.json`, at the phase the reset rule above
+fixes.

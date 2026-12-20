@@ -14,6 +14,8 @@ sim/*/_build/
 sim/*/_selftest/
 # synthesis / P&R scratch
 flow/build/
+# klt's retained engine logs and scripts, written beside the flow/ requests
+flow/.klt/
 # cocotb runner outputs (verification/*/runner.py): rebuilt on every run, never evidence
 verification/*/sim_build/
 verification/*/results.xml

@@ -1,0 +1,10 @@
+{
+  "schema": "klt.drc.request/1",
+  "file": "../layout/tmds_tx_digital.gds",
+  "deck": "sky130",
+  "engine": "curated",
+  "top": "tmds_tx_digital",
+  "pdk": "sky130A",
+  "portable_paths": true,
+  "max_violations": 200
+}
