@@ -1,8 +1,17 @@
 # sim
 
 Analog testbenches and PVT corner results. `harness/` carries the generic
-sim-harness-core scaffold (see `harness/README.md`); `metrics.py` is the pure-Python
-waveform metric extraction with its unit tests in `tests/`.
+sim-harness-core library (see `harness/README.md`): PDK discovery, corner and
+deck-composition helpers, and append-only evidence reservation and records.
+`metrics.py` is the pure-Python waveform metric extraction with its unit tests in
+`tests/`.
+
+**Simulator entry point: `klt sim`.** Every grid is a `klt sim` request driven
+by an experiment script such as `tmds_lane_pvt.py` below; the scaffold's local
+ngspice CLI and grid executor are retired, so nothing under `sim/` launches
+ngspice itself. A new experiment follows the same shape: generate its request,
+submit it on the batch fleet, keep the request and report in a reserved
+`corners/<id>/` bundle, and render the record from the report.
 
 ## `tmds-lane-pvt` -- the TMDS lane driver across the 45-corner matrix
 
