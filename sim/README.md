@@ -52,7 +52,7 @@ for VBS. The requests measure its minimum and maximum over the full transient.
 
 The [correction record](tmds-lane-pvt/records/20261220-093153-13e9520.md)
 contains the reconciliation of the original 45-corner jobs and local probes
-of the review findings. The updated 45-corner measurements require a batch run.
+of the review findings. The corrected 45-corner active and shutdown batch runs, with the launch timing matched to the RTL, are in [20261220-095727-a4cb028](tmds-lane-pvt/records/20261220-095727-a4cb028.md) (completed FAIL; design fixes stay on #3).
 
 ### Measurement definitions
 
