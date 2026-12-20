@@ -1,0 +1,7 @@
+{
+  "name": "sky130",
+  "default_variant": "sky130A",
+  "model_lib": "libs.tech/combined/sky130.lib.spice",
+  "search_roots": ["~/.ciel", "~/.volare"],
+  "notes": "sky130A from open_pdks. The .lib sections tt/ff/ss/fs/sf of libs.tech/combined/sky130.lib.spice are the five process corners sim/harness/corners.py sweeps; they all load the typical resistor and capacitor sets, so passive spread is not covered by the plain five-corner matrix."
+}

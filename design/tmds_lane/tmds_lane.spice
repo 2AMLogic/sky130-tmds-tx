@@ -1,0 +1,74 @@
+** klt-netlist-inputs: {"pdk_variant": "sky130A", "rcfile": "xschemrc", "xschem_version": "3.4.7"}
+** sch_path: design/tmds_lane/tmds_lane.sch
+.subckt tmds_lane D0 D0B D1 D1B CLK CLKB EN VBIAS OUTP OUTN VDD1V8 VSS
+*.ipin D0
+*.ipin D0B
+*.ipin D1
+*.ipin D1B
+*.ipin CLK
+*.ipin CLKB
+*.ipin EN
+*.ipin VBIAS
+*.iopin OUTP
+*.iopin OUTN
+*.iopin VDD1V8
+*.iopin VSS
+XMP_ENB ENB EN VDD1V8 VDD1V8 sky130_fd_pr__pfet_01v8 L=0.15 W=40 nf=2 ad=5.8 as=11.6 pd=40.58 ps=81.16 nrd=0.00725 nrs=0.00725
++ sa=0 sb=0 sd=0 mult=1 m=1
+XMN_ENB ENB EN VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=20 nf=1 ad=5.8 as=5.8 pd=40.58 ps=40.58 nrd=0.0145 nrs=0.0145 sa=0 sb=0
++ sd=0 mult=1 m=1
+xmuxp D0B D1B CLK CLKB EN ENB GP VDD1V8 VSS mux21_en
+xmuxn D0 D1 CLK CLKB EN ENB GN VDD1V8 VSS mux21_en
+xout GP GN VBIAS OUTP OUTN VSS tmds_out
+.ends
+
+* expanding   symbol:  mux21_en.sym # of pins=9
+** sym_path: design/mux21_en/mux21_en.sym
+** sch_path: design/mux21_en/mux21_en.sch
+.subckt mux21_en A B CLK CLKB EN ENB Y VDD VSS
+*.ipin A
+*.ipin B
+*.ipin CLK
+*.ipin CLKB
+*.ipin EN
+*.ipin ENB
+*.opin Y
+*.iopin VDD
+*.iopin VSS
+XMN_T1 A CLK m VSS sky130_fd_pr__nfet_01v8 L=0.15 W=20 nf=1 ad=5.8 as=5.8 pd=40.58 ps=40.58 nrd=0.0145 nrs=0.0145 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMP_T1 m CLKB A VDD sky130_fd_pr__pfet_01v8 L=0.15 W=40 nf=2 ad=5.8 as=11.6 pd=40.58 ps=81.16 nrd=0.00725 nrs=0.00725 sa=0 sb=0
++ sd=0 mult=1 m=1
+XMN_T2 B CLKB m VSS sky130_fd_pr__nfet_01v8 L=0.15 W=20 nf=1 ad=5.8 as=5.8 pd=40.58 ps=40.58 nrd=0.0145 nrs=0.0145 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMP_T2 m CLK B VDD sky130_fd_pr__pfet_01v8 L=0.15 W=40 nf=2 ad=5.8 as=11.6 pd=40.58 ps=81.16 nrd=0.00725 nrs=0.00725 sa=0 sb=0
++ sd=0 mult=1 m=1
+XMN_T3 m EN Y VSS sky130_fd_pr__nfet_01v8 L=0.15 W=60 nf=2 ad=8.7 as=17.4 pd=60.58 ps=121.16 nrd=0.00483333333333333
++ nrs=0.00483333333333333 sa=0 sb=0 sd=0 mult=1 m=1
+XMP_T3 Y ENB m VDD sky130_fd_pr__pfet_01v8 L=0.15 W=120 nf=4 ad=17.4 as=26.1 pd=121.16 ps=181.74 nrd=0.00241666666666667
++ nrs=0.00241666666666667 sa=0 sb=0 sd=0 mult=1 m=1
+XMN_PD Y ENB VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=20 nf=1 ad=5.8 as=5.8 pd=40.58 ps=40.58 nrd=0.0145 nrs=0.0145 sa=0 sb=0 sd=0
++ mult=1 m=1
+.ends
+
+
+* expanding   symbol:  tmds_out.sym # of pins=6
+** sym_path: design/tmds_out/tmds_out.sym
+** sch_path: design/tmds_out/tmds_out.sch
+.subckt tmds_out GP GN VBIAS OUTP OUTN VSS
+*.ipin GP
+*.ipin GN
+*.ipin VBIAS
+*.iopin OUTP
+*.iopin OUTN
+*.iopin VSS
+XMOP OUTP GP tp VSS sky130_fd_pr__nfet_g5v0d10v5 L=0.5 W=180 nf=6 ad=26.1 as=34.8 pd=181.74 ps=242.32 nrd=0.00161111111111111
++ nrs=0.00161111111111111 sa=0 sb=0 sd=0 mult=2 m=2
+XMON OUTN GN tn VSS sky130_fd_pr__nfet_g5v0d10v5 L=0.5 W=180 nf=6 ad=26.1 as=34.8 pd=181.74 ps=242.32 nrd=0.00161111111111111
++ nrs=0.00161111111111111 sa=0 sb=0 sd=0 mult=2 m=2
+XMTP tp VBIAS VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=20 nf=2 ad=2.9 as=5.8 pd=20.58 ps=41.16 nrd=0.0145 nrs=0.0145 sa=0 sb=0 sd=0
++ mult=85 m=85
+XMTN tn VBIAS VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=20 nf=2 ad=2.9 as=5.8 pd=20.58 ps=41.16 nrd=0.0145 nrs=0.0145 sa=0 sb=0 sd=0
++ mult=85 m=85
+.ends
+

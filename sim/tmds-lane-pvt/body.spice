@@ -1,0 +1,25 @@
+* tmds-lane-pvt testbench body -- a klt sim circuit body (no .control, no .end).
+* Device under test: the klt-derived schematic netlists (design/README.md).
+* Supplies and logic levels are the swept parameters vdd (VDD1V8 core) and avcc
+* (sink termination supply); they are zipped by index in the request.
+.param vdd=1.8
+.param avcc=3.3
+.param en=1
+.include ../../design/tmds_lane/tmds_lane.spice
+.include ../../design/bias_tail/bias_tail.spice
+.include stimulus.spice
+* supplies
+Vvdd1v8 vdd1v8 0 {vdd}
+Vavcc avcc 0 {avcc}
+Ven en 0 {vdd*en}
+Vvss vss 0 0
+* tail-current reference: an ideal source standing in for the system bias generator
+Iiref 0 iref DC 0.5m
+Viref iref vbias 0
+xbias vbias vss bias_tail
+xdut d0 d0b d1 d1b clk clkb en vbias outp outn vdd1v8 vss tmds_lane
+* sink termination (DVI: 50 ohm to AVCC on each line) and the 1.5 pF pad load
+Rp avcc outp 50
+Rn avcc outn 50
+Cp outp 0 1.5p
+Cn outn 0 1.5p

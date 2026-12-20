@@ -1,0 +1,8 @@
+** klt-netlist-inputs: {"pdk_variant": "sky130A", "rcfile": "xschemrc", "xschem_version": "3.4.7"}
+** sch_path: design/bias_tail/bias_tail.sch
+.subckt bias_tail VBIAS VSS
+*.iopin VBIAS
+*.iopin VSS
+XMREF VBIAS VBIAS VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=20 nf=2 ad=2.9 as=5.8 pd=20.58 ps=41.16 nrd=0.0145 nrs=0.0145 sa=0 sb=0
++ sd=0 mult=5 m=5
+.ends

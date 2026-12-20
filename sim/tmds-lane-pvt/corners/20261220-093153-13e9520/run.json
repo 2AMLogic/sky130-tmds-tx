@@ -1,0 +1,136 @@
+{
+ "record_id": "20261220-093153-13e9520",
+ "started_utc": "2026-12-20T09:31:53.606960+00:00",
+ "kind": "single-corner review probes",
+ "git": {
+  "commit": "13e9520ba851eeb940d9cea015f6ce2263154a66",
+  "short": "13e9520",
+  "branch": "feature/issue-3",
+  "dirty": false
+ },
+ "supersedes": "20261220-085405-dca4619",
+ "pdk": {
+  "name": "sky130",
+  "path": "/home/loom/.ciel/sky130A",
+  "variant": "sky130A",
+  "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+  "discovered_via": "search_root:~/.ciel"
+ },
+ "probes": {
+  "active-ff": {
+   "klt_exit": 3,
+   "klt_version": "klt 0.10.8.dev292+g57fa6ce13e2e",
+   "request_sha256": "0e55b2464b1beeaeb3f6e436a1993e9c5ad823d5685babf75e96a1390359e2c2",
+   "netlist_closure": [
+    {
+     "path": "sim/tmds-lane-pvt/body.spice",
+     "scope": "repo",
+     "sha256": "351f0c20fa9937fc9aa1f3a8a2e01c2577435933f0ec0a53b1b7dfb28151a2a8"
+    },
+    {
+     "path": "design/tmds_lane/tmds_lane.spice",
+     "scope": "repo",
+     "sha256": "6362ce88b0193eee74f90409ff3836a1120f5edff2cdb7928751e6604aaaaa23"
+    },
+    {
+     "path": "design/bias_tail/bias_tail.spice",
+     "scope": "repo",
+     "sha256": "4b78c9ab63441b526f94aa9dd56904335000f9ed303134583fd525a0f67eaf8f"
+    },
+    {
+     "path": "sim/tmds-lane-pvt/stimulus.spice",
+     "scope": "repo",
+     "sha256": "f830ff6135c53c44dfd66b5de725750d5808c6e4a68b53ee16565e61e242a00d"
+    }
+   ]
+  },
+  "disabled-sf": {
+   "klt_exit": 3,
+   "klt_version": "klt 0.10.8.dev292+g57fa6ce13e2e",
+   "request_sha256": "01d975b40827766f1906f83ef804547cd01b0d09e232b0c667d39616718cdb85",
+   "netlist_closure": [
+    {
+     "path": "sim/tmds-lane-pvt/body.spice",
+     "scope": "repo",
+     "sha256": "351f0c20fa9937fc9aa1f3a8a2e01c2577435933f0ec0a53b1b7dfb28151a2a8"
+    },
+    {
+     "path": "design/tmds_lane/tmds_lane.spice",
+     "scope": "repo",
+     "sha256": "6362ce88b0193eee74f90409ff3836a1120f5edff2cdb7928751e6604aaaaa23"
+    },
+    {
+     "path": "design/bias_tail/bias_tail.spice",
+     "scope": "repo",
+     "sha256": "4b78c9ab63441b526f94aa9dd56904335000f9ed303134583fd525a0f67eaf8f"
+    },
+    {
+     "path": "sim/tmds-lane-pvt/stimulus.spice",
+     "scope": "repo",
+     "sha256": "f830ff6135c53c44dfd66b5de725750d5808c6e4a68b53ee16565e61e242a00d"
+    }
+   ]
+  },
+  "active-tt": {
+   "klt_exit": 3,
+   "klt_version": "klt 0.10.8.dev292+g57fa6ce13e2e",
+   "request_sha256": "4d16a953f46256db3c58aefb382b64222c3c7d062cd9da9969c61cb9710b33d4",
+   "netlist_closure": [
+    {
+     "path": "sim/tmds-lane-pvt/body.spice",
+     "scope": "repo",
+     "sha256": "351f0c20fa9937fc9aa1f3a8a2e01c2577435933f0ec0a53b1b7dfb28151a2a8"
+    },
+    {
+     "path": "design/tmds_lane/tmds_lane.spice",
+     "scope": "repo",
+     "sha256": "6362ce88b0193eee74f90409ff3836a1120f5edff2cdb7928751e6604aaaaa23"
+    },
+    {
+     "path": "design/bias_tail/bias_tail.spice",
+     "scope": "repo",
+     "sha256": "4b78c9ab63441b526f94aa9dd56904335000f9ed303134583fd525a0f67eaf8f"
+    },
+    {
+     "path": "sim/tmds-lane-pvt/stimulus.spice",
+     "scope": "repo",
+     "sha256": "f830ff6135c53c44dfd66b5de725750d5808c6e4a68b53ee16565e61e242a00d"
+    }
+   ]
+  },
+  "active-sf": {
+   "git": {
+    "commit": "13e9520ba851eeb940d9cea015f6ce2263154a66",
+    "short": "13e9520",
+    "branch": "feature/issue-3",
+    "dirty": true
+   },
+   "started_utc": "2026-12-20T09:32:58.775383+00:00",
+   "klt_exit": 3,
+   "klt_version": "klt 0.10.8.dev292+g57fa6ce13e2e",
+   "request_sha256": "73052c99508af9cbe7ad4189979e6fa4ff966acbde292e059a1be50608dd3516",
+   "netlist_closure": [
+    {
+     "path": "sim/tmds-lane-pvt/body.spice",
+     "scope": "repo",
+     "sha256": "351f0c20fa9937fc9aa1f3a8a2e01c2577435933f0ec0a53b1b7dfb28151a2a8"
+    },
+    {
+     "path": "design/tmds_lane/tmds_lane.spice",
+     "scope": "repo",
+     "sha256": "6362ce88b0193eee74f90409ff3836a1120f5edff2cdb7928751e6604aaaaa23"
+    },
+    {
+     "path": "design/bias_tail/bias_tail.spice",
+     "scope": "repo",
+     "sha256": "4b78c9ab63441b526f94aa9dd56904335000f9ed303134583fd525a0f67eaf8f"
+    },
+    {
+     "path": "sim/tmds-lane-pvt/stimulus.spice",
+     "scope": "repo",
+     "sha256": "f830ff6135c53c44dfd66b5de725750d5808c6e4a68b53ee16565e61e242a00d"
+    }
+   ]
+  }
+ }
+}
