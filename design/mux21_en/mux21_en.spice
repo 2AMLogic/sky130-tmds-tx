@@ -1,0 +1,27 @@
+** klt-netlist-inputs: {"pdk_variant": "sky130A", "rcfile": "xschemrc", "xschem_version": "3.4.7"}
+** sch_path: design/mux21_en/mux21_en.sch
+.subckt mux21_en A B CLK CLKB EN ENB Y VDD VSS
+*.ipin A
+*.ipin B
+*.ipin CLK
+*.ipin CLKB
+*.ipin EN
+*.ipin ENB
+*.opin Y
+*.iopin VDD
+*.iopin VSS
+XMN_T1 A CLK m VSS sky130_fd_pr__nfet_01v8 L=0.15 W=20 nf=1 ad=5.8 as=5.8 pd=40.58 ps=40.58 nrd=0.0145 nrs=0.0145 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMP_T1 m CLKB A VDD sky130_fd_pr__pfet_01v8 L=0.15 W=40 nf=2 ad=5.8 as=11.6 pd=40.58 ps=81.16 nrd=0.00725 nrs=0.00725 sa=0 sb=0
++ sd=0 mult=1 m=1
+XMN_T2 B CLKB m VSS sky130_fd_pr__nfet_01v8 L=0.15 W=20 nf=1 ad=5.8 as=5.8 pd=40.58 ps=40.58 nrd=0.0145 nrs=0.0145 sa=0 sb=0 sd=0
++ mult=1 m=1
+XMP_T2 m CLK B VDD sky130_fd_pr__pfet_01v8 L=0.15 W=40 nf=2 ad=5.8 as=11.6 pd=40.58 ps=81.16 nrd=0.00725 nrs=0.00725 sa=0 sb=0
++ sd=0 mult=1 m=1
+XMN_T3 m EN Y VSS sky130_fd_pr__nfet_01v8 L=0.15 W=60 nf=2 ad=8.7 as=17.4 pd=60.58 ps=121.16 nrd=0.00483333333333333
++ nrs=0.00483333333333333 sa=0 sb=0 sd=0 mult=1 m=1
+XMP_T3 Y ENB m VDD sky130_fd_pr__pfet_01v8 L=0.15 W=120 nf=4 ad=17.4 as=26.1 pd=121.16 ps=181.74 nrd=0.00241666666666667
++ nrs=0.00241666666666667 sa=0 sb=0 sd=0 mult=1 m=1
+XMN_PD Y ENB VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=20 nf=1 ad=5.8 as=5.8 pd=40.58 ps=40.58 nrd=0.0145 nrs=0.0145 sa=0 sb=0 sd=0
++ mult=1 m=1
+.ends
