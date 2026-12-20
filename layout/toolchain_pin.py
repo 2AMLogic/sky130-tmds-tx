@@ -176,7 +176,12 @@ def _run(argv: list[str]) -> str:
 
 
 def _version_tuple(text: str) -> tuple[int, ...]:
-    return tuple(int(part) for part in text.split("."))
+    try:
+        return tuple(int(part) for part in text.split("."))
+    except ValueError as exc:
+        raise PinError(
+            f"invalid KLayout version {text!r}; expected dotted integers"
+        ) from exc
 
 
 def check_pin(pin: dict, identity: dict, commands: set[str]) -> list[PinProblem]:

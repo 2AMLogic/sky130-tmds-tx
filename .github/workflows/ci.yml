@@ -5,12 +5,12 @@ name: CI
 # | Self-check                                              | Needs                  | Runs in        |
 # |---------------------------------------------------------|------------------------|----------------|
 # | vendored files byte-identical to reuse.lock.json        | python3 (stdlib)       | `reuse-check`  |
-# | reuse-check's own tests, each with a negative control   | python3 (stdlib)       | `reuse-check`  |
+# | script tests (reuse, flow selectors, evidence, pin)     | python3 (stdlib)       | `reuse-check`  |
 # | RTL elaborates under Yosys, Verilog-2005 only           | yosys                  | `digital`      |
 # | encoder bench + negative control                        | iverilog, cocotb       | `digital`      |
 # | serializer bench (vs. real encoder) + negative control  | iverilog, cocotb       | `digital`      |
 # | four-lane top bench (independent lanes) + neg. control  | iverilog, cocotb       | `digital`      |
-# | committed flow evidence: hashes, provenance, structural gates; and the checkers' own tests, each with a negative control | python3 (stdlib) | `flow-evidence` |
+# | flow evidence hashes, provenance and integrity gates   | python3 (stdlib)       | `flow-evidence` |
 #
 # Every bench runner asserts BOTH legs: the real DUT must pass every test,
 # and the bench's negative-control DUT must FAIL the same, unmodified test
@@ -49,7 +49,7 @@ jobs:
       - name: Every vendored file is byte-identical to the pinned upstream commit
         run: python3 -I scripts/reuse-check.py
 
-      - name: reuse-check's own tests (the check must be able to fail)
+      - name: Script tests and negative controls
         run: python3 -I -m unittest discover -s scripts/tests -v
 
   flow-evidence:

@@ -18,6 +18,8 @@ carries the structural gates:
   ERC    erc_status "clean", one island per supply, missing_tie checked, and a
          supply spec that declares both supplies over every P&R strap layer
 
+Both modes require complete setup and hold endpoint lists and report the
+recorded clock uncertainty, timing derate and clock transition settings.
 The timing verdict is reported in both modes and enforced only in
 --timing-gate. Every violating endpoint is classified by the startpoint and
 endpoint klt names, and only classes the RTL or the clocks themselves
@@ -320,8 +322,14 @@ def timing_classes(corner: dict) -> dict[str, dict[str, list[tuple[str, str, flo
     return violations
 
 
-def check_sta(rep: dict, checks: Checks, enforce_timing: bool) -> list[str]:
-    failures: list[str] = []
+def check_sta(rep: dict, checks: Checks) -> None:
+    for name in ("clock_uncertainty", "timing_derate", "clock_transition"):
+        setting = field(rep, name, default=None)
+        checks.expect(
+            f"sta/{name}",
+            type(field(setting, "applied", default=None)) is bool,
+            json.dumps(setting, sort_keys=True),
+        )
     checks.expect(
         "sta/sdc_of_record",
         field(rep, "sdc_drift", "status") == "match"
@@ -441,15 +449,39 @@ def check_sta(rep: dict, checks: Checks, enforce_timing: bool) -> list[str]:
         )
         loop_setup = loop["setup_slack_ns"]["with"] if loop else float("nan")
         loop_hold = loop["hold_slack_ns"]["without"] if loop else float("nan")
-        checks.add(
+        checks.expect(
             f"{tag}/divider_toggle",
-            loop_ok and loop_setup >= 0 and loop_hold >= 0,
+            loop_ok,
             f"divider toggle loop: {loop and loop['matched_endpoints']} paths, "
             f"setup {loop_setup:+.3f} ns, hold {loop_hold:+.3f} ns"
             if loop
             else "no divider toggle measurement",
         )
         toggle_fails = not loop_ok or loop_setup < 0 or loop_hold < 0
+        endpoints = field(corner, "violating_endpoints", default=None)
+        status = field(endpoints, "status", default=None)
+        setup_truncated = field(endpoints, "setup_truncated", default=None)
+        hold_truncated = field(endpoints, "hold_truncated", default=None)
+        setup_endpoints = field(endpoints, "setup", default=None)
+        hold_endpoints = field(endpoints, "hold", default=None)
+        setup_rows = len(setup_endpoints) if isinstance(setup_endpoints, list) else None
+        hold_rows = len(hold_endpoints) if isinstance(hold_endpoints, list) else None
+        setup_count = field(corner, "setup_violation_count", default=None)
+        hold_count = field(corner, "hold_violation_count", default=None)
+        if not checks.add(
+            f"{tag}/violating_endpoints_complete",
+            status == "ok"
+            and setup_truncated is False
+            and hold_truncated is False
+            and type(setup_count) is int
+            and setup_rows == setup_count
+            and type(hold_count) is int
+            and hold_rows == hold_count,
+            f"status={status!r}, setup_truncated={setup_truncated!r}, "
+            f"hold_truncated={hold_truncated!r}, "
+            f"setup rows {setup_rows}/{setup_count}, hold rows {hold_rows}/{hold_count}",
+        ):
+            continue
         violations = timing_classes(corner)
         gated = [
             (side, kind, entry)
@@ -473,8 +505,8 @@ def check_sta(rep: dict, checks: Checks, enforce_timing: bool) -> list[str]:
             for entry in entries
         ]
         summary = (
-            f"{len(gated)} required-class violations (of {corner['setup_violation_count']} setup and "
-            f"{corner['hold_violation_count']} hold in the envelope); handoff setup {handoff_setup:+.3f} ns, "
+            f"{len(gated)} required-class violations (of {setup_count} setup and "
+            f"{hold_count} hold in the envelope); handoff setup {handoff_setup:+.3f} ns, "
             f"divider toggle setup {loop_setup:+.3f} ns"
         )
         checks.add(
@@ -500,11 +532,6 @@ def check_sta(rep: dict, checks: Checks, enforce_timing: bool) -> list[str]:
             print(
                 f"         budgeted  {side:<5} {kind:<20} {slack:+.3f} ns  {start} -> {end}"
             )
-        if enforce_timing and (
-            gated or handoff_setup < 0 or handoff_hold < 0 or toggle_fails
-        ):
-            failures.append(name)
-    return failures
 
 
 def check_lvs(rep: dict, checks: Checks) -> None:
@@ -726,7 +753,7 @@ def run(enforce_timing: bool) -> int:
         check_toolchain(reports, checks)
         check_synthesize(reports["synthesize"], checks)
         check_place_and_route(reports["place_and_route"], request_par, checks)
-        timing_failures = check_sta(reports["sta"], checks, enforce_timing)
+        check_sta(reports["sta"], checks)
         check_lvs(reports["lvs"], checks)
         check_drc(reports["drc"], checks)
         check_erc(reports["erc"], reports["erc_spec"], request_par, checks)
@@ -736,13 +763,15 @@ def run(enforce_timing: bool) -> int:
         print(f"cannot check the flow evidence: {exc}", file=sys.stderr)
         return 2
     checks.print()
-    if not enforce_timing:
-        timing_failures = [
-            name
-            for name in CORNERS
-            if any(row[0] == f"sta/{name}/timing" and not row[1] for row in checks.rows)
-        ]
-    if timing_failures:
+    timing_rows = [
+        (name.removeprefix("sta/").removesuffix("/timing"), ok)
+        for name, ok, _ in checks.rows
+        if name.endswith("/timing")
+    ]
+    timing_failures = [name for name, ok in timing_rows if not ok]
+    if tuple(name for name, _ in timing_rows) != CORNERS:
+        print("timing verdict: unavailable because the corner evidence is incomplete")
+    elif timing_failures:
         print(
             "timing verdict: FAILS the required classes at "
             + ", ".join(timing_failures)
@@ -761,10 +790,6 @@ def run(enforce_timing: bool) -> int:
         for row in checks.failures
         if enforce_timing or not row[0].endswith("/timing")
     ]
-    if enforce_timing:
-        failed = failed + [
-            (f"timing/{name}", "required-class violations") for name in timing_failures
-        ]
     if failed:
         print(
             f"{len(failed)} check(s) failed: " + ", ".join(name for name, _ in failed)
@@ -779,7 +804,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--timing-gate",
         action="store_true",
-        help="also fail when a required timing class has a violating endpoint",
+        help="also fail when a required timing class has negative slack",
     )
     args = parser.parse_args(argv)
     return run(args.timing_gate)

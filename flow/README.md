@@ -78,16 +78,17 @@ report's `provenance.pdk`; this repository pins the klt commit, not the PDK).
 |---|---|---|
 | Synthesis maps cleanly | `reports/synthesize.json` | 1013 cells, 10 527.6 um² (5 805.6 um² sequential), 276 registers; no latches, loops or multi-driven nets |
 | P&R with a PDN | `power.pdn`, `power.tapcell_master` in `reports/place-and-route.json` | `true`, `sky130_fd_sc_hd__tapvpwrvgnd_1` at 14 um pitch, 270 tapcells, 1861 fillers; die 23 441.1 um², core 20 494.7 um²; routing DRC 0, antenna 0 |
-| Timing, six corners | `reports/sta.json` | **Fails at `ss_n40C_1v60`** (11 paths, below); nonnegative at `ss_100C_1v60`, both `tt` and both `ff` corners |
+| Timing, six corners | `reports/sta.json` | With zero clock uncertainty and no timing derate, **fails at `ss_n40C_1v60`** (11 paths, below) and is nonnegative at `ss_100C_1v60`, both `tt` and both `ff` corners |
 | Gate-level LVS | `status` and `power_connectivity.status` in `reports/lvs.json.gz` | `match` and `match`; 3465 instances, `expected_nets` VPWR to VDD and VGND to VSS, nothing unchecked |
 | DRC | `status` in `reports/drc.json` | `clean`, 0 violations, 106 rules over 20 layers (klt's curated deck, a partial transcription of the PDK's) |
 | ERC supply read | `erc_status`, `nets[]`, `erc_coverage` in `reports/erc.json.gz` | `clean`, 0 findings; VDD, VSS, VPWR and VGND each one island; `erc.missing_tie:["nwell_tap"]` checked; stackup li1 to met5 covers every strap layer |
 
 ### Timing, corner by corner
 
-All numbers are nanoseconds of slack from `reports/sta.json`, propagated
-clocks on the routed DEF with its OpenRCX SPEF. "Handoff" is the
-pixel-to-half-rate handoff, the thirty `tmds` to `sh` paths (three data
+All numbers are nanoseconds of slack from `reports/sta.json`, with
+propagated clocks on the routed DEF, its OpenRCX SPEF, and the margin model
+below. "Handoff" is the pixel-to-half-rate handoff, the thirty `tmds` to
+`sh` paths (three data
 lanes x ten bits; the clock lane has none), timed single-cycle against the
 first `clk_half` edge one bit period after the `clk_pix` edge — tighter than
 the design needs, since `sh` loads on the second edge. "Toggle" is the
@@ -229,8 +230,25 @@ divider's clock-to-Q (`dfxtp_1`, from the library's tables) adds 0.39–0.42
 and 0.72–0.88. Setup into the half-rate domain
 (the handoff, the sampler) is therefore reported more pessimistic than
 silicon, hold into it less pessimistic, by that amount. The checks that
-cross into the domain all have more than a bit period of hold margin, so
-no verdict here rests on the optimistic side.
+cross into the domain and count against the verdict have more than a bit
+period of hold margin against this source-latency omission. The common
+source latency cancels on same-clock paths such as the divider toggle loop
+and the half-rate register-to-register paths.
+
+**Clock margins.** This record uses zero clock uncertainty, no on-chip
+variation (OCV) timing derate, and no explicit clock transition override.
+`reports/sta.json` records `applied: false` for `clock_uncertainty`,
+`timing_derate`, and `clock_transition`, and `check_reports.py` prints
+all three settings. The +0.157 ns handoff setup and +0.220 ns divider
+toggle setup at `ss_n40C_1v60` are slacks under that model. An uncertainty
+budget for jitter and any required derates could change which corners have
+nonnegative slack.
+
+**Endpoint coverage.** Before classifying paths, the checker requires
+`violating_endpoints.status: ok` and untruncated setup and hold lists whose
+lengths agree with the reported violation counts at every corner. A corner
+with an incomplete list makes the timing verdict unavailable and fails the
+evidence check in both modes.
 
 **Reported, not gated.** The `ser_*` outputs miss their assumed budget at
 every corner (-0.52 to -2.02). In STA's model the word settles 1.0 ns after

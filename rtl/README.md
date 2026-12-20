@@ -82,10 +82,11 @@ path is the only logic at the full bit rate.
 **Measured in `flow/`**: the routed `sky130_fd_sc_hd` implementation of this
 top is recorded under `flow/reports/` (issue #5), and `flow/README.md` is the
 record to read — the clocks as constrained, the corners, and every failing
-path with its numbers. In one line: the divider's toggle loop and the
-pixel-to-half-rate handoff are nonnegative at all six corners signed off,
-and the half-rate register-to-register path and the one-bit-period reset
-release fail at `ss_n40C_1v60`, the library's slowest corner. The gf180mcu
+path with its numbers. With zero clock uncertainty and no timing derate,
+the divider's toggle loop and the pixel-to-half-rate handoff are
+nonnegative at all six corners. The half-rate register-to-register path
+and the one-bit-period reset release fail at `ss_n40C_1v60`, the library's
+slowest corner. The gf180mcu
 numbers in the vendored serializer's header are that library's and do not
 transfer in either direction; the SKY130 numbers come from that record, not
 from here.

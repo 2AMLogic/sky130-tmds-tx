@@ -15,6 +15,7 @@ import json
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(REPO_ROOT / "flow"))
@@ -111,6 +112,9 @@ def corner(name="tt_025C_1v80", setup=(), hold=()) -> dict:
             },
         ],
         "violating_endpoints": {
+            "status": "ok",
+            "setup_truncated": False,
+            "hold_truncated": False,
             "setup": [entry(*item) for item in setup],
             "hold": [entry(*item) for item in hold],
         },
@@ -169,6 +173,9 @@ def sta_report(template: dict | None = None) -> dict:
             "unchecked": copy.deepcopy(SDC_UNCHECKED),
         },
         "clock_mode": "propagated",
+        "clock_uncertainty": {"applied": False},
+        "timing_derate": {"applied": False},
+        "clock_transition": {"applied": False},
         "corners": [
             dict(template or corner(), corner=name) for name in check_reports.CORNERS
         ],
@@ -305,16 +312,38 @@ class PlaceAndRouteGate(unittest.TestCase):
 
 
 class StaGate(unittest.TestCase):
-    def run_sta(self, report, enforce=True):
+    def run_sta(self, report):
         checks = check_reports.Checks()
         with contextlib.redirect_stdout(io.StringIO()):
-            failures = check_reports.check_sta(report, checks, enforce)
-        return checks, failures
+            check_reports.check_sta(report, checks)
+        failed = failing(checks)
+        failing_corners = [
+            name for name in check_reports.CORNERS if f"sta/{name}/timing" in failed
+        ]
+        return checks, failing_corners
 
     def test_passing_corner(self) -> None:
         checks, failures = self.run_sta(sta_report())
         self.assertEqual(failures, [])
         self.assertEqual(failing(checks), [])
+
+    def test_margin_settings_are_reported_with_their_values(self) -> None:
+        report = sta_report()
+        report["clock_uncertainty"] = {"applied": True, "setup_ns": 0.15}
+        checks, _ = self.run_sta(report)
+        rows = {name: (ok, detail) for name, ok, detail in checks.rows}
+        for name in ("clock_uncertainty", "timing_derate", "clock_transition"):
+            ok, detail = rows[f"sta/{name}"]
+            self.assertTrue(ok)
+            self.assertEqual(json.loads(detail), report[name])
+
+    def test_negative_control_invalid_margin_settings(self) -> None:
+        for name in ("clock_uncertainty", "timing_derate", "clock_transition"):
+            with self.subTest(name=name):
+                report = sta_report()
+                report[name]["applied"] = "false"
+                checks, _ = self.run_sta(report)
+                self.assertIn(f"sta/{name}", failing(checks))
 
     def test_negative_control_failing_handoff(self) -> None:
         report = sta_report()
@@ -364,16 +393,18 @@ class StaGate(unittest.TestCase):
 
     def test_negative_control_failing_divider_toggle(self) -> None:
         for side in ("setup_slack_ns", "hold_slack_ns"):
-            template = corner()
-            template["multicycle_paths"][1][side]["with"] = -0.02
-            if side == "hold_slack_ns":
-                template["multicycle_paths"][1][side]["without"] = -0.02
-            report = sta_report(template)
-            checks, failures = self.run_sta(report)
-            self.assertEqual(failures, list(check_reports.CORNERS))
-            self.assertIn(
-                f"sta/{check_reports.CORNERS[0]}/divider_toggle", failing(checks)
-            )
+            with self.subTest(side=side):
+                template = corner()
+                slack = template["multicycle_paths"][1][side]
+                slack["without"] = -0.02
+                if side == "setup_slack_ns":
+                    slack["with"] = -0.02
+                report = sta_report(template)
+                checks, failures = self.run_sta(report)
+                self.assertEqual(failures, list(check_reports.CORNERS))
+                self.assertNotIn(
+                    f"sta/{check_reports.CORNERS[0]}/divider_toggle", failing(checks)
+                )
 
     def test_negative_control_divider_toggle_hold_read_from_the_relaxed_number(
         self,
@@ -670,6 +701,64 @@ class CommittedEvidence(unittest.TestCase):
             self.assertIn("timing verdict: FAILS", text)
         else:
             self.assertIn("timing verdict: every required class is nonnegative", text)
+
+    def run_with_corners(self, corners, enforce_timing):
+        reports = check_reports.load_reports()
+        reports["sta"]["corners"] = corners
+        with (
+            patch.object(check_reports, "load_reports", return_value=reports),
+            contextlib.redirect_stdout(io.StringIO()) as out,
+        ):
+            code = check_reports.run(enforce_timing)
+        return code, out.getvalue()
+
+    def test_incomplete_endpoint_list_has_no_timing_verdict_in_either_mode(
+        self,
+    ) -> None:
+        for field, value in (
+            ("setup_truncated", True),
+            ("hold_truncated", True),
+            ("status", "inconsistent"),
+            ("setup_truncated", 0),
+            ("hold_truncated", None),
+            ("setup", []),
+        ):
+            for enforce_timing in (False, True):
+                with self.subTest(
+                    field=field, value=value, enforce_timing=enforce_timing
+                ):
+                    report = sta_report(
+                        corner(setup=[("u_ser_0/_60_/Q", "ser_0[0]", -0.4)])
+                    )
+                    first = report["corners"][0]
+                    first["violating_endpoints"] = dict(
+                        first["violating_endpoints"], **{field: value}
+                    )
+                    code, output = self.run_with_corners(
+                        report["corners"], enforce_timing
+                    )
+                    self.assertEqual(code, 1, output)
+                    self.assertIn(
+                        f"[FAIL] sta/{first['corner']}/violating_endpoints_complete:",
+                        output,
+                    )
+                    self.assertIn("timing verdict: unavailable", output)
+                    self.assertNotIn(f"sta/{first['corner']}/timing:", output)
+
+    def test_negative_divider_slack_changes_only_the_timing_verdict(self) -> None:
+        report = sta_report()
+        first = report["corners"][0]
+        first["multicycle_paths"] = copy.deepcopy(first["multicycle_paths"])
+        first["multicycle_paths"][1]["setup_slack_ns"] = {
+            "with": -0.02,
+            "without": -0.02,
+        }
+        for enforce_timing in (False, True):
+            with self.subTest(enforce_timing=enforce_timing):
+                code, output = self.run_with_corners(report["corners"], enforce_timing)
+                self.assertEqual(code, int(enforce_timing), output)
+                self.assertIn(f"[PASS] sta/{first['corner']}/divider_toggle:", output)
+                self.assertIn(f"[FAIL] sta/{first['corner']}/timing:", output)
 
 
 if __name__ == "__main__":

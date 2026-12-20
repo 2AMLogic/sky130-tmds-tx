@@ -63,5 +63,6 @@ point. That is a measured, DRC-clean, LVS-matched layout, and `README.md`'s
 status line is where it gets cited once that line is next updated; this file
 records it so the number has a source.
 
-Timing is not this directory's verdict: see `flow/README.md`. It closes at
-five of six corners and fails eleven paths at `ss_n40C_1v60`.
+The routed timing record in `flow/README.md` shows nonnegative required
+slack at five of six corners with zero clock uncertainty and no timing
+derate. Eleven required paths fail at `ss_n40C_1v60` under that model.

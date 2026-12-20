@@ -117,6 +117,10 @@ class CheckPin(unittest.TestCase):
     def test_negative_control_klayout_below_floor(self) -> None:
         self.assertEqual(self.kinds({"klayout_version": "0.29.3"}), ["klayout_floor"])
 
+    def test_negative_control_non_numeric_klayout_version(self) -> None:
+        with self.assertRaisesRegex(toolchain_pin.PinError, "0.30.14rc1"):
+            self.kinds({"klayout_version": "0.30.14rc1"})
+
     def test_floor_is_inclusive(self) -> None:
         self.assertEqual(self.kinds({"klayout_version": "0.30"}), [])
 
