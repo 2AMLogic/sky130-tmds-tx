@@ -12,8 +12,8 @@ cover the two states the SOA audit needs:
 
 | Request | State | Measures |
 |---|---|---|
-| `request-active.json` | `EN` high, PRBS7 then a 1010.. clock pattern at 742.5 Mb/s | differential swing, 20 %-80 % rise/fall of each line, intra-pair skew, eye height and width, `VDD1V8` / `AVCC` / `IREF` currents, SOA of every device |
-| `request-disabled.json` | `EN` low, stimulus still running | output levels, supply currents, SOA of every device |
+| `request-active.json` | `EN` high, PRBS7 then a 1010.. clock pattern at 742.5 Mb/s | differential swing, 20 %-80 % differential rise/fall, per-pin edge diagnostics, intra-pair skew, eye height and width, `VDD1V8` / `AVCC` / `IREF` currents, SOA of every device |
+| `request-disabled.json` | `EN` low for 60 ns with transitions on both mux inputs | output levels, supply currents, SOA of every device |
 
 **Corner matrix**: process `tt ff ss fs sf` × temperature −40 / 27 / 125 °C × paired
 supply points. `VDD1V8` and `AVCC` are zipped by index on `corners.params` -- 1.62 V
@@ -27,7 +27,7 @@ copy of the request).
 
 ```console
 python3 sim/tmds_lane_pvt.py write        # regenerate stimulus.spice and both requests
-python3 sim/tmds_lane_pvt.py submit       # both grids on the batch fleet; reserves a record id
+python3 sim/tmds_lane_pvt.py submit 20261220-093153-13e9520  # rerun, naming the record it supersedes
 python3 sim/tmds_lane_pvt.py record <id>  # render sim/tmds-lane-pvt/records/<id>.md
 ```
 
@@ -36,16 +36,23 @@ schematics, so every device of `design/tmds_lane.spice` and `design/bias_tail.sp
 is covered without a hand-maintained list (it refuses if the device count changes).
 `submit` reserves `corners/<id>/` first (append-only, `INCOMPLETE` until the record
 is written) and keeps each request, report and klt transcript there. `record`
-renders the Markdown record from the two reports and never overwrites an existing
-one. Results are append-only evidence: a re-run writes a new record; a corrected
+checks each report against the expected physical grid and renders the submission-time
+Git revision, dirty state, request hashes and circuit input hashes. A completed
+grid with a limit violation produces a FAIL record. A missing or duplicate
+condition leaves the bundle incomplete. Existing records are never overwritten. Results are append-only evidence: a re-run writes a new record; a corrected
 record should say which one it supersedes.
 
 **Working targets, not a ratified spec.** `spec/` has no ratified spec yet (issue #1).
 The limits graded here (differential swing 0.8–1.2 Vpp, 20 %-80 % edges 75 ps to
 0.40 UI, intra-pair skew within 0.15 UI, thin-oxide terminals ≤ 1.98 V, thick-oxide
-gate ≤ 5.5 V and drain ≤ 10.5 V, thick-oxide source-bulk ≤ 0.5 V as a design rule)
-are the README draft table and the issue's numbers. A later mismatch against the
-ratified spec is recorded, never fixed by editing the limits to make a result pass.
+gate ≤ 5.5 V and drain ≤ 10.5 V) come from the draft targets and issue #3.
+The output NFET also has a signed SPICE validity interval of −5.5 to 0 V
+for VBS. The requests measure its minimum and maximum over the full transient.
+[SkyWater device details](https://skywater-pdk.readthedocs.io/en/main/rules/device-details.html#v-10-5v-nmos-fet).
+
+The [correction record](tmds-lane-pvt/records/20261220-093153-13e9520.md)
+contains the reconciliation of the original 45-corner jobs and local probes
+of the review findings. The updated 45-corner measurements require a batch run.
 
 ### Measurement definitions
 
@@ -53,12 +60,13 @@ The edge and skew figures are integrals over the linearized 5 ps grid of the
 clock-pattern window (28 edges per direction), so each uses the corner's own
 low/high level:
 
-- rise time = mean over rising edges of the time the line spends between its 20 %
-  and 80 % levels with a positive slope; fall time likewise with a negative slope;
+- rise time = mean over rising edges of the time OUTP − OUTN spends between its 20 %
+  and 80 % levels with a positive slope. The fall measurement uses a negative slope.
+  Each pin is also measured for diagnosis.
 - skew = the 50 % rise crossing of `OUTP` minus the 50 % fall crossing of `OUTN` in
   the same UI (`skew_pr_nf`), and the complementary pairing (`skew_pf_nr`); negative
   when the rising line leads;
-- eye: `klt sim`'s phase fold of `v(outp) - v(outn)` over 120 PRBS7 UIs, height at
+- eye: `klt sim`'s phase fold of `v(outp) - v(outn)` over 123 PRBS7 UIs, height at
   the best sampling phase and width at the decision level.
 
 `metrics.py` re-derives the same figures in pure Python from (time, voltage)

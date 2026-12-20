@@ -530,16 +530,20 @@ def write_record(record_id: str) -> int:
     if out.exists():
         print(f"error: {out} already exists; append-only evidence is never rewritten", file=sys.stderr)
         return 1
-    run = json.loads((bundle / "run.json").read_text())
+    run_path = bundle / "run.json"
+    if not run_path.is_file():
+        print(f"error: {run_path} is missing; run submit first", file=sys.stderr)
+        return 1
+    run = json.loads(run_path.read_text())
     reports, requests, state_rows = {}, {}, {}
     failures = {}
     for state in STATES:
         request_path = bundle / state / "request.json"
-        requests[state] = json.loads(request_path.read_bytes())
         report_path = bundle / state / "report.json"
-        if not report_path.is_file():
-            print(f"error: {report_path} is missing", file=sys.stderr)
+        if not (report_path.is_file() and request_path.is_file()):
+            print(f"error: missing {state} request or report in {bundle}", file=sys.stderr)
             return 1
+        requests[state] = json.loads(request_path.read_bytes())
         report = reports[state] = json.loads(report_path.read_text())
         rows = state_rows[state] = sorted(_corner_values(report), key=_row_sort_key)
         errors = grid_errors(rows, state)
@@ -562,6 +566,9 @@ def write_record(record_id: str) -> int:
             print(f"{state} evidence incomplete or inconsistent: " + ", ".join(errors), file=sys.stderr)
             return 1
         failures.update(limit_violations(rows, measures))
+    if run["states"]["active"]["netlist_closure"] != run["states"]["disabled"]["netlist_closure"]:
+        print("error: active and disabled simulations used different circuit inputs", file=sys.stderr)
+        return 1
     active, disabled = state_rows["active"], state_rows["disabled"]
     devs = run["devices"]
     nominal = next(r for r in active if r["process"] == "tt" and r["temp_c"] == 27

@@ -40,9 +40,10 @@ after the mux has released it. The testbench stimulus models exactly that.
 Each line is a **current sink with a switched tail current**: a 5 V-class
 `nfet_g5v0d10v5` output NFET pulls the pad down, and the current is set by a
 thin-oxide mirror device *below* it, never by the output NFET's own I–V (that
-would swing ±30 % over PVT). At the nominal 0.5 mA reference each leg sinks
-about 9–10 mA, which the 50 Ω sink termination turns into a 450–500 mV
-single-ended swing (0.9–1.0 V differential, peak to peak).
+would swing ±30 % over PVT). With a 0.5 mA reference at TT, 27 °C and 1.80/3.30 V, the selected
+leg sinks 8.282 mA during a fixed bit. That gives a 414 mV drop across 50 Ω.
+The AVCC current averaged over the PRBS window is 8.262 mA. The fixed-bit
+result is 1.718 mA below the 10–12 mA nominal target in issue #3.
 
 Device choices (all values as simulated):
 
@@ -55,19 +56,14 @@ Device choices (all values as simulated):
 | Enable gate `MN_T3`, `MP_T3` | `nfet_01v8` / `pfet_01v8` | 60 µm / 120 µm, L 0.15 µm |
 | Disable pull-down `MN_PD`, `ENB` inverter | `nfet_01v8` / `pfet_01v8` | 20 µm / 40 µm, L 0.15 µm |
 
-1. **Thick-oxide NMOS only at the pad, source kept low.** `OUTP`/`OUTN`
-   idle at `AVCC` (up to 3.465 V) and swing down by the tail current into
-   50 Ω, above what any `*_01v8` device tolerates. The 5 V device is the
-   sky130 thick-oxide family; no thin-oxide terminal connects to the pad.
-   `nfet_g5v0d10v5` is a substrate device, so its source must stay near
-   ground or its source-well junction forward biases in silicon. The compact
-   model carries no forward body-diode current (a probe with the source at
-   1 V shows picoamperes), so a simulation cannot catch that fault by itself;
-   the design therefore keeps the leg node (`tp`, `tn`) below 0.5 V by sizing
-   and the records carry the source-bulk voltage of every thick-oxide device
-   as a third SOA quantity. This is also why the output NFET is not used as a
-   source-coupled pair: with 1.8 V gate drive its common source would float
-   to ~0.9 V in the fast corner.
+1. **Thick-oxide NMOS at the pad.** Only `nfet_g5v0d10v5` drains connect to
+   OUTP and OUTN, which can reach 3.465 V. Their p-bodies are at VSS.
+   Raising a source above VSS reverse-biases its junction. The PDK gives
+   signed model ranges of 0 to 11 V for VDS, 0 to 5.5 V for VGS, and −5.5 to
+   0 V for VBS = V(body) − V(source). The requests check both signed VBS
+   extrema and retain the issue's separate peak-magnitude limits of 10.5 V
+   for DS and 5.5 V for GS and GD.
+   [SkyWater device details](https://skywater-pdk.readthedocs.io/en/main/rules/device-details.html#v-10-5v-nmos-fet).
 2. **The tail current is mirrored, not resistor-programmed.** The five sky130
    process sections all load the typical resistor parameters, so a resistor
    bias would have an uncovered sheet-resistance spread; a current mirror
@@ -91,46 +87,34 @@ In the sky130 device models `W` is the total width of all fingers and `nf`
 only splits it (a finger count never multiplies the current); only `mult`
 does. Sizing above is written that way.
 
-## What the 45-corner grid shows (record `20261220-085405-dca4619`)
+## Measurements and open items on #3
 
-`sim/tmds-lane-pvt/records/20261220-085405-dca4619.md`, two `klt sim` batch
-jobs, 45 corners each, deterministic. **Status FAIL: the first-pass design
-meets its swing, rise-time and eye targets everywhere and misses four
-things, listed here as open work rather than tuned away.**
+Both original batch jobs completed all 45 physical corners. The correction record
+reconciles those results and adds four single-corner probes. Full-grid results for
+the revised timing, body-bias and shutdown measurements are pending.
+[Correction record and per-device results](../sim/tmds-lane-pvt/records/20261220-093153-13e9520.md).
 
-| Figure | Result over 45 corners | Working target | Verdict |
-|---|---|---|---|
-| Differential swing, peak to peak | 0.845 – 0.938 V | 0.8 – 1.2 V | pass 45/45 |
-| OUTP/OUTN rise time, 20 %-80 % | 174 – 203 ps | 75 – 539 ps | pass 45/45 |
-| OUTP/OUTN fall time, 20 %-80 % | 68 – 145 ps | 75 – 539 ps | 68–73 ps in 4 fast, high-supply corners: too fast |
-| Intra-pair skew | −217 … +217 ps | within ±202 ps | ss, −40 °C, 1.62 V misses by 7 %; all others within |
-| Eye height / width (PRBS7 fold) | 0.78 – 0.86 V / 1346 ps | no target | open to 99 % of the UI |
-| Thick-oxide V_DS / V_GD / V_GS | 3.5 / 3.47 / 1.4 V | 10.5 / 5.5 / 5.5 V | pass |
-| Thick-oxide source-bulk | up to 0.815 V | ≤ 0.5 V (design rule) | 28 of 45 corners over |
-| Thin-oxide V_DS / V_GD / V_GS | up to 2.052 V | ≤ 1.98 V | transient overshoot of ≤ 72 mV at the 1.98 V corners |
-| Active VDD1V8 current | ≤ 7 µA | — | the transmission-gate mux draws no DC current |
-| Disabled | both lines at AVCC, ≤ 0.4 µA | — | pass |
+| Measurement | Evidence | Working target |
+|---|---|---|
+| Differential swing | 0.845–0.938 Vpp over 45 corners | 0.8–1.2 Vpp |
+| Differential rise / fall | 85.36 / 85.36 ps at FF, −40 °C, high supply. OUTP fall alone is 68.03 ps. | 75–538.72 ps on OUTP − OUTN |
+| Intra-pair skew | −216.96 and +216.78 ps at SS, −40 °C, low supply. Both exceed the bound. | ±202.02 ps |
+| Eye height / width | 0.780–0.863 V / roughly one UI in the original PRBS fold | No working limit |
+| Nominal sink current | 8.282 mA with a fixed bit and 8.262 mA averaged over PRBS | 10–12 mA nominal |
+| Thick-oxide peak DS / GD / GS | At most 3.505 / 3.473 / 1.399 V in the original grids | 10.5 / 5.5 / 5.5 V |
+| Output NFET body bias | XMON at SF, 125 °C, high supply spans −0.81519 V to +0.000275 V | Published model range −5.5 ≤ VBS ≤ 0 V |
+| Thin-oxide peak voltage | 2.05215 V active and 2.05432 V disabled in the original grids. The 60 ns shutdown probe reached 2.05443 V on the P mux enable NFET. | ≤ 1.98 V |
 
-1. **Source-bulk voltage of the output NFET (the important one).** The leg
-   node sits at `V_G − V_GS(10 mA)`: about 0.2 V in the slow corner at 1.62 V,
-   but 0.8 V where the gate drive is 1.98 V and the device is fast. In silicon
-   that forward biases the source-well junction of the substrate device (the
-   model does not show it, see item 1 under "Topology and why"). With a 1.8 V
-   gate drive no single size fixes it: a narrower device lowers the node at
-   high supply but cannot carry the tail current at 1.62 V in the slow corner.
-   Closing it needs an isolated-well 5 V device or a different output stage;
-   that is a decision record, not a sizing tweak.
-2. **Thin-oxide overshoot.** Every 1.98 V corner sits exactly on the 1.98 V
-   bound, so the check flags the rail itself plus capacitive undershoots of
-   tens of millivolts on the `ENB` and enable-gate nodes (worst 2.052 V). The
-   spec should state the transient allowance above the 1.98 V steady-state
-   rating; a stronger `ENB` buffer and pull-down would shrink, not remove,
-   the overshoot.
-3. **Skew and minimum fall time** trade against each other through the gate
-   drive: slowing it lengthens the fall in the fast corners (good for the
-   75 ps floor) and widens the skew in the slow corner (bad). Both misses are
-   small (7 % and 9 %); a predriver that shapes the gate edge, or a slightly
-   larger pad capacitance budget, is the next thing to try.
+The original 28 source-bulk flags came from applying a 0.5 V ceiling to the
+absolute voltage. At the largest flagged value the source is above its body.
+The signed probe also resolves small positive VBS excursions beyond the
+published range. Those peaks and their physical significance need assessment.
+The original flags provide no basis for requiring an isolated well.
+
+The nominal-current shortfall, skew and strict thin-oxide limit violations
+remain open. The 60 ns shutdown probe exercises both bit polarities. The
+corrected batch runs are needed to bound every device and the differential
+edge times across the full matrix.
 
 ## Regenerate the netlists
 
