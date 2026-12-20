@@ -114,8 +114,9 @@ An NMOS open-drain pair, steered by a tail current source in series, per lane:
   overdrive.
 - **Disable.** `enable` at 0 turns the tail source and both switches off. The
   pads then rise to `AVCC` through the termination.
-- **Fail-safe.** With the bias dead, no path from a pad to ground exists
-  whatever the switch gates do, because the tail device is in series.
+- **Fail-safe.** With the bias off, the series tail device interrupts the
+  intended drive-current path. Check the pad-facing devices with the sink
+  termination live in the unpowered test (spec section 3.7).
 
 ### 6. Clock contract
 
@@ -210,9 +211,10 @@ lists every device, with transient overshoot included.
   clock has 0.219 ns between the half period and the library's minimum pulse
   width. A half-rate clock supplied directly would remove that path, but needs
   implementation, as section 6 states.
-- **The clock source is a gap.** `sky130-pll`'s draft band ends at 200 MHz.
-  The requirement is recorded in the spec; filing this block's figures on the
-  sibling is open.
+- **The clock source is a gap.** The external bit clock is 250 MHz at
+  the lower endpoint and 742.5 MHz at 720p60. Both exceed `sky130-pll`’s
+  200 MHz draft ceiling. The integrator must also supply the aligned pixel
+  clock on the second input (C2).
 - **The harness needs the paired grid.** The scaffolded `sim/harness` has one
   supply parameter per point and judges matrix completeness at ± 10 %. A
   two-rail point and this grid as the mandated matrix are owed before the
@@ -221,11 +223,10 @@ lists every device, with transient overshoot included.
   boundary is closed under extracted parasitics with the capture
   relationship the spec's section 3.9 defines (D7), not by the first-order
   budget.
-- **The pad ring decides one open case.** With `VDD1V8` absent and the sink's
-  termination live, the lane's own devices draw no current. Whether the pad
-  cell's protection diode back-powers a dead `AVCC` rail is a property of the
-  pad cell this block takes from `2AMLogic/sky130-io-ring`, to be confirmed
-  when that cell is chosen.
+- **The pad ring decides one open case.** With local supplies at 0 V and
+  the sink termination live, the pad cell’s protection diode may back-power
+  the local `AVCC` rail. Check that path when the pad cell from
+  `2AMLogic/sky130-io-ring` is chosen.
 
 ## Status notes
 

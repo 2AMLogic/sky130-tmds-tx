@@ -218,9 +218,11 @@ owed by the harness and analog issues.
 ## Not this block's to build
 
 - **Pad cells and ESD framing** come from `2AMLogic/sky130-io-ring`.
-- **The clock source** comes from a sibling. `2AMLogic/sky130-pll`'s draft
-  band does not reach this block's half-rate clock; the gap and the filed
-  requirement are recorded in `spec/target-spec.md`, section 2.6.
+- **The clock source** is an integration dependency. The pinned top needs
+  external bit and pixel clocks. Its 250 to 742.5 MHz bit-clock range is
+  above the sibling PLL’s draft 200 MHz ceiling. Section 2.6 of
+  `spec/target-spec.md` compares the current ports and the proposed
+  direct half-rate alternative.
 
 ## What this record does not claim
 

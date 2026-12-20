@@ -35,7 +35,7 @@ Design stage: spec
 taped out, and nothing has been measured.
 
 **Not being built yet:**
-- **10x bit-rate clock multiplier PLL and Display Data Channel (DDC/HPD) I2C master.** High-speed half-rate/bit-rate clocks are supplied by sibling [`sky130-pll`](https://github.com/2AMLogic/sky130-pll), and pad/ESD framing pairs with [`sky130-io-ring`](https://github.com/2AMLogic/sky130-io-ring).
+- **10x bit-rate clock multiplier PLL and Display Data Channel (DDC/HPD) I2C master.** The digital top needs external bit and pixel clocks. Its bit-clock input exceeds the draft band of [`sky130-pll`](https://github.com/2AMLogic/sky130-pll) at both endpoints (see [clock interface](spec/target-spec.md#26-clock-interface)). Pad/ESD framing pairs with [`sky130-io-ring`](https://github.com/2AMLogic/sky130-io-ring).
 - **HDCP content encryption or HDMI 2.x 16b/18b FRL modes** (this block implements DVI 1.0-compatible TMDS encoding and current-mode open-drain differential driving).
 
 ## Built agent-native

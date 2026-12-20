@@ -48,9 +48,8 @@ that column, not that one is implied.
   `klt extract`; *analysis* is arithmetic from stated inputs; *silicon* is a
   measurement in `measurements/`. An eye diagram is simulated and labelled so.
 - **Published and unpublished numbers.** Where the PDK or a sibling does not
-  publish a figure, the row says so and names how it will be obtained. The
-  SkyWater device-limit page was not re-read for this draft: device ranges are
-  cited through the sibling specs that recorded them (section 2.3).
+  publish a figure, the row says so and names how it will be obtained. Section
+  2.3 gives the signed model-validity ranges from SkyWater’s device tables.
 - **What was read of the standard.** DVI 1.0 (Digital Display Working Group,
   1 April 1999) is the citation for the signaling definition (DC-coupled,
   50 Ω per leg to 3.3 V) and for the encoding algorithm (section 3.3). The
@@ -201,35 +200,29 @@ rate, against the UI bound.
 
 | ID | Parameter | Target | Stretch | Verification | PVT | Type |
 |---|---|---|---|---|---|---|
-| S1 | Thin-oxide devices (**proposed**) | on every `sky130_fd_pr__*_01v8` device, in every state (active, disabled, the transitions between them, and unpowered with the sink's termination live), as signed minima and maxima with the source as the reference terminal. NMOS: `V_GS`, `V_GD` in [−1.98, +1.98] V, `V_DS` in [0, +1.98] V, `V_BS` in [−1.98, 0] V. PMOS: `V_GS`, `V_GD` in [−1.98, +1.98] V, `V_DS` in [−1.98, 0] V, `V_BS` in [0, +1.98] V. Any excursion outside the range, including the sign, is reported with its device and state | — | per-device peak table from every sim (section 3.7), including transient overshoot | G45+ | det. |
+| S1 | Thin-oxide devices (**proposed**) | on every `sky130_fd_pr__*_01v8` device, in every state (active, disabled, the transitions between them, and unpowered with the sink's termination live), as signed minima and maxima, where `V_XY` means the voltage at terminal X minus the voltage at terminal Y. NMOS: `V_GS`, `V_GD` in [−1.98, +1.98] V, `V_DS` in [0, +1.98] V, `V_BS` in [−1.98, 0] V. PMOS: `V_GS`, `V_GD` in [−1.98, +1.98] V, `V_DS` in [−1.98, 0] V, `V_BS` in [0, +1.98] V. Any excursion outside the range, including the sign, is reported with its device and state | — | per-device table of signed minima and maxima for each state (section 3.7), including transient overshoot | G45+ | det. |
 | S2 | Thick-oxide devices (**proposed**) | on every `sky130_fd_pr__nfet_g5v0d10v5` and `pfet_g5v0d10v5` device, in the same states and with the same signed convention. NMOS: `V_GS`, `V_GD` in [−5.5, +5.5] V, `V_DS` in [0, +10.5] V, `V_BS` in [−5.5, 0] V. PMOS: `V_GS`, `V_GD` in [−5.5, +5.5] V, `V_DS` in [−10.5, 0] V, `V_BS` in [0, +5.5] V. Any excursion is reported as for S1 | — | same | G45+ | det. |
 | S3 | No thin-oxide device at a pad (**CLAUDE.md**) | no `*_01v8` terminal connects to an output pad, or to any net that the 50 Ω pull-up to `AVCC` can raise above `VDD1V8` | — | structural: netlist review and LVS connectivity | n/a | det. |
 
-Basis of the numbers. The ranges above are **project limits**. They are
-distinct from the **model-validity ranges** that SkyWater publishes per device
-and polarity (for the thick-oxide NMOS, `V_BS` from −5.5 V to 0 V, and for the
-PMOS, 0 V to +5.5 V). A result record lists both for every device: the peak
-and the trough of each quantity from the simulator, the project limit, and the
-published model-validity range, and reports any value outside either. A
-bulk-source bias of +1 V on a thick-oxide NMOS is outside the validity range
-and outside S2, though its magnitude is below 5.5 V.
+S1 and S2 are project limits. The table below gives the signed operating
+ranges in which SkyWater specifies each SPICE model as valid. SkyWater lists
+three source-referenced voltages. For `V_GD`, record both extrema and grade
+them against the project limit only. [SkyWater device tables](https://skywater-pdk.readthedocs.io/en/main/rules/device-details.html)
 
-- **The 1.98 V of S1 is the top of the `VDD1V8` window**, the figure the
-  driver issue (#3) audits against. The SkyWater device page gives the
-  `*_01v8` model validity as ± 1.95 V, as the sibling spec
-  `2AMLogic/sky130-gate-driver` records (its row SOA.2, at commit
-  `dd41249e9b4cb030871011b96135b634264abd67`). Nodes that only track the rail
-  therefore exceed the model-validity figure by 30 mV at the window top. That
-  excess is a bounded exception, stated here, not a hidden one.
-- **The 5.5 V gate figures of S2 are the model validity** the same sibling
-  records for the 5 V family (its row SOA.1), with `VDS` 0 to 11.0 V.
-- **The 10.5 V of S2 is the device class**, `d10v5`, and the figure klt names
-  for the thick-oxide voltage domain. It is tighter than the recorded 11.0 V
-  model-validity figure and is the one used.
-- The SkyWater page gives model validity, not absolute-maximum ratings: no
-  gate-oxide reliability limit or SOA curve is published for any of these
-  devices. This spec uses the ranges above as operating ceilings and invents
-  no stress limit.
+| Device | `V_GS` (V) | `V_DS` (V) | `V_BS` (V) |
+|---|---|---|---|
+| `nfet_01v8` | [0, +1.95] | [0, +1.95] | [−1.95, +0.3] |
+| `pfet_01v8` | [−1.95, 0] | [−1.95, 0] | [−0.1, +1.95] |
+| `nfet_g5v0d10v5` | [0, +5.5] | [0, +11.0] | [−5.5, 0] |
+| `pfet_g5v0d10v5` | [−5.5, 0] | [−11.0, 0] | [0, +5.5] |
+
+S1 uses the 1.98 V upper end of the core rail. A thin-oxide NMOS at
+`V_GS` = +1.98 V meets S1 but exceeds the published model range by 30 mV.
+Record that excursion even when the device voltage follows the rail. S2 uses
+the 10.5 V drain limit from the device class. The published drain range
+extends to +11.0 V for NMOS and −11.0 V for PMOS. A thick-oxide NMOS with
+`V_BS` = +1 V exceeds both upper limits of 0 V. The device tables give no
+gate-oxide lifetime or SOA curve.
 
 ### 2.4 Power
 
@@ -275,7 +268,7 @@ Three consequences, recorded for ratification in section 6:
 | ID | Parameter | Target | Stretch | Verification | PVT | Type |
 |---|---|---|---|---|---|---|
 | D1 | Encoding function (**proposed**) | each data lane's encoder implements DVI 1.0 section 3.3, transition minimization then DC balancing, and emits the four control characters in blanking. Exhaustive against an independent golden model: 256 data words × 9 disparity states = 2304 vectors, and the 4 control tokens | — | bench | n/a | det. |
-| D2 | DC-balance disparity compliance (**proposed**) | (a) the encoder's running-disparity accumulator takes only the values −8, −6, −4, −2, 0, 2, 4, 6, 8 and is 0 in blanking and after reset; (b) at most 3 transitions among the 8 data-derived bits of every data character; (c) 460 distinct data characters, none equal to a control character; (d) the transmitted stream's cumulative disparity is reported against the bench's 5·√n sanity bound, with no fixed limit claimed | — | bench | n/a | det. |
+| D2 | DC-balance disparity compliance (**proposed**) | (a) on active video the encoder adds the number of ones minus the number of zeros in the emitted 10-bit character to the running disparity. The accumulator takes only the values −8, −6, −4, −2, 0, 2, 4, 6, 8 and is 0 in blanking and after reset; (b) at most 3 transitions among the 8 data-derived bits of every data character; (c) 460 distinct data characters, none equal to a control character; (d) the transmitted stream's cumulative disparity is reported against the bench's 5·√n sanity bound, with no fixed limit claimed | — | bench | n/a | det. |
 | D3 | Serializer function and latency (**proposed**) | bit 0 first; five ordered 2-bit pairs per pixel period, the first pair on `ser` five bit periods after the launching pixel edge; the encoder's latency is 4 pixel clocks; all four lanes have the same latency | — | bench | n/a | det. |
 | D4 | Encoder timing, pixel clock (**proposed**) | setup and hold slack ≥ 0 at 74.25 MHz (13.468 ns period), post-route with extracted parasitics | 148.5 MHz | `sta` | STA-8 | det. |
 | D5 | Serializer timing, half-rate clock (**proposed**) | setup and hold slack ≥ 0 at 371.25 MHz (2.694 ns period), post-route with extracted parasitics | does not close at 742.5 MHz (below) | analysis now, `sta` when routed | STA-8 | det. |
@@ -287,12 +280,13 @@ D1 to D3 restate what the ported benches under `verification/` verify
 `88355642da7f81456837d66e126772418f4397b6` (`REUSE.md`). The three
 figures in D2 were re-derived for this spec from the vendored golden model
 `verification/tmds_encoder/tmds_model.py` on 2026-12-20: the reachable
-accumulator set is those nine values, the largest transition count in a data
-character is 3, and the reachable data codes number 460. D2 is compliance
-with the standard's algorithm. It is not a claim that each character is
-balanced: the accumulator tracks the eight data-derived bits, two of the four
-control characters carry a disparity of ± 2, and the line's cumulative
-disparity depends on which control characters the video timing selects.
+accumulator has nine states, the largest transition count within bits 7
+through 0 is three, and there are 460 distinct data characters. From
+disparity −8, for example, byte `0x00` emits `1111111111` and advances
+the accumulator by 10 to +2. Each blanking symbol clears
+the accumulator. Its control character still contributes to the line's
+cumulative disparity in D2(d), including the control codes with disparity
+−2 and +2.
 
 **First-order timing budget, which is analysis and not an STA result.** Read
 on 2026-12-20 from `sky130_fd_sc_hd__ss_100C_1v60.lib` (the sky130A install
@@ -336,8 +330,8 @@ repeated when either sibling's band or jitter row is ratified or changes.
 
 | ID | Requirement | This block: target / lower endpoint / stretch | `sky130-pll` at the cited commit | `sky130-adpll` at the cited commit | Fit |
 |---|---|---|---|---|---|
-| C1 | Frequencies | pixel clock 74.25 MHz / 25 MHz / 148.5 MHz. High-speed clock: bit-rate 742.5 MHz / 250 MHz / 1.485 GHz, which the pinned top divides by two; a half-rate clock 371.25 MHz / 125 MHz / 742.5 MHz supplied directly is an alternative that needs implementation (C2) | row 2: 10 to 200 MHz, draft, "not assumed to hold" | 200 MHz target, 400 MHz stretch | **Gap.** 371.25 MHz is 1.86× the band top. The pixel clock fits. At the lower endpoint the half-rate 125 MHz fits the draft band. |
-| C2 | Relationship | exact 10:1 bit-rate to pixel and 5:1 half-rate to pixel, from one source, no cycle slips. **The pinned digital top takes the bit-rate clock and the pixel clock as inputs** (`rtl/tmds_tx_digital.v`) and divides the bit-rate clock by two internally. A direct half-rate input to the serializers, and a pixel clock derived inside the top, are alternatives that need new implementation and their own decision record; neither exists in the pinned RTL. Never from an independent source | one `CLK` output; a divided or doubled output is proposed work there (its #332, #339) | not specified | Open: one output exists; the pixel clock is then derived here |
+| C1 | Frequencies | pixel clock 74.25 MHz / 25 MHz / 148.5 MHz. High-speed clock: bit-rate 742.5 MHz / 250 MHz / 1.485 GHz, which the pinned top divides by two; a half-rate clock 371.25 MHz / 125 MHz / 742.5 MHz supplied directly is an alternative that needs implementation (C2) | row 2: 10 to 200 MHz, draft, "not assumed to hold" | 200 MHz target, 400 MHz stretch | Both pixel frequencies fall in the PLL's draft band. The required bit clock exceeds its 200 MHz ceiling by 542.5 MHz at 720p60 and 50 MHz at the lower endpoint. With a direct half-rate input, 125 MHz would be in band and 371.25 MHz would still be above it. The ADPLL’s 400 MHz stretch is below 742.5 MHz. |
+| C2 | Relationship | The pinned top (`rtl/tmds_tx_digital.v`) takes `clk_bit` and `clk_pix` from one source at an exact 10:1 ratio, with aligned rising edges and no cycle slips. Each serializer divides `clk_bit` by two internally (5× the pixel clock). A direct half-rate input or an internal pixel-clock divider would require an interface change and a decision record | one `CLK` output; a divided or doubled output is proposed work there (its #332, #339) | not specified | Open. The current top requires two related inputs. A single PLL output needs external clock generation or division to supply both ports with the specified phase |
 | C3 | Duty cycle at the 2:1 multiplexer | 50 ± 2.5 %, a duty-cycle distortion of at most 0.05 UI (67 ps at 742.5 Mb/s). With a bit-rate clock supplied, the block's own divide-by-two makes this by construction and the input needs only 45 to 55 % | row 14: 45 to 55 %, draft | not specified | Fits through the divide-by-two. A half-rate clock supplied directly needs the tighter figure. |
 | C4 | Jitter from the clock source | time-interval error ≤ 0.10 UI peak to peak on the clock the block receives, against its ideal edge grid: 135 ps at 742.5 Mb/s | row 9, ratified: period jitter ≤ 1.0 % RMS | ≤ 1 % RMS | **Not comparable.** RMS period jitter does not bound peak-to-peak time-interval error, which depends on the jitter spectrum and the observation length. The comparable measurement is the sibling's time-interval error, peak to peak over a stated edge count, on the output that feeds this block. No gap factor is claimed. |
 | C5 | Levels | `VDD1V8`-domain CMOS, rail to rail: `V_OH` ≥ 0.9 × `VDD1V8`, `V_OL` ≤ 0.1 × `VDD1V8` | row 15, draft: the same levels | not specified | Fits in kind |
@@ -345,13 +339,15 @@ repeated when either sibling's band or jitter row is ratified or changes.
 | C7 | Reference and multiplication | `f` = N × `f_ref` with an integer N: 371.25 MHz = 15 × 24.75 MHz or 25 × 14.85 MHz; 742.5 MHz = 30 × 24.75 MHz | rows 3 and 4, draft: `f_ref` 1 to 25 MHz, N = 4 to 64 | integer N | Fits by arithmetic, if the band reaches |
 | C8 | Output load | four serializers, their four divide-by-two flip-flops, four 2:1 multiplexers and three encoders; fixed at clock-tree design | row 15: its load is stated in its own record | not specified | Open |
 
-**Fit verdict: no sibling provides the 371.25 MHz or 742.5 MHz clock today.**
-The pixel clock is inside `sky130-pll`'s draft band; the high-speed clock is a gap, and the jitter figures are not yet comparable (C4). Until a sibling meets C1 to C8, this block is
-verified with an ideal clock source and every evidence record says so. The
-band gap is already filed on the sibling as `2AMLogic/sky130-pll#333`, a 500
-MHz requirement from `2AMLogic/sky130-lvds-tx`; that is the stronger
-requirement, so it contains this block's. This block's own figures are
-recorded in the table above and in section 6.
+**Clock-source gap.** Neither sibling specifies the 742.5 MHz bit-clock
+input at 720p60. Even the 250 MHz bit clock at the lower endpoint is above
+the PLL’s draft band. The LVDS consumer’s 500 MHz request falls 242.5 MHz
+short at 720p60. An extension up to 500 MHz could cover the frequency of
+a proposed 371.25 MHz half-rate input if the source can generate that exact
+rate. The related pixel clock (C2), duty cycle (C3) and peak-to-peak
+time-interval error (C4) still need verification. Until a source meets C1
+to C8, this block uses ideal clocks for verification and identifies them in
+each evidence record. [LVDS consumer request](https://github.com/2AMLogic/sky130-pll/issues/333)
 
 ### 2.7 Physical
 
@@ -453,18 +449,22 @@ report zero, not 4 UI.
 
 ### 3.7 Safe operating area (S1, S2, E9)
 
-- **States.** Active with the PRBS-7 pattern; disabled with `enable` at 0;
-  the enable and disable transitions; and unpowered, `VDD1V8` and any block
-  `AVCC` pin at 0 V while the sink's termination holds the pads at `AVCC`.
-  The unpowered state has no supply axis: five process sections × three
-  temperatures.
-- **Per device.** The peak of the magnitude of `V_GS`, `V_GD`, `V_DS` and
-  `V_BS` over each transient, taken from the simulator's own device
-  quantities. The result record lists every thin-oxide and thick-oxide device
-  with its worst value in the active and the disabled state. Transient
-  overshoot counts: the thin-oxide drivers at the thick-oxide gates see the
-  pad edge through the thick-oxide gate-drain capacitance, so a DC operating
-  point alone does not clear them.
+- **States and bias.** Run the active PRBS-7 pattern, steady disable
+  (`enable` = 0), and both enable and disable transitions over G45+.
+  For the fourth state, unpowered, hold `VDD1V8` and any local `AVCC`
+  supply pin at 0 V. Use an independent live sink supply feeding each pad
+  through 50 Ω. Run it at 3.135, 3.300 and 3.465 V for each of the five
+  process sections and three temperatures. Measure the resulting pad voltages.
+- **Per-device measurement.** For each thin- and thick-oxide instance at
+  each condition, record the signed minimum and maximum of `V_GS`, `V_GD`,
+  `V_DS` and `V_BS` separately for active, disabled, transitions (identify
+  the direction), and unpowered operation. Use the instance’s netlist
+  terminal order, including for `V_GD = V_G − V_D`. Include transient
+  overshoot and undershoot.
+- **Grading.** Compare each minimum to the lower bound and each maximum to
+  the upper bound, first for S1 or S2 and then for each published
+  model-validity range in section 2.3. Report each excursion with its device,
+  state, condition, terminal pair, measured extreme and violated bound.
 - **Pad current in disable (E9).** Three DC sweeps per lane, with the current
   into each pad recorded: both pads together from 0 V to `AVCC`; one pad held
   at `AVCC` while the other is swept from 0 V to `AVCC`; and the reverse. The
@@ -560,13 +560,13 @@ designed now.
    accounting basis, whether the tail current is counted at `AVCC` or only as
    it is dissipated on chip, and whether the stretch stands. No figure is
    changed here.
-2. **Clock source (C1, C4).** No sibling reaches 371.25 MHz or 742.5 MHz, and
-   the sibling's RMS period jitter cannot be compared with this block's
-   peak-to-peak time-interval allocation; the sibling's time-interval error
-   on the feeding output is the measurement needed. Evidence
-   is taken with an ideal clock until one does. Recording this block's figures
-   on `2AMLogic/sky130-pll`, alongside its issue #333, is open; it was not
-   done in the spec issue.
+2. **Clock source (C1 to C4).** The current ports require 742.5 and
+   74.25 MHz at 720p60, or 250 and 25 MHz at the lower endpoint. The
+   bit-clock input exceeds the PLL’s draft band at both endpoints. Its
+   single output also leaves the related pixel input to the integrator.
+   Filing these requirements alongside the LVDS request (#333 on
+   `2AMLogic/sky130-pll`) remains open. Measure peak-to-peak time-interval
+   error on the feeding output to evaluate C4.
 3. **Timing corners (section 1.3).** 125 °C is not published for
    `sky130_fd_sc_hd`, and neither rail edge has a library. A 125 °C timing
    claim needs SPICE or a stated derate.
@@ -584,9 +584,9 @@ designed now.
    assumption of E4, E7 and section 5 until a post-layout eye run replaces it.
 7. **ESD (P3).** HBM and CDM are design targets. No pre-silicon evidence
    establishes them.
-8. **Unpowered with the termination live.** With `VDD1V8` absent and the
-   sink holding the pads at `AVCC`, the lane's own devices draw no current,
-   because the tail device is in series. Whether the pad cell's protection
+8. **Unpowered with the termination live.** With the local rails at 0 V,
+   the live sink biases the pads through 50 Ω (section 3.7). The tail device
+   interrupts the intended drive-current path. Whether the pad cell's protection
    diode back-powers a dead `AVCC` rail is a property of the pad cell this
    block takes from `2AMLogic/sky130-io-ring`, to be confirmed when that cell
    is chosen (`DR-0001`, Consequences).
