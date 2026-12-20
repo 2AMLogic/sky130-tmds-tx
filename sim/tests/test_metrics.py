@@ -164,6 +164,45 @@ class EyeTests(unittest.TestCase):
         self.assertEqual(metrics.eye_opening([i * 1e-12 for i in range(200)], flat, 20e-12, 10, 0.0),
                          (0.0, 0.0))
 
+    def test_trace_with_no_data_separation_is_a_closed_eye(self):
+        # every UI repeats the same pulse, so no phase holds both a high and a low sample
+        v = [0.0, 1.0, 0.0, 0.0] * 4 + [0.0]
+        t = [0.25 * i for i in range(len(v))]
+        self.assertEqual(metrics.eye_opening(t, v, 1, 4, 0, phases=4), (0.0, 0.0))
+
+
+class WindowEdgeTests(unittest.TestCase):
+    """Crossings, levels and edges in the partial segments at a window's ends."""
+
+    T = [0.0, 1.0, 2.0, 3.0]
+
+    def test_crossing_in_a_partial_first_segment_is_kept(self):
+        # the trace crosses 0.5 at t = 0.5, between samples; the window starts at 0.25
+        self.assertEqual(metrics.crossing_times(self.T, [0, 1, 1, 1], 0.5, "rise", 0.25, 2.1), [0.5])
+
+    def test_crossing_in_a_partial_last_segment_is_kept(self):
+        self.assertEqual(metrics.crossing_times(self.T, [1, 1, 1, 0], 0.5, "fall", 0.0, 2.75), [2.5])
+
+    def test_crossing_clipped_out_by_the_window_is_dropped(self):
+        # negative case: the window starts after the crossing at 0.5
+        self.assertEqual(metrics.crossing_times(self.T, [0, 1, 1, 1], 0.5, "rise", 0.75, 2.1), [])
+        self.assertEqual(metrics.crossing_times(self.T, [0, 1, 1, 1], 0.5, "rise", 0.0, 0.4), [])
+
+    def test_levels_see_the_interpolated_bounds(self):
+        lo, hi = metrics.levels(self.T, [0, 1, 1, 1], 0.25, 0.75)
+        self.assertAlmostEqual(lo, 0.25)
+        self.assertAlmostEqual(hi, 0.75)
+
+    def test_edge_time_inside_one_segment(self):
+        # a 0-to-1 ramp over 1 s, windowed strictly inside it: 20 %-80 % of the window's own span
+        self.assertAlmostEqual(metrics.edge_time(self.T, [0, 1, 1, 1], "rise", 0.2, 0.8), 0.6 * 0.6)
+
+    def test_window_outside_the_waveform_is_an_error(self):
+        with self.assertRaises(metrics.MetricError):
+            metrics.crossing_times(self.T, [0, 1, 1, 1], 0.5, "rise", 4.0, 5.0)
+        with self.assertRaises(metrics.MetricError):
+            metrics.crossing_times(self.T, [0, 1, 1, 1], 0.5, "rise", 1.0, 1.0)
+
 
 class MalformedInputTests(unittest.TestCase):
     def test_non_monotonic_time_is_rejected(self):

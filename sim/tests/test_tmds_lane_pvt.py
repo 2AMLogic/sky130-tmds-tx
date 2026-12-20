@@ -41,6 +41,25 @@ class PVTTests(unittest.TestCase):
                 self.assertEqual((m["stress"]["from"], m["stress"]["to"]), (0, lane.DISABLED_STOP))
         self.assertEqual(float(req["analysis"]["args"].split()[1]), lane.DISABLED_STOP)
 
+    def test_launch_edge_matches_the_serializer_rtl(self):
+        # The RTL updates ser[1:0] only on the rising clk_half edge ...
+        rtl = (lane.REPO / "rtl" / "tmds_serializer.v").read_text()
+        self.assertIn("always @(posedge clk_half or posedge rst)", rtl)
+        self.assertNotIn("negedge clk_half", rtl)
+        self.assertRegex(rtl, r"ser_q\s*<=\s*sh\[1:0\]")
+        # ... so both lanes change a clk-to-q after a rising edge (even UI), never after a falling one.
+        d0, d1 = lane.launch_changes()
+        for name, seq in (("d0", d0), ("d1", d1)):
+            for t, _ in seq:
+                ui_index, offset = divmod(t, lane.UI)
+                self.assertEqual(round(ui_index) % 2, 0, f"{name} launched after a falling edge at {t}")
+                self.assertAlmostEqual(offset, lane.LAUNCH_DELAY_S, delta=1e-13)
+
+    def test_committed_stimulus_is_the_generated_one(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = lane.write_stimulus(Path(tmp) / "stimulus.spice")
+            self.assertEqual(out.read_text(), lane.STIMULUS.read_text())
+
     def test_render_lifecycle_and_submission_provenance(self):
         # Synthetic measurements exercise the renderer without a simulator.
         with tempfile.TemporaryDirectory() as tmp:

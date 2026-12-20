@@ -30,10 +30,17 @@ Pin contract of `tmds_lane D0 D0B D1 D1B CLK CLKB EN VBIAS OUTP OUTN VDD1V8 VSS`
 | `OUTP`, `OUTN` | open-drain pad nodes. Bit 1 leaves `OUTP` high and sinks the tail current from `OUTN`; the sink's 50 Ω pull-ups to `AVCC` set the levels |
 | `VDD1V8`, `VSS` | 1.8 V core rail (1.62–1.98 V) and ground |
 
-The serializer hands bits over with a DDR timing: `D0` is launched at each
-falling `CLK` edge and `D1` at each rising edge, one flop clk-to-q after the
-edge, so each is stable a full UI before the mux selects it and changes only
-after the mux has released it. The testbench stimulus models exactly that.
+The serializer hands bits over as `rtl/tmds_serializer.v` implements it: a
+single register stage on the rising edge of `clk_half` updates both `ser[0]`
+(`D0`) and `ser[1]` (`D1`), so **both** pins change one flop clk-to-q after each
+rising `CLK` edge. `D1` therefore settles while the mux has it deselected, but
+`D0` changes just after the mux has selected it, so the first part of each `D0`
+bit is the previous value's tail. There is no retiming stage between the pins
+and the mux, so the lane sees this directly. The testbench stimulus
+(`sim/tmds_lane_pvt.py: launch_changes`, 150 ps clk-to-q) models exactly that,
+and a regression (`sim/tests/test_tmds_lane_pvt.py`) ties it to the RTL. A
+falling-edge launch of `D0` (or a negative-edge retime) would remove the
+effect, but it is a design change tracked on #3, not assumed here.
 
 ## Topology and why
 

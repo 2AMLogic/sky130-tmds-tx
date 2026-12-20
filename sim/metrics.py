@@ -47,11 +47,31 @@ def _interp(t0, v0, t1, v1, level):
     return t0 + (level - v0) * (t1 - t0) / (v1 - v0)
 
 
+def _at(t, v, when):
+    """Piecewise-linear value of the trace at ``when`` (inside its range)."""
+    for i in range(len(t) - 1):
+        if t[i] <= when <= t[i + 1]:
+            return v[i] + (v[i + 1] - v[i]) * (when - t[i]) / (t[i + 1] - t[i])
+    raise MetricError("window bound outside the waveform")
+
+
 def _select(t, v, t_start, t_stop):
-    idx = [i for i, ti in enumerate(t) if t_start <= ti <= t_stop]
-    if len(idx) < 2:
-        raise MetricError("window holds fewer than two samples")
-    return t[idx[0]:idx[-1] + 1], v[idx[0]:idx[-1] + 1]
+    """The piecewise-linear trace clipped to ``[t_start, t_stop]``.
+
+    A bound that falls inside a segment adds an interpolated point there, so
+    a crossing, level or edge in the partial segment is not lost.
+    """
+    lo, hi = max(t_start, t[0]), min(t_stop, t[-1])
+    if not lo < hi:
+        raise MetricError("window holds less than a span of the waveform")
+    ts, vs = [lo], [_at(t, v, lo)]
+    for ti, vi in zip(t, v):
+        if lo < ti < hi:
+            ts.append(ti)
+            vs.append(vi)
+    ts.append(hi)
+    vs.append(_at(t, v, hi))
+    return ts, vs
 
 
 def crossing_times(t, v, level, edge="either", t_start=None, t_stop=None) -> list[float]:
@@ -212,6 +232,10 @@ def eye_opening(t, v, ui, n_ui, t_start, phases=64):
             (high if value >= mid else low).append(value)
         if high and low:
             height = max(height, min(high) - max(low))
+    if height == float("-inf"):
+        # No sampling phase sees both a high and a low sample: the data
+        # never separates, so the eye is closed.
+        return 0.0, 0.0
     crossings = sorted(((tc - t_start) % ui) for tc in crossing_times(t, v, mid, t_start=t_start, t_stop=t_stop))
     if not crossings:
         return height, 0.0
