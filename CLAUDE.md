@@ -35,6 +35,12 @@ designed and verified by AI agents — a **mixed-signal** block.
 
 Port the verified DVI TMDS 8b/10b digital encoder, 10:1→2:1 reduction architecture, and mixed-signal verification structure from `2AMLogic/gf180-tmds-tx` (recording pinned RTL reuse via `REUSE.md`), pairing it with SKY130 1.8 V/3.3 V differential CML driver and `klt` harness conventions from `2AMLogic/sky130-lvds-tx` and `2AMLogic/sky130-usb2-phy`.
 
+## Direction
+
+Where this project is going, and what is next, is in [`ROADMAP.md`](ROADMAP.md).
+Read it before proposing or planning work. `WORK_PLAN.md` is a generated
+snapshot of the tracker, not direction.
+
 <!-- BEGIN LOOM ORCHESTRATION -->
 This repository uses [Loom](https://github.com/2AMLogic/loom) for AI-powered development orchestration — see the Loom repository for the full guide (roles, labels, worktrees, configuration). When installed, Loom also writes a locally-substituted copy of that guide to `.loom/CLAUDE.md`.
 
