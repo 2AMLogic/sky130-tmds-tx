@@ -22,11 +22,27 @@ sys.path.insert(0, str(REPO_ROOT / "flow"))
 import check_reports  # (import after a sys.path insert, on purpose)
 
 TOP = check_reports.TOP
-COMMIT = "fb14bda6818d15ea2d2237a94af8dc85ed298500"
+COMMIT = "af4268097dde4c1abbd3bc862dd3fa95b6c5e952"
+OTHER_COMMIT = "fb14bda6818d15ea2d2237a94af8dc85ed298500"
 
 
 def failing(checks: check_reports.Checks) -> list[str]:
     return [name for name, _ in checks.failures]
+
+
+def par_generated_clocks() -> list[dict]:
+    return [
+        {
+            "index": index,
+            "name": f"klt_gen_clk_{index}",
+            "source": "clk_bit",
+            "pin": f"u_ser_{lane}/_47_/Q",
+            "edges": [3, 5, 7],
+            "period_ns": check_reports.HALF_RATE_PERIOD_NS,
+            "clocked_registers": 14,
+        }
+        for index, lane in enumerate(("0", "1", "2", "clk"))
+    ]
 
 
 def par_request() -> dict:
@@ -39,6 +55,11 @@ def par_report() -> dict:
     return {
         "status": "ok",
         "stage_reached": "route",
+        "generated_clocks": par_generated_clocks(),
+        "timing_coverage": {
+            "unclocked_registers": 0,
+            "corner_sweep_excludes_unclocked_registers": False,
+        },
         "power": {
             "pdn": True,
             "global_connect": True,
@@ -97,20 +118,6 @@ def corner(name="tt_025C_1v80", setup=(), hold=()) -> dict:
             }
             for i in range(4)
         ],
-        "multicycle_paths": [
-            {
-                "index": 0,
-                "matched_endpoints": check_reports.HANDOFF_ENDPOINTS,
-                "setup_slack_ns": {"with": 0.8, "without": 0.8},
-                "hold_slack_ns": {"with": 14.9, "without": 1.5},
-            },
-            {
-                "index": 1,
-                "matched_endpoints": 4,
-                "setup_slack_ns": {"with": 0.5, "without": 0.5},
-                "hold_slack_ns": {"with": 1.9, "without": 0.4},
-            },
-        ],
         "violating_endpoints": {
             "status": "ok",
             "setup_truncated": False,
@@ -119,53 +126,102 @@ def corner(name="tt_025C_1v80", setup=(), hold=()) -> dict:
             "hold": [entry(*item) for item in hold],
         },
         "instance_paths": {
-            f"u_ser_{lane}/_47_": {
-                "out_of": {
-                    "setup": {"endpoint": f"u_ser_{lane}/_47_/D", "slack_ns": 0.5}
+            **{
+                f"u_ser_{lane}/_47_": {
+                    "into": {
+                        side: {
+                            "status": "ok",
+                            "check_type": side,
+                            "startpoint": start,
+                            "endpoint": f"u_ser_{lane}/_47_/D",
+                            "slack_ns": slack,
+                        }
+                        for side, start, slack in (
+                            ("setup", f"u_ser_{lane}/_47_/Q", 0.6),
+                            ("hold", "rst", 0.4),
+                        )
+                    },
+                    "out_of": {
+                        "setup": {"endpoint": f"u_ser_{lane}/_47_/D", "slack_ns": 0.5}
+                    },
                 }
-            }
-            for lane in ("0", "1", "2", "clk")
+                for lane in ("0", "1", "2", "clk")
+            },
+            **{
+                f"u_enc_{lane}/_47{bit}_": {
+                    "out_of": {
+                        side: {
+                            "status": "ok",
+                            "check_type": side,
+                            "startpoint": f"u_enc_{lane}/_47{bit}_/Q",
+                            "endpoint": f"u_ser_{lane}/_5{bit}_/D",
+                            "slack_ns": slack,
+                        }
+                        for side, slack in (("setup", 0.9), ("hold", 1.4))
+                    }
+                }
+                for lane in ("0", "1", "2")
+                for bit in range(10)
+            },
+        },
+        "electrical_checks": {
+            "max_transition": {"coverage": "checked", "violation_count": 0},
+            "max_capacitance": {"coverage": "checked", "violation_count": 0},
+            "min_pulse_width": {
+                "coverage": "checked",
+                "violation_count": 0,
+                "worst_pin": None,
+                "worst_slack_ns": None,
+            },
+            "min_period": {
+                "coverage": "checked",
+                "violation_count": 0,
+                "worst_pin": None,
+                "worst_slack_ns": None,
+            },
+        },
+        "worst_paths_by_group": {
+            "status": "ok",
+            "reason": None,
+            "setup": [
+                {
+                    "check_type": "setup",
+                    "startpoint": "u_enc_0/_470_/Q",
+                    "endpoint": "u_ser_0/_50_/D",
+                    "slack_ns": 1.1,
+                },
+                {
+                    "check_type": "output_setup",
+                    "startpoint": "u_ser_0/_60_/Q",
+                    "endpoint": "ser_0[0]",
+                    "slack_ns": -1.4,
+                },
+            ],
+            "hold": [],
         },
     }
 
 
-SDC_UNCHECKED = (
-    [
-        {
-            "command": "create_generated_clock",
-            "line": 7,
-            "reason": "command not in the checked subset",
-        },
-        {
-            "command": "set_propagated_clock",
-            "line": 12,
-            "reason": "command not in the checked subset",
-        },
-    ]
-    + [
-        {
-            "command": "set_input_delay",
-            "line": 20 + i,
-            "reason": "unsupported option or argument form",
-        }
-        for i in range(60)
-    ]
-    + [
-        {
-            "command": "set_output_delay",
-            "line": 90 + i,
-            "reason": "unsupported option or argument form",
-        }
-        for i in range(16)
-    ]
-)
+SDC_UNCHECKED = [
+    {
+        "command": "create_generated_clock",
+        "line": 7,
+        "reason": "command not in the checked subset",
+    },
+    {
+        "command": "set_propagated_clock",
+        "line": 12,
+        "reason": "command not in the checked subset",
+    },
+]
 
 
 def sta_report(template: dict | None = None) -> dict:
     """A six-corner report; every corner is ``template`` under its own name.
 
-    sdc_drift mirrors the committed report: clocks, multicycle and the
-    scalar-port I/O lines compared; the 76 bus-bit lines unchecked."""
+    sdc_drift mirrors the committed report: every clock, multicycle and I/O
+    line compared, bus bits included; only the generated-clock declaration and
+    the propagated-clock command outside the checked subset."""
     return {
         "sdc_drift": {
             "status": "match",
@@ -235,6 +291,7 @@ def erc_report() -> dict:
 
 
 class Classify(unittest.TestCase):
+
     def test_every_class_is_named_from_the_pin_names(self) -> None:
         cases = [
             ("u_ser_0/_47_/Q", "u_ser_0/_47_/D", "setup", "divider_toggle"),
@@ -265,6 +322,7 @@ class Classify(unittest.TestCase):
 
 
 class PlaceAndRouteGate(unittest.TestCase):
+
     def test_passing_report(self) -> None:
         checks = check_reports.Checks()
         check_reports.check_place_and_route(par_report(), par_request(), checks)
@@ -310,6 +368,47 @@ class PlaceAndRouteGate(unittest.TestCase):
         check_reports.check_place_and_route(report, par_request(), checks)
         self.assertIn("par/status", failing(checks))
 
+    def test_negative_control_build_without_generated_clock_support(self) -> None:
+        # klt before klayout-tools#10034 reports neither field: the half-rate
+        # domains then route with no clock tree and no timing repair
+        report = par_report()
+        report["generated_clocks"] = None
+        report["timing_coverage"] = None
+        checks = check_reports.Checks()
+        check_reports.check_place_and_route(report, par_request(), checks)
+        self.assertIn("par/generated_clocks", failing(checks))
+        self.assertIn("par/timing_coverage", failing(checks))
+
+    def test_negative_control_generated_clock_wrong_phase_or_domain(self) -> None:
+        for field, value in (
+            ("edges", [2, 4, 6]),
+            ("period_ns", check_reports.BIT_PERIOD_NS),
+            ("clocked_registers", 0),
+        ):
+            with self.subTest(field=field):
+                report = par_report()
+                report["generated_clocks"][3][field] = value
+                checks = check_reports.Checks()
+                check_reports.check_place_and_route(report, par_request(), checks)
+                self.assertIn("par/generated_clocks", failing(checks))
+
+    def test_negative_control_a_divider_left_undeclared(self) -> None:
+        report = par_report()
+        del report["generated_clocks"][2]
+        checks = check_reports.Checks()
+        check_reports.check_place_and_route(report, par_request(), checks)
+        self.assertIn("par/generated_clocks", failing(checks))
+
+    def test_negative_control_registers_no_clock_reaches(self) -> None:
+        report = par_report()
+        report["timing_coverage"] = {
+            "unclocked_registers": 56,
+            "corner_sweep_excludes_unclocked_registers": True,
+        }
+        checks = check_reports.Checks()
+        check_reports.check_place_and_route(report, par_request(), checks)
+        self.assertIn("par/timing_coverage", failing(checks))
+
 
 class StaGate(unittest.TestCase):
     def run_sta(self, report):
@@ -345,45 +444,25 @@ class StaGate(unittest.TestCase):
                 checks, _ = self.run_sta(report)
                 self.assertIn(f"sta/{name}", failing(checks))
 
-    def test_negative_control_failing_handoff(self) -> None:
-        report = sta_report()
-        report["corners"][0]["multicycle_paths"][0]["setup_slack_ns"]["with"] = -0.05
-        checks, failures = self.run_sta(report)
-        self.assertEqual(failures, [check_reports.CORNERS[0]])
-        self.assertIn(
-            f"sta/{check_reports.CORNERS[0]}/handoff_measured", failing(checks)
-        )
-
-    def test_negative_control_probe_that_changes_setup(self) -> None:
-        # The entry must not become a real multicycle: setup with == without
-        report = sta_report()
-        report["corners"][0]["multicycle_paths"][0]["setup_slack_ns"]["with"] = 5.35
-        checks, _ = self.run_sta(report)
-        self.assertIn(
-            f"sta/{check_reports.CORNERS[0]}/handoff_measured", failing(checks)
-        )
-
     def test_negative_control_failing_handoff_hold(self) -> None:
-        template = corner()
-        template["multicycle_paths"][0]["hold_slack_ns"] = {
-            "with": 14.9,
-            "without": -0.05,
-        }
-        report = sta_report(template)
-        _, failures = self.run_sta(report)
-        self.assertEqual(failures, list(check_reports.CORNERS))
-
-    def test_negative_control_probe_that_tightens_hold(self) -> None:
-        # a probe may only relax: "with" below "without" means the entry is not
-        # the documented one
-        template = corner()
-        template["multicycle_paths"][0]["hold_slack_ns"] = {"with": 0.5, "without": 1.5}
-        report = sta_report(template)
-        checks, _ = self.run_sta(report)
-        # an evidence defect (caught by the integrity check), not a timing verdict
-        self.assertIn(
-            f"sta/{check_reports.CORNERS[0]}/handoff_measured", failing(checks)
-        )
+        # the verdict is the worst path out of a character bit register after parasitics
+        for side in ("setup", "hold"):
+            with self.subTest(side=side):
+                template = corner(
+                    hold=[("u_enc_0/_470_/Q", "u_ser_0/_50_/D", -0.05)]
+                )
+                template["instance_paths"]["u_enc_1/_473_"]["out_of"][side][
+                    "slack_ns"
+                ] = -0.05
+                report = sta_report(template)
+                checks, failures = self.run_sta(report)
+                self.assertEqual(failures, list(check_reports.CORNERS))
+                rows = dict((name, text) for name, _, text in checks.rows)
+                self.assertIn(
+                    f"{'setup' if side == 'setup' else 'hold'} -0.050 ns",
+                    rows[f"sta/{check_reports.CORNERS[0]}/handoff_measured"],
+                )
+                self.assertIn("1 handoff endpoints in the violating list", str(rows))
 
     def test_negative_control_negative_handoff_slack_endpoint(self) -> None:
         report = sta_report(corner(setup=[("u_enc_0/_470_/Q", "u_ser_0/_50_/D", -0.1)]))
@@ -391,48 +470,135 @@ class StaGate(unittest.TestCase):
         self.assertEqual(failures, list(check_reports.CORNERS))
         self.assertIn(f"sta/{check_reports.CORNERS[0]}/timing", failing(checks))
 
-    def test_negative_control_failing_divider_toggle(self) -> None:
-        for side in ("setup_slack_ns", "hold_slack_ns"):
+    def test_negative_control_failing_divider_input(self) -> None:
+        # the verdict is the worst path into a divider's D after parasitics
+        for side in ("setup", "hold"):
             with self.subTest(side=side):
                 template = corner()
-                slack = template["multicycle_paths"][1][side]
-                slack["without"] = -0.02
-                if side == "setup_slack_ns":
-                    slack["with"] = -0.02
+                template["instance_paths"]["u_ser_2/_47_"]["into"][side][
+                    "slack_ns"
+                ] = -0.02
                 report = sta_report(template)
                 checks, failures = self.run_sta(report)
                 self.assertEqual(failures, list(check_reports.CORNERS))
-                self.assertNotIn(
-                    f"sta/{check_reports.CORNERS[0]}/divider_toggle", failing(checks)
+                rows = dict((name, text) for name, _, text in checks.rows)
+                self.assertIn(
+                    f"{side} -0.020 ns",
+                    rows[f"sta/{check_reports.CORNERS[0]}/divider_toggle"],
                 )
 
-    def test_negative_control_divider_toggle_hold_read_from_the_relaxed_number(
-        self,
-    ) -> None:
-        # only the "without" hold is the check of record; a relaxed "with" must not pass
-        template = corner()
-        template["multicycle_paths"][1]["hold_slack_ns"] = {
-            "with": 1.9,
-            "without": -0.3,
-        }
-        report = sta_report(template)
+    def test_negative_control_loop_violation_not_seen_in_the_instance_paths(self) -> None:
+        # the violating list is the other half of the evidence
+        report = sta_report(corner(setup=[("u_ser_0/_47_/Q", "u_ser_0/_47_/D", -0.1)]))
         _, failures = self.run_sta(report)
         self.assertEqual(failures, list(check_reports.CORNERS))
 
-    def test_negative_control_toggle_probe_that_changes_setup(self) -> None:
-        template = corner()
-        template["multicycle_paths"][1]["setup_slack_ns"]["with"] = 1.85
-        report = sta_report(template)
-        _, failures = self.run_sta(report)
-        self.assertEqual(failures, list(check_reports.CORNERS))
+    def test_negative_control_handoff_measurement_missing(self) -> None:
+        # without the worst path out of every character bit register the
+        # corner has no timing verdict: it is missing evidence, not a pass
+        report = sta_report()
+        del report["corners"][0]["instance_paths"]["u_enc_1/_473_"]
+        checks, failures = self.run_sta(report)
+        self.assertEqual(failures, [])
+        self.assertIn(
+            f"sta/{check_reports.CORNERS[0]}/handoff_measured", failing(checks)
+        )
+        self.assertNotIn(f"sta/{check_reports.CORNERS[0]}/timing", [n for n, _, _ in checks.rows])
 
     def test_negative_control_divider_measurement_missing(self) -> None:
-        template = corner()
-        del template["multicycle_paths"][1]
-        report = sta_report(template)
+        report = sta_report()
+        del report["corners"][0]["instance_paths"]["u_ser_clk/_47_"]
         checks, failures = self.run_sta(report)
-        self.assertEqual(failures, list(check_reports.CORNERS))
-        self.assertIn(f"sta/{check_reports.CORNERS[0]}/divider_toggle", failing(checks))
+        self.assertEqual(failures, [])
+        self.assertIn(
+            f"sta/{check_reports.CORNERS[0]}/divider_toggle", failing(checks)
+        )
+        self.assertNotIn(f"sta/{check_reports.CORNERS[0]}/timing", [n for n, _, _ in checks.rows])
+
+    def test_negative_control_failing_handoff_after_parasitics(self) -> None:
+        # the verdict is the worst path out of a character bit register after
+        # parasitics, setup and hold, with no timing exception to relax either
+        for side, sign in (("setup", -0.02), ("hold", -0.05)):
+            with self.subTest(side=side):
+                template = corner()
+                template["instance_paths"]["u_enc_2/_478_"]["out_of"][side][
+                    "slack_ns"
+                ] = sign
+                report = sta_report(template)
+                checks, failures = self.run_sta(report)
+                self.assertEqual(failures, list(check_reports.CORNERS))
+                rows = dict((name, text) for name, _, text in checks.rows)
+                self.assertIn(
+                    f"{side} {sign:+.3f} ns",
+                    rows[f"sta/{check_reports.CORNERS[0]}/handoff_measured"],
+                )
+                self.assertIn(
+                    f"handoff setup +0.900 ns, {side} {sign:+.3f} ns" if side == "hold" else f"handoff {side} {sign:+.3f} ns",
+                    rows[f"sta/{check_reports.CORNERS[0]}/timing"],
+                )
+
+    def test_invalid_instance_path_withholds_corner_verdict(self) -> None:
+        for instance, direction, row, wrong_destinations in (
+            (
+                "u_enc_1/_473_", "out_of", "handoff_measured",
+                ("u_enc_1/_468_/D", "u_ser_0/_53_/D", "u_ser_1/_54_/D"),
+            ),
+            (
+                "u_ser_1/_47_", "into", "divider_toggle",
+                ("u_ser_2/_47_/D", "u_ser_1/_48_/D"),
+            ),
+        ):
+            changes = [
+                {"status": "no_paths", "slack_ns": None},
+                {"status": "unavailable", "slack_ns": None},
+                {"status": "inconsistent"},
+                {"check_type": "output_setup"},
+                {"startpoint": "u_ser_2/_47_/Q"},
+                *({"endpoint": pin} for pin in wrong_destinations),
+                *({"slack_ns": value} for value in (None, float("nan"), float("inf"))),
+            ]
+            for side in ("setup", "hold"):
+                for change in changes:
+                    with self.subTest(instance=instance, side=side, change=change):
+                        report = sta_report()
+                        first = report["corners"][0]
+                        first["instance_paths"][instance][direction][side].update(change)
+                        checks, _ = self.run_sta(report)
+                        tag = f"sta/{first['corner']}"
+                        self.assertEqual(failing(checks), [f"{tag}/{row}"])
+                        self.assertIn(f"{instance} {side}", checks.failures[0][1])
+                        self.assertNotIn(f"{tag}/timing", [name for name, _, _ in checks.rows])
+
+    def test_electrical_checks_are_reported_and_never_gated(self) -> None:
+        template = corner()
+        for name, metric, value, unit in (
+            ("max_transition", "worst_excess", 0.02, "ns"),
+            ("max_capacitance", "worst_excess", 0.03, "pF"),
+            ("min_pulse_width", "worst_slack_ns", -0.12, "ns"),
+            ("min_period", "worst_slack_ns", -0.04, "ns"),
+        ):
+            template["electrical_checks"][name].update(
+                violation_count=1, worst_pin="u_ser_1/_47_/CLK", unit=unit
+            )
+            template["electrical_checks"][name][metric] = value
+        checks, _ = self.run_sta(sta_report(template))
+        self.assertEqual(failing(checks), [])
+        rows = {name: text for name, _, text in checks.rows}
+        detail = rows[f"sta/{check_reports.CORNERS[0]}/electrical"]
+        for name, measurement in (
+            ("max_transition", "excess +0.020 ns"),
+            ("max_capacitance", "excess +0.030 pF"),
+            ("min_pulse_width", "slack -0.120 ns"),
+            ("min_period", "slack -0.040 ns"),
+        ):
+            self.assertIn(f"{name} 1 (worst u_ser_1/_47_/CLK {measurement})", detail)
+
+    def test_negative_control_electrical_check_not_run(self) -> None:
+        report = sta_report()
+        report["corners"][0]["electrical_checks"]["min_pulse_width"]["coverage"] = "unsupported"
+        checks, failures = self.run_sta(report)
+        self.assertEqual(failures, [])
+        self.assertIn(f"sta/{check_reports.CORNERS[0]}/electrical", failing(checks))
 
     def test_required_classes_fail_the_corner(self) -> None:
         for start, end, side in (
@@ -497,9 +663,9 @@ class StaGate(unittest.TestCase):
         checks, _ = self.run_sta(report)
         self.assertIn("sta/sdc_of_record", failing(checks))
 
-    def test_negative_control_scalar_port_silently_unchecked(self) -> None:
-        # "match" means nothing for a line the reader did not parse: one more
-        # unchecked I/O line than the SDC has bus bits must be caught
+    def test_negative_control_io_line_silently_unchecked(self) -> None:
+        # "match" means nothing for a line the reader did not parse: on the
+        # pinned klt no I/O line may be unchecked
         report = sta_report()
         report["sdc_drift"]["unchecked"].append(
             {
@@ -509,7 +675,7 @@ class StaGate(unittest.TestCase):
             }
         )
         checks, _ = self.run_sta(report)
-        self.assertIn("sta/sdc_compared_except_bus_bits", failing(checks))
+        self.assertIn("sta/sdc_compared", failing(checks))
 
     def test_negative_control_other_command_unchecked(self) -> None:
         report = sta_report()
@@ -521,7 +687,7 @@ class StaGate(unittest.TestCase):
             }
         )
         checks, _ = self.run_sta(report)
-        self.assertIn("sta/sdc_compared_except_bus_bits", failing(checks))
+        self.assertIn("sta/sdc_compared", failing(checks))
 
     def test_negative_control_ideal_clock(self) -> None:
         report = sta_report()
@@ -537,6 +703,7 @@ class StaGate(unittest.TestCase):
 
 
 class PhysicalGates(unittest.TestCase):
+
     def test_lvs_passes(self) -> None:
         checks = check_reports.Checks()
         check_reports.check_lvs(lvs_report(), checks)
@@ -656,9 +823,7 @@ class Toolchain(unittest.TestCase):
 
     def test_negative_control_report_from_another_build(self) -> None:
         reports = self.reports()
-        reports["drc"]["provenance"]["klt_git_commit"] = (
-            "942cc2b43dd75289c63ba651ad06ab2d9f22eae0"
-        )
+        reports["drc"]["provenance"]["klt_git_commit"] = OTHER_COMMIT
         checks = check_reports.Checks()
         check_reports.check_toolchain(reports, checks)
         self.assertEqual(failing(checks), ["toolchain/drc"])
@@ -748,11 +913,8 @@ class CommittedEvidence(unittest.TestCase):
     def test_negative_divider_slack_changes_only_the_timing_verdict(self) -> None:
         report = sta_report()
         first = report["corners"][0]
-        first["multicycle_paths"] = copy.deepcopy(first["multicycle_paths"])
-        first["multicycle_paths"][1]["setup_slack_ns"] = {
-            "with": -0.02,
-            "without": -0.02,
-        }
+        first["instance_paths"] = copy.deepcopy(first["instance_paths"])
+        first["instance_paths"]["u_ser_0/_47_"]["into"]["setup"]["slack_ns"] = -0.02
         for enforce_timing in (False, True):
             with self.subTest(enforce_timing=enforce_timing):
                 code, output = self.run_with_corners(report["corners"], enforce_timing)

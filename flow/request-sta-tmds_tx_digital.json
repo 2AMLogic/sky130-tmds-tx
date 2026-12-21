@@ -268,20 +268,6 @@
         "max_ns": 0.6734006734
       }
     },
-    "multicycle_paths": [
-      {
-        "from": "u_enc_*/_47?_",
-        "to": "u_ser_*/_5?_",
-        "setup": 1,
-        "hold": 1
-      },
-      {
-        "from": "u_ser_*/_47_",
-        "to": "u_ser_*/_47_",
-        "setup": 1,
-        "hold": 1
-      }
-    ],
     "report_instances": [
       "u_ser_0/_47_",
       "u_ser_1/_47_",
@@ -290,7 +276,37 @@
       "u_ser_0/_48_",
       "u_ser_1/_48_",
       "u_ser_2/_48_",
-      "u_ser_clk/_48_"
+      "u_ser_clk/_48_",
+      "u_enc_0/_470_",
+      "u_enc_0/_471_",
+      "u_enc_0/_472_",
+      "u_enc_0/_473_",
+      "u_enc_0/_474_",
+      "u_enc_0/_475_",
+      "u_enc_0/_476_",
+      "u_enc_0/_477_",
+      "u_enc_0/_478_",
+      "u_enc_0/_479_",
+      "u_enc_1/_470_",
+      "u_enc_1/_471_",
+      "u_enc_1/_472_",
+      "u_enc_1/_473_",
+      "u_enc_1/_474_",
+      "u_enc_1/_475_",
+      "u_enc_1/_476_",
+      "u_enc_1/_477_",
+      "u_enc_1/_478_",
+      "u_enc_1/_479_",
+      "u_enc_2/_470_",
+      "u_enc_2/_471_",
+      "u_enc_2/_472_",
+      "u_enc_2/_473_",
+      "u_enc_2/_474_",
+      "u_enc_2/_475_",
+      "u_enc_2/_476_",
+      "u_enc_2/_477_",
+      "u_enc_2/_478_",
+      "u_enc_2/_479_"
     ],
     "report_path_stages": true,
     "max_violating_endpoints": 80

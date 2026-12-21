@@ -5,11 +5,10 @@
 # compared verbatim. `klt sta` rejects a _comment key in the request, so the notes on
 # what the request means live here and in flow/README.md.
 #
-# What sdc_check manages to compare: the clocks, the multicycle paths and the I/O lines
-# of scalar ports. The 76 bus-bit lines ([get_ports data_0[3]] and the like) come back
-# `unchecked`, because klt's reader stops at the first "]" (klayout-tools#10037).
-# flow/check_reports.py asserts that exactly the bus-bit lines are unchecked, so a
-# scalar line dropping out of the comparison is caught rather than read as a match.
+# What sdc_check compares: the clocks and every I/O line, bus bits included
+# (klayout-tools#10037, closed in the pinned klt). Only the create_generated_clock
+# and set_propagated_clock commands are outside its checked subset. flow/check_reports.py fails on any I/O line left unchecked, so a line
+# dropping out of the comparison is caught rather than read as a match.
 #
 # Clocks. Periods are ratio-exact at the 720p60 operating point: clk_bit = 1/742.5 MHz,
 # clk_pix = 10 x clk_bit, edge-aligned. clk_pix is the primary clock, so every I/O
@@ -137,21 +136,9 @@ set_output_delay -clock clk_pix -max 0.6734006734 [get_ports clk_half_2]
 set_output_delay -clock clk_pix -min 0.0 [get_ports clk_half_clk]
 set_output_delay -clock clk_pix -max 0.6734006734 [get_ports clk_half_clk]
 #
-# Multicycle exceptions. Two entries, and neither changes a setup check: setup 1 is
-# the default relationship on both. They exist because klt reports the worst setup and
-# hold slack of exactly the selected paths, with and without the entry, per corner.
-# hold 1 moves each selection's hold check back by one capture-clock period, so for
-# both entries the "without" hold number is the check of record and the "with" one is
-# the relaxed figure flow/check_reports.py ignores.
-# (1) tmds -> sh, timed single-cycle: conservative, since the serializer really loads
-#     sh on the second clk_half edge after the clk_pix edge. This is the committed
-#     pixel-to-half-rate handoff measurement.
-# (2) the divide-by-two registers' toggle loop (Q -> inverter -> own D), the only
-#     path on the bit-rate clock: the committed 742.5 MHz measurement.
-# The selectors are this synthesis's instance names, verified against the netlist by
-# flow/run_flow.py before the request is run; a setup multiplier above 1 would loosen
-# a real check, and run_flow.py refuses one.
-set_multicycle_path 1 -setup -from [get_pins u_enc_*/_47?_] -to [get_pins u_ser_*/_5?_]
-set_multicycle_path 1 -hold  -from [get_pins u_enc_*/_47?_] -to [get_pins u_ser_*/_5?_]
-set_multicycle_path 1 -setup -from [get_pins u_ser_*/_47_] -to [get_pins u_ser_*/_47_]
-set_multicycle_path 1 -hold  -from [get_pins u_ser_*/_47_] -to [get_pins u_ser_*/_47_]
+#
+# Timing exceptions: none. Every path is timed at its default relationship, and the
+# pixel-to-half-rate handoff and the divide-by-two loops are measured, after parasitics,
+# through the request's report_instances: the worst path out of each of the thirty
+# character bit registers is the handoff into its shift register, and the worst path into
+# each divide-by-two register's D is its own toggle loop or the reset release.
