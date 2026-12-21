@@ -70,6 +70,7 @@ records it so the number has a source.
 The routed timing record in `flow/README.md` shows nonnegative required
 slack at four of six corners with zero clock uncertainty and no timing
 derate. The four divide-by-two toggle loops fail at `ss_n40C_1v60` and
-`ss_100C_1v60` under that model; the clock trees the generated half-rate
-clocks now get closed the eleven paths of the previous record and put these
-in their place.
+`ss_100C_1v60` under that model. The eight previous half-rate select
+failures recovered. Recovery of the three reset-release paths into the
+dividers remains unverified at both slow corners, where the reported worst
+setup path into each divider is its feedback loop.

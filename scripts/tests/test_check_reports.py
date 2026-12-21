@@ -129,16 +129,17 @@ def corner(name="tt_025C_1v80", setup=(), hold=()) -> dict:
             **{
                 f"u_ser_{lane}/_47_": {
                     "into": {
-                        "setup": {
-                            "startpoint": f"u_ser_{lane}/_47_/Q",
+                        side: {
+                            "status": "ok",
+                            "check_type": side,
+                            "startpoint": start,
                             "endpoint": f"u_ser_{lane}/_47_/D",
-                            "slack_ns": 0.6,
-                        },
-                        "hold": {
-                            "startpoint": f"u_ser_{lane}/_47_/Q",
-                            "endpoint": f"u_ser_{lane}/_47_/D",
-                            "slack_ns": 0.4,
-                        },
+                            "slack_ns": slack,
+                        }
+                        for side, start, slack in (
+                            ("setup", f"u_ser_{lane}/_47_/Q", 0.6),
+                            ("hold", "rst", 0.4),
+                        )
                     },
                     "out_of": {
                         "setup": {"endpoint": f"u_ser_{lane}/_47_/D", "slack_ns": 0.5}
@@ -147,21 +148,20 @@ def corner(name="tt_025C_1v80", setup=(), hold=()) -> dict:
                 for lane in ("0", "1", "2", "clk")
             },
             **{
-                name: {
+                f"u_enc_{lane}/_47{bit}_": {
                     "out_of": {
-                        "setup": {
-                            "startpoint": f"{name}/Q",
-                            "endpoint": "u_ser_0/_50_/D",
-                            "slack_ns": 0.9,
-                        },
-                        "hold": {
-                            "startpoint": f"{name}/Q",
-                            "endpoint": "u_ser_0/_50_/D",
-                            "slack_ns": 1.4,
-                        },
+                        side: {
+                            "status": "ok",
+                            "check_type": side,
+                            "startpoint": f"u_enc_{lane}/_47{bit}_/Q",
+                            "endpoint": f"u_ser_{lane}/_5{bit}_/D",
+                            "slack_ns": slack,
+                        }
+                        for side, slack in (("setup", 0.9), ("hold", 1.4))
                     }
                 }
-                for name in check_reports.CHARACTER_BITS
+                for lane in ("0", "1", "2")
+                for bit in range(10)
             },
         },
         "electrical_checks": {
@@ -537,19 +537,61 @@ class StaGate(unittest.TestCase):
                     rows[f"sta/{check_reports.CORNERS[0]}/timing"],
                 )
 
+    def test_invalid_instance_path_withholds_corner_verdict(self) -> None:
+        for instance, direction, row, wrong_destinations in (
+            (
+                "u_enc_1/_473_", "out_of", "handoff_measured",
+                ("u_enc_1/_468_/D", "u_ser_0/_53_/D", "u_ser_1/_54_/D"),
+            ),
+            (
+                "u_ser_1/_47_", "into", "divider_toggle",
+                ("u_ser_2/_47_/D", "u_ser_1/_48_/D"),
+            ),
+        ):
+            changes = [
+                {"status": "no_paths", "slack_ns": None},
+                {"status": "unavailable", "slack_ns": None},
+                {"status": "inconsistent"},
+                {"check_type": "output_setup"},
+                {"startpoint": "u_ser_2/_47_/Q"},
+                *({"endpoint": pin} for pin in wrong_destinations),
+                *({"slack_ns": value} for value in (None, float("nan"), float("inf"))),
+            ]
+            for side in ("setup", "hold"):
+                for change in changes:
+                    with self.subTest(instance=instance, side=side, change=change):
+                        report = sta_report()
+                        first = report["corners"][0]
+                        first["instance_paths"][instance][direction][side].update(change)
+                        checks, _ = self.run_sta(report)
+                        tag = f"sta/{first['corner']}"
+                        self.assertEqual(failing(checks), [f"{tag}/{row}"])
+                        self.assertIn(f"{instance} {side}", checks.failures[0][1])
+                        self.assertNotIn(f"{tag}/timing", [name for name, _, _ in checks.rows])
+
     def test_electrical_checks_are_reported_and_never_gated(self) -> None:
         template = corner()
-        template["electrical_checks"]["min_pulse_width"] = {
-            "coverage": "checked",
-            "violation_count": 4,
-            "worst_pin": "u_ser_1/_47_/CLK",
-            "worst_slack_ns": -0.12,
-        }
-        report = sta_report(template)
-        checks, failures = self.run_sta(report)
-        self.assertEqual(failures, [])
-        rows = dict((name, text) for name, _, text in checks.rows)
-        self.assertIn("min_pulse_width 4 (worst u_ser_1/_47_/CLK -0.120 ns)", rows[f"sta/{check_reports.CORNERS[0]}/electrical"])
+        for name, metric, value, unit in (
+            ("max_transition", "worst_excess", 0.02, "ns"),
+            ("max_capacitance", "worst_excess", 0.03, "pF"),
+            ("min_pulse_width", "worst_slack_ns", -0.12, "ns"),
+            ("min_period", "worst_slack_ns", -0.04, "ns"),
+        ):
+            template["electrical_checks"][name].update(
+                violation_count=1, worst_pin="u_ser_1/_47_/CLK", unit=unit
+            )
+            template["electrical_checks"][name][metric] = value
+        checks, _ = self.run_sta(sta_report(template))
+        self.assertEqual(failing(checks), [])
+        rows = {name: text for name, _, text in checks.rows}
+        detail = rows[f"sta/{check_reports.CORNERS[0]}/electrical"]
+        for name, measurement in (
+            ("max_transition", "excess +0.020 ns"),
+            ("max_capacitance", "excess +0.030 pF"),
+            ("min_pulse_width", "slack -0.120 ns"),
+            ("min_period", "slack -0.040 ns"),
+        ):
+            self.assertIn(f"{name} 1 (worst u_ser_1/_47_/CLK {measurement})", detail)
 
     def test_negative_control_electrical_check_not_run(self) -> None:
         report = sta_report()

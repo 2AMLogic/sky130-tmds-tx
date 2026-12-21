@@ -7,13 +7,14 @@ the JSON envelope klt printed for it, unedited, under `reports/`.
 
 **Read this first: the physical gates are closed and the timing gate is
 not.** The block routes, is DRC-clean, matches its gate-level netlist including
-power, and has one electrical island per supply. The four generated half-rate
-clocks now get real clock trees, which closed the eleven paths the previous
-record failed at `ss_n40C_1v60`. Timing closes at the four `tt` and `ff`
-corners. At `ss_n40C_1v60` and `ss_100C_1v60` the four divide-by-two loops
-fail: the tree the flow builds on each generated clock runs through the
-divider's own feedback gate, and at 1.6 V the two inserted buffer stages cost
-more than the loop has. They are listed below with the numbers that show why.
+power, and has one electrical island per supply. Clock trees on the four
+generated half-rate clocks closed the eight half-rate select paths that
+previously failed at `ss_n40C_1v60`. Recovery of the other three paths
+(reset release into the dividers) is unverified at the two slow corners.
+Timing closes at the four `tt` and `ff` corners. At `ss_n40C_1v60` and
+`ss_100C_1v60` the four divide-by-two loops fail setup. Each generated
+clock tree buffers its divider's feedback gate, and at 1.6 V the two
+inserted stages exceed the loop's timing budget.
 Nothing in this directory relaxes a clock or a spec value to get there.
 
 ## What is here
@@ -103,7 +104,7 @@ into each divide-by-two register's D pin: its own toggle loop (`Q -> NOR ->
 D`, the only logic on the 742.5 MHz clock) or the reset release into the same
 pin, whichever is worse.
 
-| Corner | Handoff setup / hold | Divider input setup / hold | Paths the RTL or the clocks require that fail |
+| Corner | Handoff setup / hold | Divider input setup / hold | Reported failing endpoints on required paths |
 |---|---|---|---|
 | `ss_n40C_1v60` | +0.552 / +1.382 | **-0.465** / +0.678 | **4**: the divider toggle loops |
 | `ss_100C_1v60` | +0.747 / +1.416 | **-0.250** / +0.640 | **4**: the divider toggle loops |
@@ -140,20 +141,21 @@ does not ride the clock net, or a clock tree that leaves that one load
 unbuffered, klayout-tools#10098), which is why it is recorded and returned,
 not iterated.
 
-**What the clock trees closed.** The previous record failed eleven required
-paths at `ss_n40C_1v60`. All eleven are nonnegative now, at every corner:
+**Recovery of the eleven previous setup failures at `ss_n40C_1v60`.**
 
-- the eight half-rate register-to-register select paths (`u_ser_x/_49_/Q ->
-  u_ser_x/_5?_/D`, -0.260 to -0.230 before): worst **+0.022** at
+- The eight half-rate register-to-register select paths (`u_ser_x/_49_/Q ->
+  u_ser_x/_5?_/D`, -0.260 to -0.230 before) now have setup margin of at least **+0.022** at
   `ss_n40C_1v60`, +0.416 at `ss_100C_1v60`. The 0.29 ns of skew that tipped
   them over came from a clock with no tree; the skew across all six clocks
   is now 0.035 ns at that corner, and `repair_timing`, seeing the domain for
   the first time, sizes its cells for the slow corner.
-- the three reset-release paths (`rst -> u_ser_x/_47_/D`, -0.105 to -0.080
-  before): none violates at any corner (+0.435 at `tt_025C_1v80`, where it
-  is the worst path into a divider). The release shares the NOR with the
-  divider's own Q, whose input now arrives from a clock buffer instead of off
-  the loaded divider net.
+- The three reset-release paths ran from `rst` to `u_ser_0/_47_/D`,
+  `u_ser_2/_47_/D` and `u_ser_clk/_47_/D` (-0.105 to -0.080 ns before).
+  At both slow corners, klt reports the feedback loop as the worst setup
+  path into each of those pins. Both `instance_paths` and
+  `violating_endpoints` select that loop. Recovery of the three reset paths
+  remains unverified until post-SPEF setup slack is measured from `rst` to
+  each pin at both corners.
 
 **One electrical check fails and is reported, not gated.** At
 `ss_n40C_1v60` the library's minimum pulse width is violated on the four
@@ -275,8 +277,8 @@ three.
   uncertainty to the primary clock alone. The margins above are therefore
   the whole budget a source and a derate model have to fit in: at
   `ss_n40C_1v60` the handoff has +0.552 ns of setup and +1.382 ns of hold,
-  and at the passing corners the reset release into a divider, the tightest
-  required path there, has +0.435 ns.
+  and the smallest divider-input **setup** margin among the four passing
+  corners is +0.435 ns (`rst -> u_ser_2/_47_/D` at `tt_025C_1v80`).
 - *Derates.* No OCV or on-chip-variation derate is stated anywhere in
   `spec/`, so none is applied. Whether this block needs one is an EE
   decision this record cannot take: the request takes `timing_derate`

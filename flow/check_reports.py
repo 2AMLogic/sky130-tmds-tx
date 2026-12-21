@@ -53,6 +53,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -74,7 +75,6 @@ CORNERS = (
 #: 742.5 Mb/s: one bit period T, clk_half = 2 T. Ratio-exact, as the requests state them.
 BIT_PERIOD_NS = 1.3468013468
 HALF_RATE_PERIOD_NS = 2 * BIT_PERIOD_NS
-HANDOFF_ENDPOINTS = 30  # three data lanes x ten character bits
 
 REPORT_FILES = {
     "synthesize": "synthesize.json",
@@ -359,11 +359,64 @@ def timing_classes(corner: dict) -> dict[str, dict[str, list[tuple[str, str, flo
     return violations
 
 
-#: The thirty pixel-clock character bit registers (three lanes x ten bits) whose
-#: fanout is the handoff into the half-rate shift registers.
-CHARACTER_BITS = tuple(
-    f"u_enc_{lane}/_47{bit}_" for lane in ("0", "1", "2") for bit in range(10)
-)
+# The routed netlist loads each character bit into the same lane and bit of sh.
+HANDOFF_ENDPOINTS = {
+    f"u_enc_{lane}/_47{bit}_": f"u_ser_{lane}/_5{bit}_/D"
+    for lane in ("0", "1", "2")
+    for bit in range(10)
+}
+DIVIDER_ENDPOINTS = {f"u_ser_{lane}/_47_": f"u_ser_{lane}/_47_/D" for lane in LANES}
+
+
+def worst_instance_paths(
+    corner: dict, direction: str, endpoints: dict[str, str], checks: Checks, row: str
+) -> tuple[dict, dict] | None:
+    """Read setup and hold minima only when every expected path was measured."""
+    paths = {"setup": [], "hold": []}
+    errors = []
+    for instance, endpoint in endpoints.items():
+        starts = [f"{instance}/Q"]
+        if direction == "into":
+            starts.append("rst")  # reset and feedback both drive the divider's D
+        for side, records in paths.items():
+            record = field(corner, "instance_paths", instance, direction, side, default=None)
+            if not isinstance(record, dict):
+                errors.append(f"{instance} {side}: missing record")
+                continue
+            slack = record.get("slack_ns")
+            if (
+                record.get("status") != "ok"
+                or record.get("check_type") != side
+                or record.get("startpoint") not in starts
+                or record.get("endpoint") != endpoint
+                or type(slack) not in (int, float)
+                or not math.isfinite(slack)
+            ):
+                errors.append(
+                    f"{instance} {side}: expected {' or '.join(starts)} -> {endpoint}, "
+                    f"got {record.get('startpoint')} -> {record.get('endpoint')} "
+                    f"(status={record.get('status')}, check_type={record.get('check_type')}, "
+                    f"slack_ns={slack!r})"
+                )
+            else:
+                records.append(record)
+    if errors:
+        checks.expect(row, False, "; ".join(errors))
+        return None
+    worst_setup = min(paths["setup"], key=lambda path: path["slack_ns"])
+    worst_hold = min(paths["hold"], key=lambda path: path["slack_ns"])
+    return worst_setup, worst_hold
+
+
+def electrical_detail(name: str, finding: dict) -> str:
+    detail = f"{name} {finding['violation_count']}"
+    if finding["violation_count"] and finding.get("worst_pin"):
+        if name in ("max_transition", "max_capacitance"):
+            measurement = f"excess {finding['worst_excess']:+.3f} {finding['unit']}"
+        else:
+            measurement = f"slack {finding['worst_slack_ns']:+.3f} ns"
+        detail += f" (worst {finding['worst_pin']} {measurement})"
+    return detail
 
 
 def check_sta(rep: dict, checks: Checks) -> None:
@@ -459,12 +512,7 @@ def check_sta(rep: dict, checks: Checks) -> None:
                 for name in ("max_transition", "max_capacitance", "min_pulse_width", "min_period")
             ),
             "; ".join(
-                f"{name} {electrical[name]['violation_count']}"
-                + (
-                    f" (worst {electrical[name]['worst_pin']} {electrical[name]['worst_slack_ns']:+.3f} ns)"
-                    if electrical[name]["violation_count"] and electrical[name].get("worst_pin")
-                    else ""
-                )
+                electrical_detail(name, electrical[name])
                 for name in ("max_transition", "max_capacitance", "min_pulse_width", "min_period")
             )
             + " against the library limits",
@@ -520,48 +568,12 @@ def check_sta(rep: dict, checks: Checks) -> None:
             if kind in REPORTED_CLASSES
             for entry in entries
         ]
-        # The pixel-to-half-rate handoff: the worst path out of each of the
-        # thirty character bit registers after parasitics, which is its path
-        # into the lane's shift register; the violating list must agree.
-        handoff_paths = {
-            name: (
-                field(corner, "instance_paths", name, "out_of", "setup", default=None),
-                field(corner, "instance_paths", name, "out_of", "hold", default=None),
-            )
-            for name in CHARACTER_BITS
-        }
-        handoff_complete = all(
-            setup is not None and hold is not None for setup, hold in handoff_paths.values()
+        handoff = worst_instance_paths(
+            corner, "out_of", HANDOFF_ENDPOINTS, checks, f"{tag}/handoff_measured"
         )
-        # The 742.5 MHz domain: the worst path into each divide-by-two
-        # register's D after parasitics is its own toggle loop
-        # (Q -> NOR -> D) or the reset release into the same pin, and every
-        # divider_toggle endpoint in the violating list is a loop. Both are
-        # quoted here; the /timing row below is where they decide.
-        divider_paths = {
-            lane: (
-                field(corner, "instance_paths", f"u_ser_{lane}/_47_", "into", "setup", default=None),
-                field(corner, "instance_paths", f"u_ser_{lane}/_47_", "into", "hold", default=None),
-            )
-            for lane in LANES
-        }
-        dividers_complete = all(
-            setup is not None and hold is not None for setup, hold in divider_paths.values()
+        dividers = worst_instance_paths(
+            corner, "into", DIVIDER_ENDPOINTS, checks, f"{tag}/divider_toggle"
         )
-        if not (handoff_complete and dividers_complete):
-            checks.expect(
-                f"{tag}/handoff_measured",
-                handoff_complete,
-                "the report does not carry the worst path out of every character bit register",
-            )
-            checks.expect(
-                f"{tag}/divider_toggle",
-                dividers_complete,
-                "the report does not carry the worst path into every divider",
-            )
-            continue
-        handoff_setup, handoff_hold = min(handoff_paths.values(), key=lambda p: float(p[0]["slack_ns"]))[0], min(handoff_paths.values(), key=lambda p: float(p[1]["slack_ns"]))[1]
-        divider_setup, divider_hold = min(divider_paths.values(), key=lambda p: float(p[0]["slack_ns"]))[0], min(divider_paths.values(), key=lambda p: float(p[1]["slack_ns"]))[1]
         handoff_bad = [
             *violations["setup"].get("pixel_to_half_rate", []),
             *violations["hold"].get("pixel_to_half_rate", []),
@@ -570,24 +582,30 @@ def check_sta(rep: dict, checks: Checks) -> None:
             *violations["setup"].get("divider_toggle", []),
             *violations["hold"].get("divider_toggle", []),
         ]
-        checks.expect(
-            f"{tag}/handoff_measured",
-            True,
-            f"worst path out of the 30 character bit registers after parasitics: "
-            f"setup {handoff_setup['slack_ns']:+.3f} ns "
-            f"({handoff_setup['startpoint']} -> {handoff_setup['endpoint']}), "
-            f"hold {handoff_hold['slack_ns']:+.3f} ns "
-            f"({handoff_hold['startpoint']} -> {handoff_hold['endpoint']}); "
-            f"{len(handoff_bad)} handoff endpoints in the violating list",
-        )
-        checks.expect(
-            f"{tag}/divider_toggle",
-            True,
-            f"worst path into a divider's D after parasitics: "
-            f"setup {divider_setup['slack_ns']:+.3f} ns "
-            f"({divider_setup['startpoint']} -> {divider_setup['endpoint']}), "
-            f"hold {divider_hold['slack_ns']:+.3f} ns; {len(loops_bad)} loops violating",
-        )
+        if handoff is not None:
+            handoff_setup, handoff_hold = handoff
+            checks.expect(
+                f"{tag}/handoff_measured",
+                True,
+                f"worst path out of the 30 character bit registers after parasitics: "
+                f"setup {handoff_setup['slack_ns']:+.3f} ns "
+                f"({handoff_setup['startpoint']} -> {handoff_setup['endpoint']}), "
+                f"hold {handoff_hold['slack_ns']:+.3f} ns "
+                f"({handoff_hold['startpoint']} -> {handoff_hold['endpoint']}); "
+                f"{len(handoff_bad)} handoff endpoints in the violating list",
+            )
+        if dividers is not None:
+            divider_setup, divider_hold = dividers
+            checks.expect(
+                f"{tag}/divider_toggle",
+                True,
+                f"worst path into a divider's D after parasitics: "
+                f"setup {divider_setup['slack_ns']:+.3f} ns "
+                f"({divider_setup['startpoint']} -> {divider_setup['endpoint']}), "
+                f"hold {divider_hold['slack_ns']:+.3f} ns; {len(loops_bad)} loops violating",
+            )
+        if handoff is None or dividers is None:
+            continue
         summary = (
             f"{len(gated)} required-class violations (of {setup_count} setup and "
             f"{hold_count} hold in the envelope); handoff setup "
