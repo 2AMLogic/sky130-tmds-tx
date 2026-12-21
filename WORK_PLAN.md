@@ -7,7 +7,7 @@ The body below is a snapshot of GitHub label state as of the last merged docs-ma
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-20T09:43:09Z (snapshot; compare against live labels)_
+_Generated: 2026-12-21T10:43:09Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -18,7 +18,7 @@ _None._
 
 `loom:very-important` (one counts per workspace); every stage takes these first.
 
-- **#1**: Draft target specification, 1.8 V/3.3 V partitioning decision record, and porting plan from gf180-tmds-tx
+_None._
 
 ## Important
 
@@ -42,16 +42,13 @@ _None._
 
 Issues currently being built (`loom:building`).
 
-- **#1**: Draft target specification, 1.8 V/3.3 V partitioning decision record, and porting plan from gf180-tmds-tx
-- **#3**: Design 3.3 V thick-oxide TMDS CML open-drain differential driver and 2:1 mux and run 45-corner PVT eye/swing/SOA sims
-- **#5**: Close 720p60 SKY130 TMDS digital timing and physical sign-off
-- **#8**: rtl/README.md clock table does not render: delimiter row has 5 cells, header has 4
+_None._
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-- **#10**: docs: add proposed target spec, DR-0001 and reuse record
+_None._
 
 ## Approved (Awaiting Merge)
 
@@ -63,10 +60,8 @@ _None._
 
 Issues carrying `loom:curated`.
 
-- **#1**: Draft target specification, 1.8 V/3.3 V partitioning decision record, and porting plan from gf180-tmds-tx *(curated)*
-- **#3**: Design 3.3 V thick-oxide TMDS CML open-drain differential driver and 2:1 mux and run 45-corner PVT eye/swing/SOA sims *(curated)*
-- **#5**: Close 720p60 SKY130 TMDS digital timing and physical sign-off *(curated)*
-- **#8**: rtl/README.md clock table does not render: delimiter row has 5 cells, header has 4 *(curated)*
+- **#3**: Design 3.3 V thick-oxide TMDS CML open-drain differential driver and 2:1 mux and run 45-corner PVT eye/swing/SOA sims *(curated)* *(held)*
+- **#5**: Close 720p60 SKY130 TMDS digital timing and physical sign-off *(curated)* *(held)*
 
 ## Proposed (Architect / Hermit)
 
@@ -81,14 +76,14 @@ _None._
 | Bucket | Count |
 |------|-------|
 | Operator merge-risk holds | 0 |
-| Very important | 1 |
+| Very important | 0 |
 | Important | 0 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 4 |
-| Held, no other bucket | 1 |
-| PRs awaiting review | 1 |
+| In Progress (`loom:building`) | 0 |
+| Held, no other bucket | 2 |
+| PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 0 |
-| Curated | 4 |
+| Curated | 2 |
 | Architect / Hermit proposals | 0 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
