@@ -12,14 +12,21 @@ parses, was produced by the pinned klt build (layout/toolchain.json), names
 committed artifacts whose bytes still hash to what the report recorded, and
 carries the structural gates:
 
-  P&R    power.pdn true, a named tapcell master, routing and antenna clean
+  P&R    power.pdn true, a named tapcell master, routing and antenna clean,
+         the four generated half-rate clocks reported with 14 registers
+         each and no register that no declared clock reaches in flow
+         (klayout-tools#10034)
   LVS    status and power_connectivity.status both "match", nothing unchecked
   DRC    status "clean", zero violations
   ERC    erc_status "clean", one island per supply, missing_tie checked, and a
          supply spec that declares both supplies over every P&R strap layer
 
 Both modes require complete setup and hold endpoint lists and report the
-recorded clock uncertainty, timing derate and clock transition settings.
+recorded clock uncertainty, timing derate and clock transition settings. The
+request carries no timing exception, and the verdict reads what klt measured
+after read_spef: the violating endpoint lists, and the per-instance paths
+that measure the handoff (out of the thirty character bit registers) and the
+divider input (into each divide-by-two register).
 The timing verdict is reported in both modes and enforced only in
 --timing-gate. Every violating endpoint is classified by the startpoint and
 endpoint klt names, and only classes the RTL or the clocks themselves
@@ -32,8 +39,8 @@ require count against the verdict:
   reported   ser_outputs, clk_half_outputs: budgets this flow assumed for the
              final multiplexer of issue #3, not ratified requirements
   documented sampler hold (one clk_half sample per pixel period coincides
-             with clk_pix's falling edge: a functional don't-care that klt sta
-             cannot except) and reset removal on RESET_B (checked against a
+             with clk_pix's falling edge: a functional don't-care that this
+             record does not except) and reset removal on RESET_B (checked against a
              clk_half edge the stopped divider cannot produce). Both are
              spelled out in flow/README.md; neither is a waiver of a path
              the design relies on.
@@ -79,6 +86,7 @@ REPORT_FILES = {
 
 _SER = r"u_ser_(?:0|1|2|clk)/"
 _LANE = r"(?:0|1|2|clk)"
+LANES = ("0", "1", "2", "clk")
 
 
 class ReportError(RuntimeError):
@@ -306,6 +314,35 @@ def check_place_and_route(rep: dict, request: dict, checks: Checks) -> None:
         if spef and spef.get("annotation_complete")
         else f"post-route SPEF annotation {spef and spef.get('annotation_warning')}",
     )
+    generated = field(rep, "generated_clocks", default=None)
+    # The P&R response reports the period to four decimals (2.6936).
+    ok = bool(generated) and sorted(row.get("pin") for row in generated) == [
+        f"u_ser_{lane}/_47_/Q" for lane in LANES
+    ] and all(
+        row.get("edges") == [3, 5, 7]
+        and abs(row.get("period_ns", 0.0) - HALF_RATE_PERIOD_NS) < 1e-4
+        and row.get("clocked_registers") == 14
+        for row in generated
+    )
+    checks.expect(
+        "par/generated_clocks",
+        ok,
+        "; ".join(
+            f"{row.get('pin')} {row.get('period_ns', float('nan')):.6f} ns "
+            f"x{row.get('clocked_registers')}"
+            for row in generated or []
+        )
+        or "none reported: a klt build without klayout-tools#10034 leaves the field null",
+    )
+    coverage = field(rep, "timing_coverage", default=None) or {}
+    unclocked = coverage.get("unclocked_registers")
+    excludes = coverage.get("corner_sweep_excludes_unclocked_registers")
+    checks.expect(
+        "par/timing_coverage",
+        unclocked == 0 and excludes is False,
+        f"{unclocked} registers no declared clock reaches, "
+        f"sweep excludes them: {excludes}",
+    )
 
 
 def timing_classes(corner: dict) -> dict[str, dict[str, list[tuple[str, str, float]]]]:
@@ -322,6 +359,13 @@ def timing_classes(corner: dict) -> dict[str, dict[str, list[tuple[str, str, flo
     return violations
 
 
+#: The thirty pixel-clock character bit registers (three lanes x ten bits) whose
+#: fanout is the handoff into the half-rate shift registers.
+CHARACTER_BITS = tuple(
+    f"u_enc_{lane}/_47{bit}_" for lane in ("0", "1", "2") for bit in range(10)
+)
+
+
 def check_sta(rep: dict, checks: Checks) -> None:
     for name in ("clock_uncertainty", "timing_derate", "clock_transition"):
         setting = field(rep, name, default=None)
@@ -336,28 +380,19 @@ def check_sta(rep: dict, checks: Checks) -> None:
         and field(rep, "sdc_drift", "mismatches") == [],
         "request and flow/tmds_tx_digital.sdc agree",
     )
-    # "match" only covers what the reader parsed. klt's reader cannot tokenize
-    # a bus bit inside [get_ports X[N]] (it stops at the first "]"), so those
-    # lines are "unchecked"; everything else in the SDC must have been compared.
-    sdc = (REPO_ROOT / "flow" / "tmds_tx_digital.sdc").read_text(encoding="utf-8")
-    bus_bits = len(
-        re.findall(
-            r"^set_(?:input|output)_delay .*\[get_ports \S+\[\d+\]\]", sdc, re.MULTILINE
-        )
-    )
+    # "match" only covers what the reader parsed. On the pinned klt every
+    # clock and I/O line is compared, bus bits included; only the
+    # generated-clock and propagated-clock commands are outside the checked
+    # subset, and an I/O line left unchecked is a reader failure, not agreement.
     unchecked = field(rep, "sdc_drift", "unchecked")
     unchecked_io = [
         u for u in unchecked if u["command"] in ("set_input_delay", "set_output_delay")
     ]
     other = sorted({u["command"] for u in unchecked if u not in unchecked_io})
     checks.expect(
-        "sta/sdc_compared_except_bus_bits",
-        len(unchecked_io) == bus_bits
-        and all(
-            u["reason"] == "unsupported option or argument form" for u in unchecked_io
-        )
-        and set(other) <= {"create_generated_clock", "set_propagated_clock"},
-        f"{bus_bits} bus-bit I/O lines unchecked (reader limit), "
+        "sta/sdc_compared",
+        not unchecked_io and set(other) <= {"create_generated_clock", "set_propagated_clock"},
+        f"{len(unchecked_io)} I/O lines unchecked, "
         f"{other} outside the checked subset, everything else compared",
     )
     checks.expect(
@@ -413,51 +448,32 @@ def check_sta(rep: dict, checks: Checks) -> None:
                 for entry in generated
             ),
         )
-        probe = field(corner, "multicycle_paths", 0, default=None)
-        # Both probes relax a hold check and leave setup alone, so setup is read
-        # from the applied session and hold from the entry's "without" session,
-        # the default check. The relaxation may only ever add slack.
-        handoff_ok = (
-            probe is not None
-            and probe["matched_endpoints"] == HANDOFF_ENDPOINTS
-            and abs(
-                probe["setup_slack_ns"]["with"] - probe["setup_slack_ns"]["without"]
+        # The library's electrical limits, reported and not gated: the issue's
+        # criteria gate setup and hold slack. A count here is a finding for
+        # the record (flow/README.md), so it is printed at every run.
+        electrical = field(corner, "electrical_checks")
+        checks.expect(
+            f"{tag}/electrical",
+            all(
+                field(electrical, name, "coverage", default=None) == "checked"
+                for name in ("max_transition", "max_capacitance", "min_pulse_width", "min_period")
+            ),
+            "; ".join(
+                f"{name} {electrical[name]['violation_count']}"
+                + (
+                    f" (worst {electrical[name]['worst_pin']} {electrical[name]['worst_slack_ns']:+.3f} ns)"
+                    if electrical[name]["violation_count"] and electrical[name].get("worst_pin")
+                    else ""
+                )
+                for name in ("max_transition", "max_capacitance", "min_pulse_width", "min_period")
             )
-            < 1e-6
-            and probe["hold_slack_ns"]["with"] >= probe["hold_slack_ns"]["without"]
+            + " against the library limits",
         )
-        handoff_setup = probe["setup_slack_ns"]["with"] if probe else float("nan")
-        handoff_hold = probe["hold_slack_ns"]["without"] if probe else float("nan")
-        checks.expect(
-            f"{tag}/handoff_measured",
-            handoff_ok,
-            f"pixel-to-half-rate handoff: {probe and probe['matched_endpoints']} paths, "
-            f"setup {handoff_setup:+.3f} ns, hold {handoff_hold:+.3f} ns"
-            if probe
-            else "no handoff measurement",
-        )
-        # The 742.5 MHz domain as its own measurement: the second entry selects
-        # the divide-by-two registers' toggle loops (Q -> inverter -> own D),
-        # the only paths on clk_bit.
-        loop = field(corner, "multicycle_paths", 1, default=None)
-        loop_ok = (
-            loop is not None
-            and loop["matched_endpoints"] == 4
-            and abs(loop["setup_slack_ns"]["with"] - loop["setup_slack_ns"]["without"])
-            < 1e-6
-            and loop["hold_slack_ns"]["with"] >= loop["hold_slack_ns"]["without"]
-        )
-        loop_setup = loop["setup_slack_ns"]["with"] if loop else float("nan")
-        loop_hold = loop["hold_slack_ns"]["without"] if loop else float("nan")
-        checks.expect(
-            f"{tag}/divider_toggle",
-            loop_ok,
-            f"divider toggle loop: {loop and loop['matched_endpoints']} paths, "
-            f"setup {loop_setup:+.3f} ns, hold {loop_hold:+.3f} ns"
-            if loop
-            else "no divider toggle measurement",
-        )
-        toggle_fails = not loop_ok or loop_setup < 0 or loop_hold < 0
+        # The request carries no timing exception, so every check klt reports
+        # is at its default relationship. (The previous record selected these
+        # paths with two multicycle entries instead; klt measured those before
+        # read_spef, klayout-tools#10097, and their hold multiplier relaxed
+        # the very checks they were meant to report.)
         endpoints = field(corner, "violating_endpoints", default=None)
         status = field(endpoints, "status", default=None)
         setup_truncated = field(endpoints, "setup_truncated", default=None)
@@ -504,14 +520,88 @@ def check_sta(rep: dict, checks: Checks) -> None:
             if kind in REPORTED_CLASSES
             for entry in entries
         ]
+        # The pixel-to-half-rate handoff: the worst path out of each of the
+        # thirty character bit registers after parasitics, which is its path
+        # into the lane's shift register; the violating list must agree.
+        handoff_paths = {
+            name: (
+                field(corner, "instance_paths", name, "out_of", "setup", default=None),
+                field(corner, "instance_paths", name, "out_of", "hold", default=None),
+            )
+            for name in CHARACTER_BITS
+        }
+        handoff_complete = all(
+            setup is not None and hold is not None for setup, hold in handoff_paths.values()
+        )
+        # The 742.5 MHz domain: the worst path into each divide-by-two
+        # register's D after parasitics is its own toggle loop
+        # (Q -> NOR -> D) or the reset release into the same pin, and every
+        # divider_toggle endpoint in the violating list is a loop. Both are
+        # quoted here; the /timing row below is where they decide.
+        divider_paths = {
+            lane: (
+                field(corner, "instance_paths", f"u_ser_{lane}/_47_", "into", "setup", default=None),
+                field(corner, "instance_paths", f"u_ser_{lane}/_47_", "into", "hold", default=None),
+            )
+            for lane in LANES
+        }
+        dividers_complete = all(
+            setup is not None and hold is not None for setup, hold in divider_paths.values()
+        )
+        if not (handoff_complete and dividers_complete):
+            checks.expect(
+                f"{tag}/handoff_measured",
+                handoff_complete,
+                "the report does not carry the worst path out of every character bit register",
+            )
+            checks.expect(
+                f"{tag}/divider_toggle",
+                dividers_complete,
+                "the report does not carry the worst path into every divider",
+            )
+            continue
+        handoff_setup, handoff_hold = min(handoff_paths.values(), key=lambda p: float(p[0]["slack_ns"]))[0], min(handoff_paths.values(), key=lambda p: float(p[1]["slack_ns"]))[1]
+        divider_setup, divider_hold = min(divider_paths.values(), key=lambda p: float(p[0]["slack_ns"]))[0], min(divider_paths.values(), key=lambda p: float(p[1]["slack_ns"]))[1]
+        handoff_bad = [
+            *violations["setup"].get("pixel_to_half_rate", []),
+            *violations["hold"].get("pixel_to_half_rate", []),
+        ]
+        loops_bad = [
+            *violations["setup"].get("divider_toggle", []),
+            *violations["hold"].get("divider_toggle", []),
+        ]
+        checks.expect(
+            f"{tag}/handoff_measured",
+            True,
+            f"worst path out of the 30 character bit registers after parasitics: "
+            f"setup {handoff_setup['slack_ns']:+.3f} ns "
+            f"({handoff_setup['startpoint']} -> {handoff_setup['endpoint']}), "
+            f"hold {handoff_hold['slack_ns']:+.3f} ns "
+            f"({handoff_hold['startpoint']} -> {handoff_hold['endpoint']}); "
+            f"{len(handoff_bad)} handoff endpoints in the violating list",
+        )
+        checks.expect(
+            f"{tag}/divider_toggle",
+            True,
+            f"worst path into a divider's D after parasitics: "
+            f"setup {divider_setup['slack_ns']:+.3f} ns "
+            f"({divider_setup['startpoint']} -> {divider_setup['endpoint']}), "
+            f"hold {divider_hold['slack_ns']:+.3f} ns; {len(loops_bad)} loops violating",
+        )
         summary = (
             f"{len(gated)} required-class violations (of {setup_count} setup and "
-            f"{hold_count} hold in the envelope); handoff setup {handoff_setup:+.3f} ns, "
-            f"divider toggle setup {loop_setup:+.3f} ns"
+            f"{hold_count} hold in the envelope); handoff setup "
+            f"{handoff_setup['slack_ns']:+.3f} ns, hold {handoff_hold['slack_ns']:+.3f} ns; "
+            f"divider input setup {divider_setup['slack_ns']:+.3f} ns, "
+            f"hold {divider_hold['slack_ns']:+.3f} ns"
         )
         checks.add(
             f"{tag}/timing",
-            not gated and handoff_setup >= 0 and handoff_hold >= 0 and not toggle_fails,
+            not gated
+            and handoff_setup["slack_ns"] >= 0
+            and handoff_hold["slack_ns"] >= 0
+            and divider_setup["slack_ns"] >= 0
+            and divider_hold["slack_ns"] >= 0,
             summary,
         )
         for side, kind, (start, end, slack) in sorted(

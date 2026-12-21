@@ -9,17 +9,28 @@
     "The power block is the PDK's default PDN strap geometry and is kept",
     "as the starter shipped it (met1 followpins, met4 and met5 straps);",
     "gate 1 of flow/README.md reads power.pdn from the response.",
-    "Implementation choices, all forced by one limitation: klt place-and-route",
-    "cannot declare generated clocks, so the four clk_half_x domains clocked",
-    "by the divider flip-flop outputs get no CTS and no timing repair, and",
-    "are absent from this request's in-flow corner sweep. pdk.corner is the",
-    "slowest shipped corner so repair_timing at least sizes the timed paths",
-    "(the 742.5 MHz divider toggle and the clk_pix encoder) for it; max_fanout",
-    "and max_transition give repair_design a reason to buffer and strengthen",
-    "the otherwise unseen half-rate nets; 50 % utilization shortens wires.",
-    "The half-rate domains are signed off by flow/request-sta-tmds_tx_digital.json",
-    "(klt sta with constraints.generated_clocks) on the routed DEF this",
-    "request produces. post_route_spef gives the OpenRCX SPEF that STA annotates."
+    "constraints.generated_clocks declares the four clk_half_x domains,",
+    "each on its divide-by-two register's Q pin, in klt sta's shape and at",
+    "the reset-defined phase of flow/request-sta-tmds_tx_digital.json:",
+    "edges [3, 5, 7] of clk_bit, rising one bit period after the clk_pix",
+    "edge. On the pinned klt (v0.10.9, klayout-tools#10034) that makes",
+    "each divider output a CTS root and brings its registers into",
+    "repair_timing and the in-flow corner sweep; the response's",
+    "generated_clocks[] and timing_coverage are the evidence, and",
+    "flow/check_reports.py gates on them. On the previous pin the key was",
+    "refused, so those domains had no clock tree.",
+    "pdk.corner stays the slowest shipped corner: it is the only liberty",
+    "repair_timing sees, so every timed domain is sized for it. max_fanout",
+    "and max_transition bound the nets that are not clocks; 50 %",
+    "utilization shortens wires.",
+    "The selectors are instance names of this synthesis. flow/run_flow.py",
+    "checks the four pins against the netlist (verify_sta_selectors) and",
+    "that this request declares exactly the clocks the STA request does.",
+    "The in-flow sweep times placement parasitics and is not this block's",
+    "timing: the half-rate domains are signed off by",
+    "flow/request-sta-tmds_tx_digital.json (klt sta) on the routed DEF this",
+    "request produces. post_route_spef gives the OpenRCX SPEF that STA",
+    "annotates."
   ],
   "schema": "klt.place_and_route.request/1",
   "engine": "openroad",
@@ -83,6 +94,44 @@
       {
         "port": "clk_pix",
         "period_ns": 13.468013468
+      }
+    ],
+    "generated_clocks": [
+      {
+        "source": "clk_bit",
+        "pin": "u_ser_0/_47_/Q",
+        "edges": [
+          3,
+          5,
+          7
+        ]
+      },
+      {
+        "source": "clk_bit",
+        "pin": "u_ser_1/_47_/Q",
+        "edges": [
+          3,
+          5,
+          7
+        ]
+      },
+      {
+        "source": "clk_bit",
+        "pin": "u_ser_2/_47_/Q",
+        "edges": [
+          3,
+          5,
+          7
+        ]
+      },
+      {
+        "source": "clk_bit",
+        "pin": "u_ser_clk/_47_/Q",
+        "edges": [
+          3,
+          5,
+          7
+        ]
       }
     ],
     "max_fanout": 10,

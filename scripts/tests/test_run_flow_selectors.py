@@ -1,11 +1,13 @@
-"""Tests for flow/run_flow.py's STA selector check.
+"""Tests for flow/run_flow.py's clock and selector checks.
 
 klt resolves the STA request's instance-name selectors against the loaded
 design, so a re-synthesis that renumbers cells would not fail on its own: it
 would constrain whichever registers inherited the names. verify_sta_selectors
-refuses that. These tests pin it to the committed netlist and request, and
-give it netlists and requests that have drifted in each way it must catch.
-Stdlib only; no klt is run.
+refuses that. verify_clock_declarations refuses a P&R request that declares
+other clocks than the STA request signs off, so no domain is routed without
+the tree it is later timed under. These tests pin both to the committed
+requests and netlist, and give them netlists and requests that have drifted in
+each way they must catch. Stdlib only; no klt is run.
 """
 
 from __future__ import annotations
@@ -26,11 +28,17 @@ import run_flow  # (import after a sys.path insert, on purpose)
 
 NETLIST = REPO_ROOT / "layout" / "tmds_tx_digital.synth.v"
 REQUEST = REPO_ROOT / "flow" / "request-sta-tmds_tx_digital.json"
+PAR_REQUEST = REPO_ROOT / "flow" / "request-par.json"
 
 
 def check(request: dict, netlist: Path) -> None:
     with contextlib.redirect_stdout(io.StringIO()):
         run_flow.verify_sta_selectors(request, netlist)
+
+
+def declare(par_request: dict, sta_request: dict) -> None:
+    with contextlib.redirect_stdout(io.StringIO()):
+        run_flow.verify_clock_declarations(par_request, sta_request)
 
 
 class CommittedSelectors(unittest.TestCase):
@@ -118,10 +126,23 @@ class DriftedRequest(Scratch):
         with self.assertRaisesRegex(run_flow.StageError, "report_instances"):
             check(request, NETLIST)
 
-    def test_negative_control_probe_turned_into_a_real_multicycle(self) -> None:
+    def test_negative_control_any_multicycle_entry(self) -> None:
+        # a hold multiplier on the handoff or the divider loop would relax the
+        # very checks report_instances is there to measure
+        for entry in (
+            {"from": "u_enc_*/_47?_", "to": "u_ser_*/_5?_", "setup": 1, "hold": 1},
+            {"from": "u_ser_*/_47_", "to": "u_ser_*/_47_", "setup": 2, "hold": 0},
+        ):
+            with self.subTest(entry=entry):
+                request = self.request()
+                request["constraints"]["multicycle_paths"] = [entry]
+                with self.assertRaisesRegex(run_flow.StageError, "multicycle_paths"):
+                    check(request, NETLIST)
+
+    def test_negative_control_handoff_registers_left_out_of_report_instances(self) -> None:
         request = self.request()
-        request["constraints"]["multicycle_paths"][0]["setup"] = 2
-        with self.assertRaisesRegex(run_flow.StageError, "multicycle_paths"):
+        request["constraints"]["report_instances"].remove("u_enc_1/_473_")
+        with self.assertRaisesRegex(run_flow.StageError, "report_instances"):
             check(request, NETLIST)
 
     def test_negative_control_divider_clocked_by_clk_pix(self) -> None:
@@ -137,6 +158,56 @@ class DriftedRequest(Scratch):
         )
         with self.assertRaisesRegex(run_flow.StageError, "not clocked by clk_bit"):
             check(self.request(), tmp)
+
+
+class ClockDeclarations(unittest.TestCase):
+    """The P&R request declares the clocks the STA request signs off."""
+
+    def committed(self) -> tuple[dict, dict]:
+        return (
+            json.loads(PAR_REQUEST.read_text(encoding="utf-8")),
+            json.loads(REQUEST.read_text(encoding="utf-8")),
+        )
+
+    def test_committed_requests_declare_the_same_clocks(self) -> None:
+        par_request, sta_request = self.committed()
+        declare(par_request, sta_request)
+        self.assertEqual(len(par_request["constraints"]["generated_clocks"]), 4)
+
+    def test_the_order_of_the_generated_clock_entries_does_not_matter(self) -> None:
+        par_request, sta_request = self.committed()
+        par_request["constraints"]["generated_clocks"].reverse()
+        declare(par_request, sta_request)
+
+    def test_negative_control_a_divider_missing_from_the_par_request(self) -> None:
+        par_request, sta_request = self.committed()
+        del par_request["constraints"]["generated_clocks"][2]
+        with self.assertRaisesRegex(run_flow.StageError, "generated_clocks"):
+            declare(par_request, sta_request)
+
+    def test_negative_control_no_generated_clock_declared(self) -> None:
+        par_request, sta_request = self.committed()
+        par_request["constraints"]["generated_clocks"] = []
+        with self.assertRaisesRegex(run_flow.StageError, "no generated clocks"):
+            declare(par_request, sta_request)
+
+    def test_negative_control_another_phase(self) -> None:
+        par_request, sta_request = self.committed()
+        par_request["constraints"]["generated_clocks"][0]["edges"] = [2, 4, 6]
+        with self.assertRaisesRegex(run_flow.StageError, "generated_clocks"):
+            declare(par_request, sta_request)
+
+    def test_negative_control_generated_clock_on_the_sampler(self) -> None:
+        par_request, sta_request = self.committed()
+        par_request["constraints"]["generated_clocks"][1]["pin"] = "u_ser_1/_48_/Q"
+        with self.assertRaisesRegex(run_flow.StageError, "generated_clocks"):
+            declare(par_request, sta_request)
+
+    def test_negative_control_another_root_period(self) -> None:
+        par_request, sta_request = self.committed()
+        par_request["constraints"]["clocks"][0]["period_ns"] = 2.69
+        with self.assertRaisesRegex(run_flow.StageError, "root clocks"):
+            declare(par_request, sta_request)
 
 
 if __name__ == "__main__":

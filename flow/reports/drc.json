@@ -297,13 +297,14 @@
       "cap2m.11",
       "cap2m.2b",
       "cap2m.2b_a",
-      "cap2m.3_a",
-      "cap2m.5",
+      "cap2m.3",
       "capm.10",
       "capm.11",
       "capm.2b",
       "capm.2b_a",
-      "capm.5",
+      "capm.3 (sky130A.lydrc)",
+      "capm.4 (sky130A.lydrc)",
+      "capm.5 (sky130A.lydrc)",
       "capm.6",
       "capm.7",
       "capm.8",
@@ -962,29 +963,32 @@
   },
   "top": "tmds_tx_digital",
   "provenance": {
-    "klt_version": "0.10.8.dev279+gfb14bda6818d",
-    "klt_git_commit": "fb14bda6818d15ea2d2237a94af8dc85ed298500",
-    "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@fb14bda6818d15ea2d2237a94af8dc85ed298500",
+    "klt_version": "0.10.9",
+    "klt_git_commit": "af4268097dde4c1abbd3bc862dd3fa95b6c5e952",
+    "klt_reinstall_spec": "klayout-tools==0.10.9",
     "klayout_version": "0.30.14",
     "pdk": {
       "name": "sky130A",
       "source": "PDK_ROOT environment variable",
       "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+      "ambiguous_sources": [
+        "search root: ~/.volare"
+      ],
       "install": {
         "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
         "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
         "via": "artifact-broker",
-        "synced": "2026-11-23T07:17:37Z"
+        "synced": "2026-11-23T06:50:02Z"
       },
       "store_layout": "manager_family"
     },
     "deck": {
       "name": "sky130",
-      "content_hash": "sha256:4c9f613f8c991fb5bac882b4db0ee4a22cb6b8a6b8c93bc7e7869c2c8ceefc7a",
-      "released": false
+      "content_hash": "sha256:293a797ec83ffe99843aefb706a2af006bb4a99ebb918687cc7f4ada0c7fa257",
+      "released": true
     },
     "input": {
-      "content_hash": "sha256:c9ac974357a262102104ec42c028c102eeadc0954b49a1378f9b5331a8207bd1",
+      "content_hash": "sha256:0aa699a4d69e62302143f36e2371c1106e42f4f3509a7691bb2c7f52dbebd984",
       "role": "layout"
     },
     "klayout_version_mismatch": false

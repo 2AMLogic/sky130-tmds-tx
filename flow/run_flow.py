@@ -13,7 +13,7 @@ flow/reports/<stage>.json, copies the routed artifacts the later stages read
 into layout/ (the committed location, so every report names a committed file),
 and finishes by running flow/check_reports.py over what it wrote.
 
-    PDK=sky130A python3 flow/run_flow.py            # the whole flow (~6 minutes)
+    PDK=sky130A python3 flow/run_flow.py            # the whole flow (~7 minutes)
     PDK=sky130A python3 flow/run_flow.py --from sta # reuse flow/build and layout/
     PDK=sky130A python3 flow/run_flow.py --timing-gate  # exit 1 on a timing failure
     PDK=sky130A python3 flow/run_flow.py --check    # klt --check over the reports, no re-run
@@ -182,6 +182,10 @@ def stage_synthesize(env: dict[str, str]) -> None:
 
 
 def stage_place_and_route(env: dict[str, str]) -> None:
+    par_request = json.loads((REPO_ROOT / REQUESTS["place-and-route"]).read_text(encoding="utf-8"))
+    sta_request = json.loads((REPO_ROOT / REQUESTS["sta"]).read_text(encoding="utf-8"))
+    verify_sta_selectors(sta_request, LAYOUT / f"{TOP}.synth.v")
+    verify_clock_declarations(par_request, sta_request)
     shutil.rmtree(BUILD / "par", ignore_errors=True)
     _, envelope, _ = run_klt(
         [
@@ -208,6 +212,16 @@ def stage_place_and_route(env: dict[str, str]) -> None:
         f"  power.pdn {power['pdn']}, tapcell {power['tapcell_master']}, "
         f"route DRC {envelope['route_drc_violation_count']}, antenna {envelope['antenna_violation_count']}"
         f" -> {path.name}"
+    )
+    generated = envelope.get("generated_clocks") or []
+    coverage = envelope.get("timing_coverage") or {}
+    log(
+        "  generated clocks: "
+        + ", ".join(
+            f"{row['pin']} {row.get('period_ns', float('nan')):.6f} ns x{row.get('clocked_registers')}"
+            for row in generated
+        )
+        + f"; unclocked registers {coverage.get('unclocked_registers')}"
     )
 
 
@@ -309,23 +323,30 @@ def verify_sta_selectors(request: dict, netlist: Path) -> None:
             problems.append(f"netlist has no tmds_serializer instance u_ser_{lane}")
         if lane != "clk" and not re.search(rf"tmds_encoder\s+u_enc_{lane}\s*\(", top):
             problems.append(f"netlist has no tmds_encoder instance u_enc_{lane}")
+    character_bits = sorted(
+        {
+            name
+            for bit in range(10)
+            for name in roles["tmds_encoder"].get(f"tmds[{bit}]", [])
+        }
+    )
     reported = sorted(constraints.get("report_instances", []))
     if reported != sorted(
         [f"u_ser_{lane}/_47_" for lane in ("0", "1", "2", "clk")]
         + [f"u_ser_{lane}/_48_" for lane in ("0", "1", "2", "clk")]
+        + [f"u_enc_{lane}/{name}" for lane in ("0", "1", "2") for name in character_bits]
     ):
         problems.append(
-            f"report_instances {reported} do not name the four dividers and four clk_pix samplers"
+            f"report_instances {reported} do not name the four dividers, the four clk_pix "
+            f"samplers and the thirty character bit registers {character_bits}: the "
+            "handoff and the divider loops are measured through them"
         )
-    probes = constraints.get("multicycle_paths") or []
-    expected_probes = [
-        {"from": "u_enc_*/_47?_", "to": "u_ser_*/_5?_", "setup": 1, "hold": 1},
-        {"from": "u_ser_*/_47_", "to": "u_ser_*/_47_", "setup": 1, "hold": 1},
-    ]
-    if probes != expected_probes:
+    if constraints.get("multicycle_paths"):
         problems.append(
-            f"multicycle_paths {probes} are not the two measurement probes {expected_probes}: "
-            "a setup multiplier above 1 would loosen a real check"
+            "multicycle_paths "
+            f"{constraints['multicycle_paths']} would relax a real check: the request "
+            "carries no timing exception, and the handoff and the divider loops are "
+            "measured through report_instances"
         )
     if problems:
         raise StageError(
@@ -335,6 +356,48 @@ def verify_sta_selectors(request: dict, netlist: Path) -> None:
         )
     log(
         "  STA selectors match the netlist (10 character bits, 10 shift bits, divider, sampler per lane)"
+    )
+
+
+def clock_declarations(request: dict) -> tuple[dict, list[dict]]:
+    """The root clocks (port -> period) and the generated clocks, sorted by pin."""
+    constraints = request["constraints"]
+    roots = {clock["port"]: clock["period_ns"] for clock in constraints["clocks"]}
+    generated = sorted(
+        constraints.get("generated_clocks") or [], key=lambda entry: entry["pin"]
+    )
+    return roots, generated
+
+
+def verify_clock_declarations(par_request: dict, sta_request: dict) -> None:
+    """Refuse to route with other clocks than the ones STA signs off.
+
+    flow/request-par.json declares the generated clocks so that CTS and timing
+    repair see the domains flow/request-sta-tmds_tx_digital.json times. A pin,
+    phase or period that differs between the two documents is a domain routed
+    without a tree, or timed under another relationship than it was built for.
+    """
+    par_roots, par_generated = clock_declarations(par_request)
+    sta_roots, sta_generated = clock_declarations(sta_request)
+    problems: list[str] = []
+    if par_roots != sta_roots:
+        problems.append(f"root clocks {par_roots} are not the STA request's {sta_roots}")
+    if par_generated != sta_generated:
+        problems.append(
+            f"generated_clocks {par_generated} are not the STA request's {sta_generated}"
+        )
+    if not par_generated:
+        problems.append(
+            "declares no generated clocks: the clk_half_x domains would route without a clock tree"
+        )
+    if problems:
+        raise StageError(
+            "flow/request-par.json and flow/request-sta-tmds_tx_digital.json disagree "
+            "(both declare the same clocks):\n  - " + "\n  - ".join(problems)
+        )
+    log(
+        "  P&R declares the STA request's clocks: "
+        + ", ".join(entry["pin"] for entry in par_generated)
     )
 
 

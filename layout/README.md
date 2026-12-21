@@ -26,9 +26,13 @@ is deliberately not compared: a dev build's `X.Y.Z.devN+g<sha>` can differ for
 one commit depending on where it was built, the commit cannot.
 
 The command that runs klt is `KLT` when that variable is set (shell-split, so
-`KLT="uvx --from klayout-tools@<sha> klt"` works) and `klt` otherwise. A host
-whose provisioned `klt` has moved past the pin fails the check by design; point
-`KLT` at the pinned build rather than moving the pin to match a host.
+`KLT="uvx --from klayout-tools@<sha> klt"` works) and `klt` otherwise. The pin
+is a published release, so `KLT="uvx --from klayout-tools==0.10.9 klt"` runs it
+from a throwaway environment on any host. A host whose provisioned `klt` has
+moved past the pin fails the check by design; point `KLT` at the pinned build
+rather than moving the pin to match a host. The second pin (issue #5) is the
+first release whose `klt place-and-route` accepts generated clocks; its
+paragraph in `toolchain.json` says what moved upstream and why.
 
 ## Committed artifacts
 
@@ -64,5 +68,8 @@ status line is where it gets cited once that line is next updated; this file
 records it so the number has a source.
 
 The routed timing record in `flow/README.md` shows nonnegative required
-slack at five of six corners with zero clock uncertainty and no timing
-derate. Eleven required paths fail at `ss_n40C_1v60` under that model.
+slack at four of six corners with zero clock uncertainty and no timing
+derate. The four divide-by-two toggle loops fail at `ss_n40C_1v60` and
+`ss_100C_1v60` under that model; the clock trees the generated half-rate
+clocks now get closed the eleven paths of the previous record and put these
+in their place.
