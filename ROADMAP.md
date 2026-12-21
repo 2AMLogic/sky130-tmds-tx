@@ -46,12 +46,13 @@ Not done:
   of six corners. The four divide-by-two toggle loops fail setup at
   `ss_n40C_1v60` and `ss_100C_1v60`, and recovery of three reset-release paths
   is unverified there ([`flow/README.md`](flow/README.md), #5).
-- **The analog lane record is a FAIL.** The latest record
-  ([`20261220-102323-8639f73`](sim/tmds-lane-pvt/records/20261220-102323-8639f73.md))
-  leaves the settled swing targets open, and #3 lists the output NFET's
-  source-bulk voltage (28 of 45 corners), thin-oxide transient overshoot at
-  the 1.98 V corners, fall time below the floor in 4 corners and skew over in
-  1 corner.
+- **The analog lane record is a FAIL.** Both output NFETs exceed the signed
+  VBS model upper limit of 0 V in 45/45 active and 45/45 disabled corners.
+  Thin-oxide terminal voltages peak at 2.052 V active and 2.054 V disabled
+  against 1.98 V. Differential fall time spans 86.96–272.14 ps using
+  whole-transient extrema as references. Skew exceeds the limit in one
+  corner. Settled swing and timing against settled levels remain open.
+  [Corrected analog record](sim/tmds-lane-pvt/records/20261220-102323-8639f73.md)
 - **No analog layout, no parasitics, no mismatch**
   ([`design/README.md`](design/README.md)); no top level joining the digital
   partition to four lanes; no silicon
@@ -64,26 +65,33 @@ Not done:
 Both open design issues are held for a decision, so nothing is dispatchable
 today. The work in front of each hold:
 
-- **#3, analog driver.** The operator sent it back to Curator (2026-12-21) for
-  a ranked decision block: sketch the two output-stage candidates (an
-  isolated-well 5 V device, if the pinned PDK offers one, or a different
-  topology) at the 28 failing corners, and state the transient SOA allowance
-  being asked for. Publishing that block is the next action.
+- **#3, analog driver.** The operator asked Curator to rank two output-stage
+  candidates, an isolated-well 5 V device (if available in the pinned PDK)
+  and a different topology. Compare them at the 28 active corners selected
+  by the original absolute source-to-bulk voltage screen (>0.5 V). State the
+  requested transient allowance of up to 72 mV above the 1.98 V thin-oxide
+  rating. The operator will rule after Curator publishes the ranked comparison.
+  [Operator ruling](https://github.com/2AMLogic/sky130-tmds-tx/issues/3#issuecomment-7900706780)
+  · [Original screen and signed VBS correction](sim/tmds-lane-pvt/records/20261220-093153-13e9520.md)
 - **#5, digital timing.** Measure post-SPEF setup from `rst` to the three
   divider D pins at both slow corners, so the reset-release question is
-  answered either way before the partition decision below is taken.
+  answered before the operator chooses how to address the divider loops.
 
 ## Next
 
 Each follows from a hold above being released:
 
-- **#3:** rebuild the output stage per the ruling and rerun the 45-corner grid
-  until every SOA check, the settled swing, the rise/fall floor and skew pass.
+- **#3:** rebuild the output stage per the ruling and rerun the 45-corner grid.
+  Verify SOA and settled swing at every corner. Use settled reference levels
+  to check differential rise/fall time and intra-pair skew against their
+  limits. Bring nominal fixed-bit sink current from 8.282 mA at TT, 27 °C
+  into the 10–12 mA target.
   The `D0` launch-edge retime noted in [`design/README.md`](design/README.md)
   is tracked on the same issue.
-- **#5:** apply the RTL or partition decision for the divider loops, rerun the
-  flow and STA at all six corners, and close the issue. Closing #5 unblocks its
-  parent #2.
+- **#5:** once the operator selects a klt pin containing the upstream fix, a
+  divider RTL change, or a different partition, reroute this design and run
+  STA at all six corners. Close #5 when those results demonstrate timing
+  closure, which unblocks its parent #2.
 - Update the README status block once the evidence supports a new stage token;
   [`layout/README.md`](layout/README.md) already holds the digital-partition
   area for when that line is next updated.
@@ -101,15 +109,18 @@ aligned to them, not as a committed order (see the questions below).
   eye run that replaces the capacitance-split assumption (spec item 6).
 - A 125 °C digital timing claim, which needs SPICE or a stated derate (spec
   item 3).
-- Pinning the PDK revision in this repository ([`REUSE.md`](REUSE.md) records
-  it as not yet pinned).
+- Enforce the open_pdks revision in the digital implementation flow. The flow
+  pins klt, and its routing and STA reports record the PDK revision used.
+  The generic simulation harness already pins open_pdks `f6eeac7d`.
+  [Digital flow provenance](flow/README.md#the-verdict-of-this-record) ·
+  [Simulation pin](sim/toolchain.json)
 
 ## Blocked and waiting
 
 | Item | Blocker |
 |---|---|
 | #3 remainder (SOA, swing, edges) | Operator ruling on the output-stage device or topology and on a spec statement for the transient SOA allowance; waiting on the Curator's decision block |
-| #5 remainder (slow-corner setup) | An RTL or partition decision: a divider whose feedback does not ride the clock net, or a flow that leaves that load unbuffered and repairs setup after CTS ([klayout-tools#10098](https://github.com/2AMLogic/klayout-tools/issues/10098)) |
+| #5 remainder (slow-corner setup) | The local operator hold remains. One option is to evaluate a klt pin containing the merged fix, which keeps divider feedback off the clock tree and repairs setup after CTS. Divider RTL and partition changes are also options. [Upstream fix](https://github.com/2AMLogic/klayout-tools/pull/10109) · [Local timing issue](https://github.com/2AMLogic/sky130-tmds-tx/issues/5) |
 | #2 (digital partition parent) | #5 |
 | Spec ratification | EE review, market review and operator ratification of a head with `Status: RATIFIED` ([`CLAUDE.md`](CLAUDE.md)); no pull request is open for it |
 | Clock source for integration | The bit-clock input exceeds the draft band of [`sky130-pll`](https://github.com/2AMLogic/sky130-pll) at both endpoints; filing the requirement there is still open (spec item 2) |
@@ -136,9 +147,9 @@ aligned to them, not as a committed order (see the questions below).
 1. Should the spec be ratified before further design work, or after #3 and #5
    settle? No issue or pull request tracks ratification, and the #3 hold
    turns on a spec statement (the transient SOA allowance).
-2. For the #5 divider loops, which way does the operator want to go: an RTL
-   change to the divider, a different partition, or waiting on
-   klayout-tools#10098 for setup repair after CTS?
+2. For the #5 divider loops, should we evaluate a klt pin containing
+   [klayout-tools#10109](https://github.com/2AMLogic/klayout-tools/pull/10109),
+   change the divider RTL, or change the partition?
 3. Which clock contract does the block commit to: the current bit-clock and
    pixel-clock ports, or the direct half-rate alternative compared in
    [spec section 2.6](spec/target-spec.md#26-clock-interface), and who files
