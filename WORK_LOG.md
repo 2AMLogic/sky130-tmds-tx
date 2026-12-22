@@ -10,7 +10,20 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-21
+
+- **PR #19**: docs: write the roadmap
+- **PR #17**: feat(flow): clock-tree the generated half-rate clocks and re-record the sign-off on klt 0.10.9
+
 ### 2026-12-20
 
+- **Issue #13** (closed): Retire the local ngspice grid executor after the klt lane workflow lands
+- **PR #16**: refactor(sim): retire the local ngspice CLI and grid executor
+- **PR #14**: feat: record the digital top's physical sign-off evidence and gate it
+- **PR #9**: feat(sim): add sky130 TMDS lane driver schematic with 45-corner PVT evidence
+- **Issue #1** (closed): Draft target specification, 1.8 V/3.3 V partitioning decision record, and porting plan from gf180-tmds-tx
+- **PR #10**: docs: add proposed target spec, DR-0001 and reuse record
+- **Issue #8** (closed): rtl/README.md clock table does not render: delimiter row has 5 cells, header has 4
+- **PR #12**: docs: fix clock table delimiter row in rtl/README.md
 - **PR #7**: feat: add pinned TMDS encoder/serializer and verified SKY130 digital top
 - **Issue #4** (closed): Pin GF180 TMDS RTL and verify the four-lane digital handoff in CI
