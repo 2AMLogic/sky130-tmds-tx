@@ -99,7 +99,10 @@
     "klt sta, klt lvs, klt erc and klt drc; flow/README.md records what",
     "the re-run changed. The host's provisioned `klt` is a later dev build",
     "(`0.10.10.dev18+g2522b78a3791` when this was written); run the flow",
-    "with KLT=\"uvx --from klayout-tools==0.10.9 klt\", not with it."
+    "with KLT=\"uvx --from klayout-tools==0.10.9 klt\", not with it.",
+    "",
+    "Issue #21 (2026-12-22): add signoff for grading the block manifest",
+    "against the committed evidence. Verified on the existing 0.10.9 pin."
   ],
   "klt_install": "git+https://github.com/2AMLogic/klayout-tools@af4268097dde4c1abbd3bc862dd3fa95b6c5e952",
   "klt_required_commands": [
@@ -110,7 +113,8 @@
     "lvs",
     "erc",
     "pdk",
-    "version"
+    "version",
+    "signoff"
   ],
   "klt_last_verified_commit": "af4268097dde4c1abbd3bc862dd3fa95b6c5e952",
   "klayout_package_min": "klayout>=0.30"
