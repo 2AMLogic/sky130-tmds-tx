@@ -10,6 +10,11 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-22
+
+- **PR #22**: feat(signoff): grade the TMDS block evidence in CI
+- **Issue #21** (closed): Add a T1 signoff manifest that cites the committed DRC, LVS, ERC and STA reports, and grade it in CI
+
 ### 2026-12-21
 
 - **PR #19**: docs: write the roadmap
