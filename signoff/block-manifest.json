@@ -1,0 +1,142 @@
+{
+  "block": "sky130-tmds-tx",
+  "kind": "mixed-signal",
+  "partition_boundary": {
+    "digital": "tmds_tx_digital on VDD1V8: three pixel encoders, clock-lane pattern, four serializers and their divide-by-two clocks through the two-bit per-lane handoff.",
+    "analog": "From each two-bit handoff: custom thin-oxide 2:1 DDR multiplexer and gate buffers on VDD1V8, then the open-drain switch pair, tail current source and pad-facing protection for the AVCC-terminated outputs."
+  },
+  "require_coverage_disclosure": true,
+  "evidence": {
+    "1.digital": {
+      "file": "signoff/item1-digital.json",
+      "content_hash": "sha256:2ffbf10b6f5fad8c8bae392fbd4f8f729987738133a80850d1e65e221f7f135b"
+    },
+    "2.digital": {
+      "file": "signoff/item2-digital.json",
+      "content_hash": "sha256:0aa699a4d69e62302143f36e2371c1106e42f4f3509a7691bb2c7f52dbebd984"
+    },
+    "3.digital": {
+      "file": "flow/reports/drc.json",
+      "content_hash": "sha256:0aa699a4d69e62302143f36e2371c1106e42f4f3509a7691bb2c7f52dbebd984",
+      "coverage_disclosed": {
+        "layers_in_stream_without_rules": [
+          "64/5",
+          "64/16",
+          "64/59",
+          "66/15",
+          "67/5",
+          "67/16",
+          "68/5",
+          "68/16",
+          "69/5",
+          "69/16",
+          "72/5",
+          "72/16",
+          "81/4",
+          "81/23",
+          "83/44",
+          "122/16",
+          "235/4",
+          "236/0"
+        ],
+        "rules_skipped": [
+          "areaid_re.ongrid.1",
+          "capm.enclosing.via3.1",
+          "capm.separation.via3.1",
+          "capm.space.1",
+          "capm.width.1",
+          "capm2.enclosing.via4.1",
+          "capm2.separation.via4.1",
+          "capm2.space.1",
+          "capm2.width.1",
+          "dnwell.angle.1",
+          "dnwell.ongrid.1",
+          "hvi.angle.1",
+          "hvi.ongrid.1",
+          "hvntm.angle.1",
+          "hvntm.ongrid.1",
+          "hvtr.angle.1",
+          "hvtr.ongrid.1",
+          "lvtn.angle.1",
+          "lvtn.ongrid.1",
+          "met3.enclosing.capm.1",
+          "met4.enclosing.capm2.1",
+          "mf.angle.1",
+          "mf.ongrid.1",
+          "ncm.angle.1",
+          "ncm.ongrid.1",
+          "nsm.angle.1",
+          "nsm.ongrid.1",
+          "nwell.enclosed.hvi.1",
+          "pad.angle.1",
+          "pad.ongrid.1",
+          "pwbm.angle.1",
+          "pwbm.ongrid.1",
+          "pwde.angle.1",
+          "pwde.ongrid.1",
+          "pwell_rs.angle.1",
+          "pwell_rs.ongrid.1",
+          "rpm.angle.1",
+          "rpm.ongrid.1",
+          "rpm.width.1",
+          "tunm.angle.1",
+          "tunm.ongrid.1",
+          "uhvi.angle.1",
+          "uhvi.ongrid.1",
+          "urpm.width.1",
+          "vhvi.angle.1",
+          "vhvi.ongrid.1",
+          "vpp.angle.1",
+          "vpp.ongrid.1"
+        ],
+        "deck_scope": [
+          "cap2m",
+          "capm",
+          "ct",
+          "difftap",
+          "li",
+          "licon",
+          "m1",
+          "m2",
+          "m3",
+          "m4",
+          "m5",
+          "npc",
+          "nsdm",
+          "nwell",
+          "poly",
+          "psdm",
+          "rpm",
+          "urpm",
+          "via",
+          "via2",
+          "via3",
+          "via4",
+          "x"
+        ]
+      }
+    },
+    "4.digital": {
+      "file": "flow/reports/lvs.json.gz",
+      "content_hash": "sha256:0aa699a4d69e62302143f36e2371c1106e42f4f3509a7691bb2c7f52dbebd984"
+    },
+    "5.digital": {
+      "file": "flow/reports/sta.json",
+      "content_hash": "sha256:9b7f8459e31b733c85c11a2675bcf7ee5cce4cf6f6a335cde98e56229b6f3172"
+    },
+    "11.digital": [
+      {
+        "file": "flow/reports/erc.json.gz",
+        "content_hash": "sha256:0aa699a4d69e62302143f36e2371c1106e42f4f3509a7691bb2c7f52dbebd984"
+      },
+      {
+        "file": "flow/reports/lvs.json.gz",
+        "content_hash": "sha256:0aa699a4d69e62302143f36e2371c1106e42f4f3509a7691bb2c7f52dbebd984"
+      },
+      {
+        "file": "flow/reports/place-and-route.json",
+        "content_hash": "sha256:53a331bfc6b2254d9360d5e5c5a22d16fc9f8c9b70b11c9d0ed78cf7303257d8"
+      }
+    ]
+  }
+}

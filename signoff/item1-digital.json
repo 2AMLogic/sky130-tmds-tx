@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "kind": "generic",
+  "status": "pass",
+  "t1_item": 1,
+  "summary": "T1 item 1 (Design sources): 5/5 attestation checks passed (klt signoff --attest)",
+  "source": "signoff/rtl-inventory.json",
+  "attestation": {
+    "producer": "klt signoff --attest",
+    "inventory_schema_version": 1,
+    "hash_algorithm": "sha256-raw-bytes",
+    "check_count": 5,
+    "passed_count": 5,
+    "checks": [
+      {
+        "check": "present",
+        "role": "source",
+        "path": "rtl/tmds_encoder.v",
+        "passed": true,
+        "content_hash": "sha256:ff658e3dbadbd865f2a2c1cd45b0445835ba6306596d2efffb4d453ab144bff7"
+      },
+      {
+        "check": "present",
+        "role": "source",
+        "path": "rtl/tmds_serializer.v",
+        "passed": true,
+        "content_hash": "sha256:c02a76dbaec3a27089233eb2d933f112de37ec5a5d46e0bd0380adbb51c9324c"
+      },
+      {
+        "check": "present",
+        "role": "source",
+        "path": "rtl/tmds_tx_digital.v",
+        "passed": true,
+        "content_hash": "sha256:2e2eebdaca2ac0214d5ba945f52dc42df2382a5671815b03fb80325a3f9ee8e0"
+      },
+      {
+        "check": "present",
+        "role": "derived",
+        "path": "layout/tmds_tx_digital.synth.v",
+        "passed": true,
+        "content_hash": "sha256:53a331bfc6b2254d9360d5e5c5a22d16fc9f8c9b70b11c9d0ed78cf7303257d8"
+      },
+      {
+        "check": "recorded_hash",
+        "role": "freshness",
+        "target": "layout/tmds_tx_digital.synth.v",
+        "generator": "klt synthesize flow/request-synth-tmds_tx_digital.json --pdk sky130A",
+        "passed": true
+      }
+    ]
+  },
+  "provenance": {
+    "klt_version": "0.10.9",
+    "klt_git_commit": "af4268097dde4c1abbd3bc862dd3fa95b6c5e952",
+    "klt_reinstall_spec": "klayout-tools==0.10.9",
+    "klayout_version": "0.30.14",
+    "pdk": null,
+    "deck": null,
+    "input": {
+      "paths": [
+        {
+          "path": {
+            "path": "layout/tmds_tx_digital.synth.v",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:53a331bfc6b2254d9360d5e5c5a22d16fc9f8c9b70b11c9d0ed78cf7303257d8"
+        },
+        {
+          "path": {
+            "path": "rtl/tmds_encoder.v",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:ff658e3dbadbd865f2a2c1cd45b0445835ba6306596d2efffb4d453ab144bff7"
+        },
+        {
+          "path": {
+            "path": "rtl/tmds_serializer.v",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:c02a76dbaec3a27089233eb2d933f112de37ec5a5d46e0bd0380adbb51c9324c"
+        },
+        {
+          "path": {
+            "path": "rtl/tmds_tx_digital.v",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:2e2eebdaca2ac0214d5ba945f52dc42df2382a5671815b03fb80325a3f9ee8e0"
+        },
+        {
+          "path": {
+            "path": "signoff/rtl-inventory.json",
+            "scope": "repo"
+          },
+          "content_hash": "sha256:7cfb29d3d4262c9de98a911da37c6fe67635c0ca8704c35c595d875eb5376670"
+        }
+      ],
+      "content_hash": "sha256:2ffbf10b6f5fad8c8bae392fbd4f8f729987738133a80850d1e65e221f7f135b"
+    }
+  }
+}
