@@ -17,13 +17,13 @@
   "source_doc": "docs/design-evidence-tiers.md",
   "source_doc_content_hash": "sha256:ac9a88856243cac0ee170e57d6268f102060c1f4f3511cec71353d4ae3eb67c7",
   "build": {
-    "version": "0.10.9",
-    "package_version": "0.10.9",
-    "git_commit": "af4268097dde4c1abbd3bc862dd3fa95b6c5e952",
-    "git_tag": "v0.10.9",
+    "version": "0.10.10",
+    "package_version": "0.10.10",
+    "git_commit": "a798840becfaaf58afc60767ee10e6721539611d",
+    "git_tag": "v0.10.10",
     "dirty": false,
     "is_release": true,
-    "grading_ruleset_id": "sha256:839da48bb48aaddd5320c332798638827b7751e9846f904a16cdd63c39205e5c"
+    "grading_ruleset_id": "sha256:1eb026cf572265d3c64b019da2d402a0c3c70d2a030188ef1f00eb543263d9cc"
   },
   "items": [
     {
@@ -145,7 +145,7 @@
         "command": null,
         "kind": "generic",
         "check_status": "pass",
-        "content_hash": "sha256:0aa699a4d69e62302143f36e2371c1106e42f4f3509a7691bb2c7f52dbebd984",
+        "content_hash": "sha256:b4ebcbf36b3cefb938d08f188fe6a8812625a79a40e73290c20988e57003a8dc",
         "input_verified": true,
         "exit_status": 0,
         "artifact_binding": {
@@ -154,7 +154,7 @@
             "path": "layout/tmds_tx_digital.gds",
             "scope": "repo"
           },
-          "content_hash": "sha256:0aa699a4d69e62302143f36e2371c1106e42f4f3509a7691bb2c7f52dbebd984",
+          "content_hash": "sha256:b4ebcbf36b3cefb938d08f188fe6a8812625a79a40e73290c20988e57003a8dc",
           "input_verified": true,
           "summary": "T1 item 2 (Layout): 3/3 attestation checks passed (klt signoff --attest)",
           "source": "layout/tmds_tx_digital.gds",
@@ -196,7 +196,7 @@
         "command": null,
         "kind": "drc",
         "check_status": "clean",
-        "content_hash": "sha256:0aa699a4d69e62302143f36e2371c1106e42f4f3509a7691bb2c7f52dbebd984",
+        "content_hash": "sha256:b4ebcbf36b3cefb938d08f188fe6a8812625a79a40e73290c20988e57003a8dc",
         "input_verified": true,
         "exit_status": 0,
         "coverage": {
@@ -214,7 +214,6 @@
             "72/5",
             "72/16",
             "81/4",
-            "81/23",
             "83/44",
             "122/16",
             "235/4",
@@ -300,7 +299,7 @@
           "state": "current",
           "cited_deck_content_hash": "sha256:293a797ec83ffe99843aefb706a2af006bb4a99ebb918687cc7f4ada0c7fa257",
           "running_deck_content_hash": "sha256:293a797ec83ffe99843aefb706a2af006bb4a99ebb918687cc7f4ada0c7fa257",
-          "cited_klt_version": "0.10.9"
+          "cited_klt_version": "0.10.10"
         }
       }
     },
@@ -333,20 +332,20 @@
         "command": null,
         "kind": "lvs",
         "check_status": "match",
-        "content_hash": "sha256:0aa699a4d69e62302143f36e2371c1106e42f4f3509a7691bb2c7f52dbebd984",
+        "content_hash": "sha256:b4ebcbf36b3cefb938d08f188fe6a8812625a79a40e73290c20988e57003a8dc",
         "input_verified": true,
         "exit_status": 0,
         "deck_drift": {
           "state": "current",
           "cited_deck_content_hash": "sha256:293a797ec83ffe99843aefb706a2af006bb4a99ebb918687cc7f4ada0c7fa257",
           "running_deck_content_hash": "sha256:293a797ec83ffe99843aefb706a2af006bb4a99ebb918687cc7f4ada0c7fa257",
-          "cited_klt_version": "0.10.9"
+          "cited_klt_version": "0.10.10"
         },
         "reference_drift": {
           "state": "current",
           "reference": "layout/tmds_tx_digital.asbuilt.v",
-          "cited_reference_sha256": "7725ad90c52f5d7c15e19e1af7af3a552c4e26ff7471da281d359120e30bc69f",
-          "current_reference_sha256": "7725ad90c52f5d7c15e19e1af7af3a552c4e26ff7471da281d359120e30bc69f"
+          "cited_reference_sha256": "348fc3120539de0f91ce474466b1c18b2eb0becedfbb227bd1b5cf75af94be1a",
+          "current_reference_sha256": "348fc3120539de0f91ce474466b1c18b2eb0becedfbb227bd1b5cf75af94be1a"
         }
       }
     },
@@ -384,7 +383,7 @@
           "citation": "flow/reports/sta.json",
           "status": "unmet",
           "reason": "check_failed",
-          "content_hash": "sha256:9b7f8459e31b733c85c11a2675bcf7ee5cce4cf6f6a335cde98e56229b6f3172",
+          "content_hash": "sha256:bff5a627e35783df5c446414099ce0f861c242a6127132ecf02219f412d902fe",
           "input_verified": true
         }
       ],
@@ -394,7 +393,7 @@
           "command": null,
           "kind": "sta",
           "check_status": "ok",
-          "content_hash": "sha256:9b7f8459e31b733c85c11a2675bcf7ee5cce4cf6f6a335cde98e56229b6f3172",
+          "content_hash": "sha256:bff5a627e35783df5c446414099ce0f861c242a6127132ecf02219f412d902fe",
           "input_verified": true,
           "exit_status": 0,
           "detail": {
@@ -597,14 +596,14 @@
         "command": null,
         "kind": "erc",
         "check_status": "clean_partial",
-        "content_hash": "sha256:0aa699a4d69e62302143f36e2371c1106e42f4f3509a7691bb2c7f52dbebd984",
+        "content_hash": "sha256:b4ebcbf36b3cefb938d08f188fe6a8812625a79a40e73290c20988e57003a8dc",
         "input_verified": true,
         "exit_status": 0,
         "deck_drift": {
           "state": "current",
           "cited_deck_content_hash": "sha256:293a797ec83ffe99843aefb706a2af006bb4a99ebb918687cc7f4ada0c7fa257",
           "running_deck_content_hash": "sha256:293a797ec83ffe99843aefb706a2af006bb4a99ebb918687cc7f4ada0c7fa257",
-          "cited_klt_version": "0.10.9"
+          "cited_klt_version": "0.10.10"
         },
         "coverage_qualification": {
           "reason": "partial_coverage",
@@ -612,12 +611,12 @@
             {
               "id": "antenna:[\"levels\"]",
               "reason": "missing_antenna_limit",
-              "count": 11265
+              "count": 11643
             }
           ],
-          "skipped_total": 11265,
+          "skipped_total": 11643,
           "skipped_by_reason": {
-            "missing_antenna_limit": 11265
+            "missing_antenna_limit": 11643
           }
         },
         "parts": [
@@ -626,14 +625,14 @@
             "command": null,
             "kind": "erc",
             "check_status": "clean_partial",
-            "content_hash": "sha256:0aa699a4d69e62302143f36e2371c1106e42f4f3509a7691bb2c7f52dbebd984",
+            "content_hash": "sha256:b4ebcbf36b3cefb938d08f188fe6a8812625a79a40e73290c20988e57003a8dc",
             "input_verified": true,
             "exit_status": 0,
             "deck_drift": {
               "state": "current",
               "cited_deck_content_hash": "sha256:293a797ec83ffe99843aefb706a2af006bb4a99ebb918687cc7f4ada0c7fa257",
               "running_deck_content_hash": "sha256:293a797ec83ffe99843aefb706a2af006bb4a99ebb918687cc7f4ada0c7fa257",
-              "cited_klt_version": "0.10.9"
+              "cited_klt_version": "0.10.10"
             },
             "coverage_qualification": {
               "reason": "partial_coverage",
@@ -641,12 +640,12 @@
                 {
                   "id": "antenna:[\"levels\"]",
                   "reason": "missing_antenna_limit",
-                  "count": 11265
+                  "count": 11643
                 }
               ],
-              "skipped_total": 11265,
+              "skipped_total": 11643,
               "skipped_by_reason": {
-                "missing_antenna_limit": 11265
+                "missing_antenna_limit": 11643
               }
             }
           },
@@ -655,20 +654,20 @@
             "command": null,
             "kind": "lvs",
             "check_status": "match",
-            "content_hash": "sha256:0aa699a4d69e62302143f36e2371c1106e42f4f3509a7691bb2c7f52dbebd984",
+            "content_hash": "sha256:b4ebcbf36b3cefb938d08f188fe6a8812625a79a40e73290c20988e57003a8dc",
             "input_verified": true,
             "exit_status": 0,
             "deck_drift": {
               "state": "current",
               "cited_deck_content_hash": "sha256:293a797ec83ffe99843aefb706a2af006bb4a99ebb918687cc7f4ada0c7fa257",
               "running_deck_content_hash": "sha256:293a797ec83ffe99843aefb706a2af006bb4a99ebb918687cc7f4ada0c7fa257",
-              "cited_klt_version": "0.10.9"
+              "cited_klt_version": "0.10.10"
             },
             "reference_drift": {
               "state": "current",
               "reference": "layout/tmds_tx_digital.asbuilt.v",
-              "cited_reference_sha256": "7725ad90c52f5d7c15e19e1af7af3a552c4e26ff7471da281d359120e30bc69f",
-              "current_reference_sha256": "7725ad90c52f5d7c15e19e1af7af3a552c4e26ff7471da281d359120e30bc69f"
+              "cited_reference_sha256": "348fc3120539de0f91ce474466b1c18b2eb0becedfbb227bd1b5cf75af94be1a",
+              "current_reference_sha256": "348fc3120539de0f91ce474466b1c18b2eb0becedfbb227bd1b5cf75af94be1a"
             }
           },
           {

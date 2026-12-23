@@ -15,7 +15,7 @@
         "check": "stream_readable",
         "role": "layout",
         "passed": true,
-        "content_hash": "sha256:0aa699a4d69e62302143f36e2371c1106e42f4f3509a7691bb2c7f52dbebd984"
+        "content_hash": "sha256:b4ebcbf36b3cefb938d08f188fe6a8812625a79a40e73290c20988e57003a8dc"
       },
       {
         "check": "top_cell_non_empty",
@@ -34,9 +34,9 @@
     ]
   },
   "provenance": {
-    "klt_version": "0.10.9",
-    "klt_git_commit": "af4268097dde4c1abbd3bc862dd3fa95b6c5e952",
-    "klt_reinstall_spec": "klayout-tools==0.10.9",
+    "klt_version": "0.10.10",
+    "klt_git_commit": "a798840becfaaf58afc60767ee10e6721539611d",
+    "klt_reinstall_spec": "klayout-tools==0.10.10",
     "klayout_version": "0.30.14",
     "pdk": null,
     "deck": null,
@@ -45,7 +45,7 @@
         "path": "layout/tmds_tx_digital.gds",
         "scope": "repo"
       },
-      "content_hash": "sha256:0aa699a4d69e62302143f36e2371c1106e42f4f3509a7691bb2c7f52dbebd984"
+      "content_hash": "sha256:b4ebcbf36b3cefb938d08f188fe6a8812625a79a40e73290c20988e57003a8dc"
     }
   }
 }

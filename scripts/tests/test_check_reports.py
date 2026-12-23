@@ -22,8 +22,8 @@ sys.path.insert(0, str(REPO_ROOT / "flow"))
 import check_reports  # (import after a sys.path insert, on purpose)
 
 TOP = check_reports.TOP
-COMMIT = "af4268097dde4c1abbd3bc862dd3fa95b6c5e952"
-OTHER_COMMIT = "fb14bda6818d15ea2d2237a94af8dc85ed298500"
+COMMIT = "a798840becfaaf58afc60767ee10e6721539611d"
+OTHER_COMMIT = "af4268097dde4c1abbd3bc862dd3fa95b6c5e952"
 
 
 def failing(checks: check_reports.Checks) -> list[str]:
@@ -45,6 +45,22 @@ def par_generated_clocks() -> list[dict]:
     ]
 
 
+def par_feedback_paths() -> list[dict]:
+    return [
+        {
+            "clock": f"klt_gen_clk_{index}",
+            "from_pin": f"u_ser_{lane}/_47_/Q",
+            "to_pin": f"u_ser_{lane}/_47_/D",
+            "off_tree_pins": [f"u_ser_{lane}/_39_/A"],
+            "setup_slack_before_cts_ns": -0.2,
+            "setup_slack_after_cts_ns": -0.03,
+            "setup_slack_after_repair_ns": 0.01,
+            "cts_changed_slack": True,
+        }
+        for index, lane in enumerate(("0", "1", "2", "clk"))
+    ]
+
+
 def par_request() -> dict:
     return json.loads(
         (REPO_ROOT / "flow" / "request-par.json").read_text(encoding="utf-8")
@@ -56,6 +72,11 @@ def par_report() -> dict:
         "status": "ok",
         "stage_reached": "route",
         "generated_clocks": par_generated_clocks(),
+        "stages": [
+            {"name": "place"},
+            {"name": "cts", "feedback_paths": par_feedback_paths()},
+            {"name": "route"},
+        ],
         "timing_coverage": {
             "unclocked_registers": 0,
             "corner_sweep_excludes_unclocked_registers": False,
@@ -238,6 +259,46 @@ def sta_report(template: dict | None = None) -> dict:
     }
 
 
+def divider_input_report() -> dict:
+    """The probe's two corners, one entry per path, `with` never the one read."""
+    return {
+        "sdc_drift": {
+            "status": "drift",
+            "mismatches": [
+                {
+                    "command": "set_multicycle_path",
+                    "bound": bound,
+                    key: start,
+                    "to": endpoint,
+                    "request_value": 1,
+                    "sdc_value": None,
+                }
+                for key, start, endpoint in check_reports.DIVIDER_INPUT_PATHS
+                for bound in ("setup", "hold")
+            ],
+            "unchecked": copy.deepcopy(SDC_UNCHECKED),
+        },
+        "clock_mode": "propagated",
+        "corners": [
+            {
+                "corner": name,
+                "multicycle_paths": [
+                    {
+                        "index": index,
+                        key: start,
+                        "to": endpoint,
+                        "setup_slack_ns": {"with": 9.0, "without": 0.1},
+                    }
+                    for index, (key, start, endpoint) in enumerate(
+                        check_reports.DIVIDER_INPUT_PATHS
+                    )
+                ],
+            }
+            for name in check_reports.DIVIDER_INPUT_CORNERS
+        ],
+    }
+
+
 def lvs_report() -> dict:
     return {
         "status": "match",
@@ -408,6 +469,124 @@ class PlaceAndRouteGate(unittest.TestCase):
         checks = check_reports.Checks()
         check_reports.check_place_and_route(report, par_request(), checks)
         self.assertIn("par/timing_coverage", failing(checks))
+
+
+    def test_negative_control_divider_feedback_buffered_by_its_own_tree(self) -> None:
+        # klt before klayout-tools#10098 has no such field, and a load the
+        # engine could not detach comes back with nothing kept off the tree
+        no_field = par_report()
+        del no_field["stages"][1]["feedback_paths"]
+        on_tree = par_report()
+        on_tree["stages"][1]["feedback_paths"][2]["off_tree_pins"] = []
+        one_missing = par_report()
+        del one_missing["stages"][1]["feedback_paths"][0]
+        unmeasured = par_report()
+        unmeasured["stages"][1]["feedback_paths"][3]["setup_slack_after_repair_ns"] = None
+        for label, report in (
+            ("no field", no_field),
+            ("on the tree", on_tree),
+            ("one divider missing", one_missing),
+            ("unmeasured", unmeasured),
+        ):
+            with self.subTest(label):
+                checks = check_reports.Checks()
+                check_reports.check_place_and_route(report, par_request(), checks)
+                self.assertEqual(failing(checks), ["par/divider_feedback_off_tree"])
+
+    def test_in_flow_feedback_slack_is_reported_and_not_gated(self) -> None:
+        # the in-flow number is a placement estimate; klt sta is the timing
+        report = par_report()
+        report["stages"][1]["feedback_paths"][0]["setup_slack_after_repair_ns"] = -0.01
+        checks = check_reports.Checks()
+        check_reports.check_place_and_route(report, par_request(), checks)
+        self.assertEqual(failing(checks), [])
+
+
+class DividerInputsGate(unittest.TestCase):
+    def run_probe(self, report: dict) -> check_reports.Checks:
+        checks = check_reports.Checks()
+        check_reports.check_divider_inputs(report, checks)
+        return checks
+
+    def entry(self, report: dict, corner_index: int = 0, path: int = 5) -> dict:
+        return report["corners"][corner_index]["multicycle_paths"][path]
+
+    def test_passes_and_states_both_paths_into_every_divider(self) -> None:
+        checks = self.run_probe(divider_input_report())
+        self.assertEqual(failing(checks), [])
+        text = "\n".join(detail for _, _, detail in checks.rows)
+        for _, start, endpoint in check_reports.DIVIDER_INPUT_PATHS:
+            self.assertEqual(text.count(f"{start} -> {endpoint} +0.100 ns"), 2)
+
+    def test_negative_control_either_path_alone_fails_its_corner(self) -> None:
+        # path 4 is lane 2's toggle loop, path 5 the reset release into the same pin
+        for path in (4, 5):
+            with self.subTest(path=path):
+                report = divider_input_report()
+                self.entry(report, 1, path)["setup_slack_ns"]["without"] = -0.001
+                self.assertEqual(
+                    failing(self.run_probe(report)),
+                    ["divider_inputs/ss_100C_1v60/timing"],
+                )
+
+    def test_the_slack_read_is_the_one_without_the_exception(self) -> None:
+        report = divider_input_report()
+        self.entry(report)["setup_slack_ns"] = {"with": 5.0, "without": -0.2}
+        self.assertEqual(
+            failing(self.run_probe(report)), ["divider_inputs/ss_n40C_1v60/timing"]
+        )
+
+    def test_negative_control_an_unmeasured_path_is_not_a_pass(self) -> None:
+        def unmeasured(value):
+            return lambda report: self.entry(report)["setup_slack_ns"].update(without=value)
+
+        def drop_corner(report):
+            del report["corners"][1]
+
+        def drop_entry(report):
+            del report["corners"][0]["multicycle_paths"][3]
+
+        def other_startpoint(report):
+            self.entry(report)["from_port"] = "clk_pix"
+
+        for label, edit in (
+            ("null", unmeasured(None)),
+            ("infinite", unmeasured(float("inf"))),
+            ("corner", drop_corner),
+            ("entry", drop_entry),
+            ("startpoint", other_startpoint),
+        ):
+            with self.subTest(label):
+                report = divider_input_report()
+                edit(report)
+                checks = self.run_probe(report)
+                self.assertEqual(failing(checks), ["divider_inputs/measured"])
+                self.assertFalse(
+                    [name for name, *_ in checks.rows if name.endswith("/timing")]
+                )
+
+    def test_negative_control_another_constraint_set(self) -> None:
+        def ideal_clock(report):
+            report["clock_mode"] = "ideal"
+
+        def drifted_input_delay(report):
+            report["sdc_drift"]["mismatches"].append(
+                {"command": "set_input_delay", "bound": "max", "to": "rst"}
+            )
+
+        def two_cycle_selection(report):
+            report["sdc_drift"]["mismatches"][0]["request_value"] = 2
+
+        def io_line_unchecked(report):
+            report["sdc_drift"]["unchecked"].append({"command": "set_input_delay"})
+
+        for edit in (ideal_clock, drifted_input_delay, two_cycle_selection, io_line_unchecked):
+            with self.subTest(edit.__name__):
+                report = divider_input_report()
+                edit(report)
+                self.assertEqual(
+                    failing(self.run_probe(report)), ["divider_inputs/sdc_of_record"]
+                )
 
 
 class StaGate(unittest.TestCase):
@@ -813,7 +992,15 @@ class Toolchain(unittest.TestCase):
     def reports(self):
         return {
             stage: {"provenance": {"klt_git_commit": COMMIT}}
-            for stage in ("synthesize", "place_and_route", "sta", "lvs", "drc", "erc")
+            for stage in (
+                "synthesize",
+                "place_and_route",
+                "sta",
+                "sta_divider_inputs",
+                "lvs",
+                "drc",
+                "erc",
+            )
         }
 
     def test_passes(self) -> None:
@@ -860,6 +1047,10 @@ class CommittedEvidence(unittest.TestCase):
             name
             for name in check_reports.CORNERS
             if f"[FAIL] sta/{name}/timing:" in text
+        ] + [
+            name
+            for name in check_reports.DIVIDER_INPUT_CORNERS
+            if f"[FAIL] divider_inputs/{name}/timing:" in text
         ]
         self.assertEqual(code, 1 if failing_corners else 0)
         if failing_corners:
@@ -909,6 +1100,30 @@ class CommittedEvidence(unittest.TestCase):
                     )
                     self.assertIn("timing verdict: unavailable", output)
                     self.assertNotIn(f"sta/{first['corner']}/timing:", output)
+
+    def test_failing_or_unmeasured_divider_input_is_a_verdict_of_its_own(self) -> None:
+        for value, enforced, integrity, verdict in (
+            (-0.02, 1, 0, "FAILS the required classes at ss_n40C_1v60 (divider inputs)"),
+            (None, 1, 1, "unavailable because the divider inputs were not measured"),
+        ):
+            for enforce_timing in (False, True):
+                with self.subTest(value=value, enforce_timing=enforce_timing):
+                    reports = check_reports.load_reports()
+                    reports["sta"]["corners"] = sta_report()["corners"]
+                    probe = divider_input_report()
+                    probe["corners"][0]["multicycle_paths"][0]["setup_slack_ns"][
+                        "without"
+                    ] = value
+                    reports["sta_divider_inputs"].update(probe)
+                    with (
+                        patch.object(check_reports, "load_reports", return_value=reports),
+                        contextlib.redirect_stdout(io.StringIO()) as out,
+                    ):
+                        code = check_reports.run(enforce_timing)
+                    self.assertEqual(
+                        code, enforced if enforce_timing else integrity, out.getvalue()
+                    )
+                    self.assertIn(f"timing verdict: {verdict}", out.getvalue())
 
     def test_negative_divider_slack_changes_only_the_timing_verdict(self) -> None:
         report = sta_report()
