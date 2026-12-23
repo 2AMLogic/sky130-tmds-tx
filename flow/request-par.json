@@ -13,12 +13,24 @@
     "each on its divide-by-two register's Q pin, in klt sta's shape and at",
     "the reset-defined phase of flow/request-sta-tmds_tx_digital.json:",
     "edges [3, 5, 7] of clk_bit, rising one bit period after the clk_pix",
-    "edge. On the pinned klt (v0.10.9, klayout-tools#10034) that makes",
-    "each divider output a CTS root and brings its registers into",
-    "repair_timing and the in-flow corner sweep; the response's",
-    "generated_clocks[] and timing_coverage are the evidence, and",
-    "flow/check_reports.py gates on them. On the previous pin the key was",
-    "refused, so those domains had no clock tree.",
+    "edge. That makes each divider output a CTS root and brings its",
+    "registers into repair_timing and the in-flow corner sweep",
+    "(klayout-tools#10034), with the divider's own feedback load kept off",
+    "its tree (klayout-tools#10098); the response's generated_clocks[],",
+    "timing_coverage and stages[cts].feedback_paths are the evidence, and",
+    "flow/check_reports.py gates on them.",
+    "input_delay_ns is the arrival of rst in the STA request, 0.5 ns after",
+    "the clk_pix edge, so repair_timing times the reset release into each",
+    "divider, which has one bit period. Without it that path routed through",
+    "two weak buffers and missed setup at ss_n40C_1v60. The field is one",
+    "value for every input, relative to the first clock listed",
+    "(klayout-tools#10678): hence clk_pix first, and hence the pixel inputs",
+    "are timed here from 0.5 ns, not from their 2.0 ns budget. klt sta",
+    "times them at 2.0 ns.",
+    "setup_margin_ns makes repair_timing aim 0.1 ns past zero, because its",
+    "placement parasitics flattered the divider loops by 0.05 to 0.06 ns",
+    "against the extracted SPEF. Neither field relaxes a constraint: the",
+    "sign-off constraints are the STA request's and did not change.",
     "pdk.corner stays the slowest shipped corner: it is the only liberty",
     "repair_timing sees, so every timed domain is sized for it. max_fanout",
     "and max_transition bound the nets that are not clocks; 50 %",
@@ -88,12 +100,12 @@
   "constraints": {
     "clocks": [
       {
-        "port": "clk_bit",
-        "period_ns": 1.3468013468
-      },
-      {
         "port": "clk_pix",
         "period_ns": 13.468013468
+      },
+      {
+        "port": "clk_bit",
+        "period_ns": 1.3468013468
       }
     ],
     "generated_clocks": [
@@ -134,8 +146,10 @@
         ]
       }
     ],
+    "input_delay_ns": 0.5,
     "max_fanout": 10,
-    "max_transition_ns": 0.35
+    "max_transition_ns": 0.35,
+    "setup_margin_ns": 0.1
   },
   "seed": 1,
   "target_stage": "route",

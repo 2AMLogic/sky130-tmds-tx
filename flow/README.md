@@ -7,28 +7,28 @@ the JSON envelope klt printed for it, unedited, under `reports/`.
 
 **Read this first: the physical gates are closed and the timing gate is
 not.** The block routes, is DRC-clean, matches its gate-level netlist including
-power, and has one electrical island per supply. Clock trees on the four
-generated half-rate clocks closed the eight half-rate select paths that
-previously failed at `ss_n40C_1v60`. Recovery of the other three paths
-(reset release into the dividers) is unverified at the two slow corners.
-Timing closes at the four `tt` and `ff` corners. At `ss_n40C_1v60` and
-`ss_100C_1v60` the four divide-by-two loops fail setup. Each generated
-clock tree buffers its divider's feedback gate, and at 1.6 V the two
-inserted stages exceed the loop's timing budget.
-Nothing in this directory relaxes a clock or a spec value to get there.
+power, and has one electrical island per supply. Timing closes at five of the
+six corners. At `ss_n40C_1v60` three of the four divide-by-two toggle loops
+miss setup, by 0.017, 0.060 and 0.082 ns; every other required path passes,
+the reset release into all four dividers included. The place-and-route
+options tried here moved those loops by a few hundredths of a nanosecond and
+did not close them, so the choice of an RTL or partition change goes back to
+the operator (issue #5). Nothing in this directory relaxes a clock or a spec
+value to get there.
 
 ## What is here
 
 | File | Stage | What it is |
 |---|---|---|
 | `request-synth-tmds_tx_digital.json` | `klt synthesize` | Yosys + ABC mapping to `sky130_fd_sc_hd`, both input clocks declared |
-| `request-par.json` | `klt place-and-route` | OpenROAD floorplan to route, PDN on met1/met4/met5, the four generated half-rate clocks declared so each gets a clock tree, repaired at the slowest corner |
+| `request-par.json` | `klt place-and-route` | OpenROAD floorplan to route, PDN on met1/met4/met5, the four generated half-rate clocks declared so each gets a clock tree, the reset's arrival declared so its release is timed, repaired at the slowest corner to a 0.1 ns margin |
 | `request-sta-tmds_tx_digital.json` | `klt sta` | One routed DEF at six corners, propagated clocks, the four generated half-rate clocks, no timing exception; `report_instances` measures the handoff and the divider loops |
+| `request-sta-divider-inputs.json` | `klt sta` | The same constraints on the same DEF and SPEF at the two slow corners, plus one path selection per startpoint of each divider's D (its toggle loop, and `rst`), so neither path hides the other |
 | `tmds_tx_digital.sdc` | (compared by `klt sta`) | The constraints of record; `sdc_check` compares every line but the generated-clock and propagated-clock commands |
 | `request-lvs-tmds_tx_digital.json` | `klt lvs` | Gate-level LVS against the as-built netlist, with the power/ground half of the compare |
 | `request-drc-tmds_tx_digital.json` | `klt drc` | klt's curated sky130 rule deck on the routed GDS |
 | `reports/erc-supply-spec.json` | `klt erc` | Supply spec generated from the P&R report by `klt erc --pnr-response` |
-| `run_flow.py` | driver | Runs the stages in order, writes `reports/`, refuses to run on the wrong klt, stale selectors, or a P&R request that declares other clocks than the STA request |
+| `run_flow.py` | driver | Runs the stages in order, writes `reports/`, refuses to run on the wrong klt, stale selectors, a P&R request that declares other clocks or another reset arrival than the STA request, or a divider-input probe that is not the STA request plus its selections |
 | `check_reports.py` | gate | Reads the committed reports and asserts each gate; stdlib, no klt, no PDK (runs in CI) |
 | `reports/*.json`, `reports/*.json.gz` | evidence | The envelopes. LVS and ERC are klt-written deterministic gzip (megabytes of per-net and per-gate tables) |
 
@@ -39,26 +39,28 @@ file and `klt <stage> --check` can re-verify it by hash.
 ## Running it
 
 ```bash
-KLT="uvx --from klayout-tools==0.10.9 klt" PDK=sky130A python3 flow/run_flow.py   # everything, ~7 minutes
-KLT="uvx --from klayout-tools==0.10.9 klt" PDK=sky130A python3 flow/run_flow.py --from sta  # reuse flow/build/ and layout/
-KLT="uvx --from klayout-tools==0.10.9 klt" PDK=sky130A python3 flow/run_flow.py --timing-gate  # also exit 1 on the timing verdict
-KLT="uvx --from klayout-tools==0.10.9 klt" PDK=sky130A python3 flow/run_flow.py --check  # klt --check over the reports, no re-run
-python3 flow/check_reports.py                      # the gate, on the committed reports
+export KLT="uvx --from $(jq -r .klt_install layout/toolchain.json) klt" PDK=sky130A
+python3 flow/run_flow.py                # everything, ~8 minutes
+python3 flow/run_flow.py --from sta     # reuse flow/build/ and layout/
+python3 flow/run_flow.py --timing-gate  # also exit 1 on the timing verdict
+python3 flow/run_flow.py --check        # klt --check over the reports, no re-run
+python3 flow/check_reports.py           # the gate, on the committed reports (no klt)
 ```
 
 `--check` is the cheap verification: each `klt <stage> --check` re-hashes the
 committed inputs its report names and compares them with what was recorded,
 with no engine re-run. It works from a clean checkout (it stages the
 committed synthesized netlist where the P&R report expects its input), and
-at the commit this record was taken on all six stages report `match`.
+at the commit this record was taken on all seven reports read `match`.
 `check_reports.py` needs no klt at all and is what CI runs.
 
 `run_flow.py` checks the `klt` pin first (`layout/toolchain_pin.py`) and
 stops if the build on `$PATH` is not the pinned commit. The pin is the klt
-`0.10.9` release (`af4268097dde`), and the lines above run it from a
-throwaway `uvx` environment rather than the host's provisioned `klt`, which is
-a later development build. A host whose `klt` has moved on is the case the
-pin guards: point `KLT` at the pinned build rather than editing the pin.
+`v0.10.10` release (`a798840becfa`), and the lines above build that commit in
+a throwaway `uvx` environment rather than use the host's provisioned `klt`,
+which is a later development build. A host whose `klt` has moved on is the
+case the pin guards: point `KLT` at the pinned build rather than editing the
+pin.
 
 If `$PDK_ROOT` is unset the driver resolves it the way `klt` will and
 exports it, because the containerised `openroad` only sees that mount
@@ -71,7 +73,7 @@ toolchain or the selectors could not run.
 
 ## The verdict of this record
 
-Toolchain: klt `af4268097dde` (`0.10.9`, `layout/toolchain.json`), OpenROAD
+Toolchain: klt `a798840becfa` (`v0.10.10`, `layout/toolchain.json`), OpenROAD
 `26Q3-1510-g6cb3f2b704`, Yosys `0.67+post`, open_pdks
 `f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7` (sky130A, recorded in every
 report's `provenance.pdk`; this repository pins the klt commit, not the PDK).
@@ -79,16 +81,15 @@ report's `provenance.pdk`; this repository pins the klt commit, not the PDK).
 | Gate | Where it is read | Result |
 |---|---|---|
 | Synthesis maps cleanly | `reports/synthesize.json` | 1013 cells, 10 527.6 um² (5 805.6 um² sequential), 276 registers; no latches, loops or multi-driven nets |
-| P&R with a PDN, and with the generated clocks | `power.pdn`, `power.tapcell_master`, `generated_clocks[]`, `timing_coverage` in `reports/place-and-route.json` | `true`, `sky130_fd_sc_hd__tapvpwrvgnd_1` at 14 um pitch, 270 tapcells, 1838 fillers; die 23 441.1 um², core 20 494.7 um²; four generated clocks of 2.6936 ns with 14 registers each, 0 registers no declared clock reaches; routing DRC 0, antenna 0 |
-| Timing, six corners | `reports/sta.json` | With zero clock uncertainty and no timing derate, **fails at `ss_n40C_1v60` and `ss_100C_1v60`** (the four divider loops at each, below) and is nonnegative at both `tt` and both `ff` corners |
+| P&R with a PDN, and with the generated clocks | `power.pdn`, `power.tapcell_master`, `generated_clocks[]`, `timing_coverage` in `reports/place-and-route.json` | `true`, `sky130_fd_sc_hd__tapvpwrvgnd_1` at 14 um pitch, 270 tapcells, 1760 fillers; die 23 441.1 um², core 20 494.7 um²; four generated clocks of 2.6936 ns with 14 registers each, 0 registers no declared clock reaches; each divider's feedback load off its own tree; routing DRC 0, antenna 0 |
+| Timing, six corners | `reports/sta.json`, `reports/sta-divider-inputs.json` | With zero clock uncertainty and no timing derate, **fails at `ss_n40C_1v60`** (three divider loops, below) and is nonnegative at the five other corners |
 | Gate-level LVS | `status` and `power_connectivity.status` in `reports/lvs.json.gz` | `match` and `match`; `expected_nets` VPWR to VDD and VGND to VSS, nothing unchecked |
 | DRC | `status` in `reports/drc.json` | `clean`, 0 violations, 106 rules over 20 layers (klt's curated deck, a partial transcription of the PDK's) |
 | ERC supply read | `erc_status`, `nets[]`, `erc_coverage` in `reports/erc.json.gz` | `clean`, 0 findings; VDD, VSS, VPWR and VGND each one island; `erc.missing_tie:["nwell_tap"]` checked; stackup li1 to met5 covers every strap layer |
 
-The routed block is larger than the previous record by what the clock trees
-cost: 23 538 um of wire (was 21 526), 3454 placed components (was 3465, the
-fillers give up their rows to the tree buffers), 64.7 % utilization and
-3.42 mW estimated (was 3.33).
+Against the previous record (klt 0.10.9) the route has 23 938 um of wire (was
+23 538), 3407 placed components (was 3454), 66.2 % utilization (was 64.7) and
+3.49 mW estimated (was 3.42).
 
 ### Timing, corner by corner
 
@@ -104,68 +105,107 @@ into each divide-by-two register's D pin: its own toggle loop (`Q -> NOR ->
 D`, the only logic on the 742.5 MHz clock) or the reset release into the same
 pin, whichever is worse.
 
-| Corner | Handoff setup / hold | Divider input setup / hold | Reported failing endpoints on required paths |
+| Corner | Handoff setup / hold | Divider input setup / hold | Failing endpoints on required paths |
 |---|---|---|---|
-| `ss_n40C_1v60` | +0.552 / +1.382 | **-0.465** / +0.678 | **4**: the divider toggle loops |
-| `ss_100C_1v60` | +0.747 / +1.416 | **-0.250** / +0.640 | **4**: the divider toggle loops |
-| `tt_025C_1v80` | +1.042 / +1.374 | +0.435 / +0.571 | 0 |
-| `tt_100C_1v80` | +1.062 / +1.378 | +0.457 / +0.561 | 0 |
-| `ff_n40C_1v95` | +1.166 / +1.359 | +0.577 / +0.419 | 0 |
-| `ff_100C_1v95` | +1.175 / +1.363 | +0.594 / +0.425 | 0 |
+| `ss_n40C_1v60` | +0.450 / +1.536 | **-0.082** / +0.451 | **3**: the toggle loops of lanes 0, 1 and 2 |
+| `ss_100C_1v60` | +0.638 / +1.563 | +0.129 / +0.455 | 0 |
+| `tt_025C_1v80` | +0.985 / +1.449 | +0.612 / +0.472 | 0 |
+| `tt_100C_1v80` | +1.002 / +1.456 | +0.632 / +0.465 | 0 |
+| `ff_n40C_1v95` | +1.130 / +1.407 | +0.702 / +0.302 | 0 |
+| `ff_100C_1v95` | +1.135 / +1.417 | +0.719 / +0.299 | 0 |
 
-At the four corners that pass, the worst path into a divider's D is the reset
-release (`rst -> u_ser_2/_47_/D`), so each toggle loop there has at least
-that much setup margin. The six corners are every `sky130_fd_sc_hd` corner
-the ratified supply and temperature range maps onto (1.8 V +/- 10 %, -40 to
-125 C): slow, typical and fast process at two points each. `ss_n40C_1v60` is
-the worst one; at 1.6 V this library is slower cold than hot.
+The six corners are every `sky130_fd_sc_hd` corner the ratified supply and
+temperature range maps onto (1.8 V +/- 10 %, -40 to 125 C): slow, typical and
+fast process at two points each. `ss_n40C_1v60` is the worst one; at 1.6 V
+this library is slower cold than hot.
 
-**The failing paths: the divider toggle loops.** `u_ser_2/_47_/Q ->
-u_ser_2/_47_/D`, setup **-0.465** at `ss_n40C_1v60` (-0.465 to -0.289 on the
-four lanes; -0.250 to -0.114 at `ss_100C_1v60`). The loop is Q through the
-NOR that combines it with `rst` back into its own D, one bit period long. The
-clock tree the flow now builds on `clk_half_2` starts at that Q, and the
-NOR's input is a load on the clock net like any other, so TritonCTS buffers
-it: the routed netlist reads `Q -> clkbuf_0_clk_half_2 -> clkbuf_1_0__f_clk_half_2
--> nor2_1 -> D`, two `buf_4` stages for a single gate input. The stage
-delays at `ss_n40C_1v60` are 0.667 (clock-to-Q) + 0.306 + 0.269 + 0.356 (NOR)
-+ 0.214 (setup) = 1.812 ns against a 1.347 ns period. Without the two
-buffers the loop has +0.110 ns; with them, -0.465. No buffer in the library
-recovers it: from the library's own tables at this corner the smallest,
-`buf_1` and `clkbuf_1`, still cost 0.17 to 0.31 ns each for a 2 fF load
-depending on the input slew, against the 0.110 ns the loop has to spare. The
-flow cannot repair it either: `repair_timing` for setup runs before CTS, when
-the loop has no tree in it, and the `cts` stage runs only `repair_timing
--hold`. The fix is in the RTL or the partition (a divider whose feedback
-does not ride the clock net, or a clock tree that leaves that one load
-unbuffered, klayout-tools#10098), which is why it is recorded and returned,
-not iterated.
+**Both paths into each divider.** Two required paths end at every
+divide-by-two register's D, the toggle loop and the release of `rst`, and a
+worst-path report names only the worse one. `reports/sta-divider-inputs.json`
+measures each of them after `read_spef` at both slow corners. Setup slack:
 
-**Recovery of the eleven previous setup failures at `ss_n40C_1v60`.**
+| Endpoint | Startpoint | `ss_n40C_1v60` | `ss_100C_1v60` |
+|---|---|---|---|
+| `u_ser_0/_47_/D` | `u_ser_0/_47_` (loop) | **-0.017** | +0.183 |
+| `u_ser_0/_47_/D` | `rst` | +0.307 | +0.456 |
+| `u_ser_1/_47_/D` | `u_ser_1/_47_` (loop) | **-0.060** | +0.147 |
+| `u_ser_1/_47_/D` | `rst` | +0.517 | +0.646 |
+| `u_ser_2/_47_/D` | `u_ser_2/_47_` (loop) | **-0.082** | +0.129 |
+| `u_ser_2/_47_/D` | `rst` | +0.240 | +0.414 |
+| `u_ser_clk/_47_/D` | `u_ser_clk/_47_` (loop) | +0.034 | +0.216 |
+| `u_ser_clk/_47_/D` | `rst` | +0.295 | +0.447 |
 
-- The eight half-rate register-to-register select paths (`u_ser_x/_49_/Q ->
-  u_ser_x/_5?_/D`, -0.260 to -0.230 before) now have setup margin of at least **+0.022** at
-  `ss_n40C_1v60`, +0.416 at `ss_100C_1v60`. The 0.29 ns of skew that tipped
-  them over came from a clock with no tree; the skew across all six clocks
-  is now 0.035 ns at that corner, and `repair_timing`, seeing the domain for
-  the first time, sizes its cells for the slow corner.
-- The three reset-release paths ran from `rst` to `u_ser_0/_47_/D`,
-  `u_ser_2/_47_/D` and `u_ser_clk/_47_/D` (-0.105 to -0.080 ns before).
-  At both slow corners, klt reports the feedback loop as the worst setup
-  path into each of those pins. Both `instance_paths` and
-  `violating_endpoints` select that loop. Recovery of the three reset paths
-  remains unverified until post-SPEF setup slack is measured from `rst` to
-  each pin at both corners.
+**What the clock tree does to the loops now.** On the pinned klt each loop's
+one feedback load, the A pin of the NOR `u_ser_x/_39_`, stays on the
+divider's own net and off the tree the divider drives. The P&R report's
+`stages[cts].feedback_paths` gives the in-flow setup slack at
+`ss_n40C_1v60`, from placement parasitics:
+
+| Loop | Before CTS | After CTS | After repair | Extracted (above) |
+|---|---|---|---|---|
+| `u_ser_0` | -0.203 | +0.007 | +0.038 | -0.017 |
+| `u_ser_1` | -0.203 | -0.028 | +0.011 | -0.060 |
+| `u_ser_2` | -0.203 | -0.043 | -0.003 | -0.082 |
+| `u_ser_clk` | -0.203 | +0.076 | +0.084 | +0.034 |
+
+The previous record had -0.465 to -0.289 ns on the same loops with two tree
+buffers inside each.
+
+**Why the loops still fail.** Of lane 2's 1.347 ns, the divider's own
+clock-to-Q and setup take 1.249 ns and the NOR 0.180. The divider is a
+`dfxtp_1`, and its Q drives the root buffer of its clock tree as well as the
+NOR. From the library's table at this corner its clock-to-Q grows by about
+14 ps per fF, and the extracted wire on that net is 7.3 fF on the lane that
+passes against 8.7 to 10.5 fF on the three that fail. The loops therefore
+pass or fail on where the root buffer lands.
+
+**Three routes were taken on this pin**, all with the same netlist,
+floorplan, seed and sign-off constraints. Setup at `ss_n40C_1v60`:
+
+| P&R request | Loops 0 / 1 / 2 / clk | `rst` paths, worst | Other required failures |
+|---|---|---|---|
+| As in the previous record (committed as `e8834e0`) | -0.055 / +0.007 / -0.056 / +0.017 | -0.171 (three fail) | none |
+| Plus `input_delay_ns` 0.5 (not committed) | -0.025 / -0.069 / -0.066 / +0.009 | +0.265 | one half-rate select path, -0.010 |
+| Plus `setup_margin_ns` 0.1 (**this record**) | -0.017 / -0.060 / -0.082 / +0.034 | +0.240 | none |
+
+- *The reset release* failed on the first route because the P&R request
+  never said when `rst` arrives. `repair_timing` did not see the path, and
+  `repair_design` split the net's fanout over two `buf_2` in series. With the
+  STA request's own 0.5 ns declared, all four paths pass at both slow
+  corners, which also settles the three reset paths the previous record left
+  unmeasured.
+- *The loops* moved by at most 0.076 ns between routes, in both directions.
+  Asking repair for 0.1 ns of margin did not produce it. More routes might
+  land one on the right side of zero, but only by a few picoseconds and with
+  zero clock uncertainty, so none was looked for.
+
+**What an RTL or partition change would have to buy.** These are estimates
+from the library's clock-to-Q tables at the loads extracted above, not
+timing runs:
+
+- *A feedback register of its own.* A second register with the same D, whose
+  Q drives only the NOR, takes the clock tree's root off the loop. At 5 to
+  7 fF the four loops would sit at about +0.05 to +0.13 ns. It costs one
+  register per lane and an RTL change in a file pinned from another
+  repository (`../REUSE.md`).
+- *A stronger divider* (`dfxtp_2`) alone leaves lane 2 at about zero.
+- *Another partition*: the divide-by-two moves to the custom domain, or the
+  block takes a half-rate clock directly, which `../spec/target-spec.md`
+  section 2.6 compares. Only this option also removes the minimum pulse width
+  finding below, which is on the 742.5 MHz clock pins and not on the loop.
+
+**The half-rate select paths** (`u_ser_x/_49_/Q -> u_ser_x/_5?_/D`) have at
+least +0.031 ns at `ss_n40C_1v60` and +0.419 ns at `ss_100C_1v60`.
 
 **One electrical check fails and is reported, not gated.** At
 `ss_n40C_1v60` the library's minimum pulse width is violated on the four
-divider clock pins (4 pins, worst `u_ser_1/_47_/CLK`, -0.120 ns); it was
-already so in the previous record and went unmentioned there. The 742.5 MHz
-clock gives those pins a 0.673 ns half period against a 0.454 ns minimum,
-and `spec/target-spec.md`'s first-order budget leaves the 0.219 ns between
-them for duty distortion and buffer skew. Which stage of the `clk_bit` tree
-spends it is not analysed here. `max_transition`, `max_capacitance` and
-`min_period` are clean against the library limits at every corner.
+divider clock pins (worst -0.122 ns), as in both previous records. The
+742.5 MHz clock gives those pins a 0.673 ns half period against a 0.454 ns
+minimum, and `spec/target-spec.md`'s first-order budget leaves the 0.219 ns
+between them for duty distortion and buffer skew. Which stage of the
+`clk_bit` tree spends it is not analysed here. `max_transition`,
+`max_capacitance` and `min_period` are clean against the library limits at
+every corner.
 
 ## What the STA constrains, and how to read it
 
@@ -192,13 +232,10 @@ declaration took (`generated_clocks[]`, `timing_coverage.unclocked_registers:
 clocks, each 2.693603 ns with 14 clocked registers, every register clocked.
 
 **Each generated clock carries its traced source insertion.** OpenSTA
-propagates `clk_bit` through the divider: the launch line of every toggle
-path at `ss_n40C_1v60` reads `clock source latency 1.038582`, which is the
-`clk_bit` tree's 0.371 ns to that divider plus its 0.667 ns clock-to-Q, and
-every `generated_clocks` row has `warnings: []` (no `STA-1062`). The
-previous record stated that these clocks carried no source insertion
-(klayout-tools#10035, since closed with an explicit `source_latency_ns`);
-this record sets none and needs none.
+propagates `clk_bit` through the divider, so each half-rate clock starts at
+its divider's `clk_bit` insertion plus clock-to-Q. Every `generated_clocks`
+row has `warnings: []` (no `STA-1062`). This record sets no
+`source_latency_ns` and needs none.
 
 **The handoff is timed conservatively, and the request carries no timing
 exception.** The `sh` register loads on the second `clk_half` edge after the
@@ -210,11 +247,18 @@ measured through `report_instances` instead: the worst path out of each of
 the thirty character bit registers is the handoff into its shift register,
 and the worst path into each divide-by-two register's D is its own loop or
 the reset release. `check_reports.py` gates on those numbers, setup and
-hold, and `run_flow.py` refuses any `multicycle_paths` entry. The previous
-record selected the same paths with two such entries; klt measures an
-entry's slack before `read_spef`, so those numbers carried no wire
-parasitics (klayout-tools#10097), and the entries' hold multiplier relaxed
-the very hold checks they were there to report.
+hold, and `run_flow.py` refuses any `multicycle_paths` entry in this request.
+
+**The divider-input probe is a second request for that reason.** klt has no
+read-only query for one startpoint into one endpoint
+(klayout-tools#10679), so `request-sta-divider-inputs.json` selects each path
+with a single-cycle `multicycle_paths` entry (`setup: 1, hold: 1`). The
+number read is `setup_slack_ns.without`, from a session where that entry was
+never applied. `run_flow.py` refuses the probe if anything but the corners,
+the reporting fields and those eight entries differs from the STA request.
+`check_reports.py` requires `sdc_check` to find exactly those entries as the
+difference from the SDC of record. Its hold numbers in the main session are
+relaxed by the entries and are not read.
 
 **I/O budgets are assumptions, not ratified requirements.** Nothing in
 `spec/` says when the pixel inputs arrive or what the final multiplexer of
@@ -242,20 +286,21 @@ neither is a path the design relies on.** Both are listed by
 - *The sampler's coincident sample.* `pix_d` samples `clk_pix` on every
   `clk_half` edge. Five bit periods after each `clk_pix` edge, a `clk_half`
   edge coincides with `clk_pix`'s falling edge, and STA reports a hold
-  violation on `clk_pix -> u_ser_x/_48_/D` at every corner (-0.39 to -1.28)
+  violation on `clk_pix -> u_ser_x/_48_/D` at every corner (-0.34 to -1.24)
   because the data transition lands in the capture window by construction.
   That sample is a functional don't-care: `pix_edge` is `pix_d & ~pix_dd`,
   and at that edge `pix_dd` is already 1, so whatever `pix_d` captures
   there, the next load still happens on the correct edge. The samples the
   design does rely on (one and three bit periods after the `clk_pix` edge,
   a full bit period from the nearest transition) pass: setup is never
-  violated, and reset recovery on the same registers has +0.945 ns or more.
+  violated, and reset recovery on the same registers has +0.834 ns or more
+  (+0.600 ns or more on every half-rate register).
   A sign-off SDC would except the coincident pair alone; the pinned klt can
   (`false_path_edges`, klayout-tools#10036), and this record does not,
   because that is a change to the constraints of record outside the scope
   of the re-run.
 - *Reset removal against a stopped clock.* The removal check on the
-  half-rate registers' `RESET_B` (-0.02 to -0.82 at the `ss` corners) is
+  half-rate registers' `RESET_B` (-0.01 to -0.07 at `ss_n40C_1v60`) is
   taken against a `clk_half` edge that STA's periodic clock places just
   after the release. No such edge exists: the divider holds `clk_half` low
   while `rst` is asserted. Recovery on the same pins, the check that
@@ -276,9 +321,9 @@ three.
   observation length, not edge-to-edge deviation, and `klt sta` applies an
   uncertainty to the primary clock alone. The margins above are therefore
   the whole budget a source and a derate model have to fit in: at
-  `ss_n40C_1v60` the handoff has +0.552 ns of setup and +1.382 ns of hold,
-  and the smallest divider-input **setup** margin among the four passing
-  corners is +0.435 ns (`rst -> u_ser_2/_47_/D` at `tt_025C_1v80`).
+  `ss_n40C_1v60` the handoff has +0.450 ns of setup and +1.536 ns of hold,
+  and the smallest divider-input **setup** margin among the five passing
+  corners is +0.129 ns (lane 2's toggle loop at `ss_100C_1v60`).
 - *Derates.* No OCV or on-chip-variation derate is stated anywhere in
   `spec/`, so none is applied. Whether this block needs one is an EE
   decision this record cannot take: the request takes `timing_derate`
@@ -294,54 +339,70 @@ lengths agree with the reported violation counts at every corner. A corner
 with an incomplete list makes the timing verdict unavailable and fails the
 evidence check in both modes. The P&R report is held to the same standard
 for its clocks: `generated_clocks[]` must name the four dividers at the
-phase of record with 14 registers each, and `timing_coverage.unclocked_registers`
-must be 0, which a klt build without klayout-tools#10034 cannot report.
+phase of record with 14 registers each, `timing_coverage.unclocked_registers`
+must be 0, and `stages[cts].feedback_paths` must show every divider's
+feedback load off its tree. The divider-input probe must carry all sixteen
+slacks, or the timing verdict is unavailable.
 
 **Reported, not gated.** The `ser_*` outputs miss their assumed budget at
-every corner (-0.71 to -2.65). In STA's model the word settles 0.9 ns after
-its ideal `clk_half` edge at `ff`, 1.3 ns at `tt` and 2.8 ns at
-`ss_n40C_1v60`: that clock's insertion, 1.97 ns at the slow corner (the
-divider's own 1.04 ns source insertion, then its tree), the output
-register's clock-to-Q and the wire to the pin. The final multiplexer of
-issue #3 has to know that; whether it is a failure is that multiplexer's
-requirement to state, which is why the checker lists these paths as
-`budgeted` and keeps them out of the verdict. The forwarded `clk_half_*`
-outputs lag their ideal edge by 0.4 ns at `ff`, 0.6 ns at `tt` and 1.1 to
-1.2 ns at the two `ss` corners, which reads as -0.51 to -0.56 against the
-half-bit budget at `ss_n40C_1v60`, -0.42 to -0.46 at `ss_100C_1v60`, and
-passes at the four others. A lag is a latency, not a distortion: the output
-still toggles once per bit period. In flow, the sweep in
-`reports/place-and-route.json` (a global-route RC estimate, not extracted
-parasitics) reports 24 setup violating endpoints at `ss_n40C_1v60` and none
-at the other five corners (`ss_100C_1v60` at +0.001 ns); in-flow numbers are
-not this block's timing, the `klt sta` record above is.
+every corner (-0.62 to -2.60). In STA's model the word settles 0.9 ns after
+its ideal `clk_half` edge at `ff`, 1.3 ns at `tt` and 2.7 ns at
+`ss_n40C_1v60`: that clock's insertion (the divider's own, then its tree),
+the output register's clock-to-Q and the wire to the pin. The final
+multiplexer of issue #3 has to know that; whether it is a failure is that
+multiplexer's requirement to state, which is why the checker lists these
+paths as `budgeted` and keeps them out of the verdict. The forwarded
+`clk_half_*` outputs lag their ideal edge by 1.1 to 1.3 ns at the two `ss`
+corners, which reads as -0.42 to -0.61 against the half-bit budget, and pass
+at the four others. A lag is a latency, not a distortion: the output still
+toggles once per bit period.
+
+**In-flow slack is not this block's timing.** `reports/place-and-route.json`
+reports a worst setup slack of -1.03 ns and 50 violating endpoints at its
+`route` stage. klt times that stage, its corner sweep and `spef_sta` with
+ideal clocks although a clock tree exists (klayout-tools#10681): `klt sta` on
+the same DEF and SPEF with `propagated_clock: false` returns the same worst
+slack and count as `spef_sta`. The worst path there is reset recovery, which
+passes with propagated clocks in the record above.
 
 ## Tool gaps this record ran into
 
-All filed against `2AMLogic/klayout-tools`. The first four are closed in the
-pinned release and are what this re-run is built on:
+All filed against `2AMLogic/klayout-tools`. The first six are closed in the
+pinned release and are what this record is built on:
 
 - [#10034](https://github.com/2AMLogic/klayout-tools/issues/10034), closed:
   `klt place-and-route` could not declare generated clocks, so the four
-  half-rate domains had no CTS and no timing repair. `request-par.json` now
-  declares them.
+  half-rate domains had no CTS and no timing repair.
 - [#10035](https://github.com/2AMLogic/klayout-tools/issues/10035), closed:
   source latency on a divider's generated clock. The engine traces it here.
 - [#10036](https://github.com/2AMLogic/klayout-tools/issues/10036), closed:
   edge-specific timing exceptions (`false_path_edges`), not applied in this
-  record.
+  record, and port selectors on `multicycle_paths`, which the divider-input
+  probe uses.
 - [#10037](https://github.com/2AMLogic/klayout-tools/issues/10037), closed:
-  `sdc_check` compares the bus-bit I/O lines. `check_reports.py` now fails on
+  `sdc_check` compares the bus-bit I/O lines. `check_reports.py` fails on
   any I/O line left unchecked.
-- [#10097](https://github.com/2AMLogic/klayout-tools/issues/10097):
-  `klt sta` measures `multicycle_paths` slack before `read_spef`. This is
-  why the request carries no such entry and the handoff is measured through
-  `report_instances` instead.
-- [#10098](https://github.com/2AMLogic/klayout-tools/issues/10098): CTS on
-  a generated clock buffers the divider's own feedback path, and no pass
-  times or repairs the loop afterwards. This is the direct cause of the
-  failing divider loops, and the reason the remainder goes back to the
-  operator.
+- [#10097](https://github.com/2AMLogic/klayout-tools/issues/10097), closed:
+  `klt sta` measured `multicycle_paths` slack before `read_spef`. It now
+  measures after it, so the probe's slacks carry the extracted parasitics.
+- [#10098](https://github.com/2AMLogic/klayout-tools/issues/10098), closed:
+  CTS on a generated clock buffered the divider's own feedback path, and no
+  pass timed or repaired the loop afterwards. The previous record's four
+  failing loops were this.
+- [#10678](https://github.com/2AMLogic/klayout-tools/issues/10678), open:
+  `klt place-and-route` takes one input delay for every port, relative to its
+  first clock, where `klt sta` takes per-port budgets.
+- [#10679](https://github.com/2AMLogic/klayout-tools/issues/10679), open:
+  `klt sta` has no read-only query for a named startpoint to endpoint, so the
+  probe declares single-cycle `multicycle_paths` entries and reads the slack
+  measured without them.
+- [#10681](https://github.com/2AMLogic/klayout-tools/issues/10681), open:
+  the `route` stage of `klt place-and-route` times a design that has a clock
+  tree with ideal clocks.
+- [#10330](https://github.com/2AMLogic/klayout-tools/issues/10330), closed
+  after the pinned release: two `klt sta` runs in one directory overwrite
+  each other's scripts and lose path data. `run_flow.py` runs them in turn;
+  do not run the two STA requests here at the same time.
 
 ## Structural power delivery (T1 item 11)
 

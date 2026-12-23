@@ -378,6 +378,11 @@ def verify_clock_declarations(par_request: dict, sta_request: dict) -> None:
     repair see the domains flow/request-sta-tmds_tx_digital.json times. A pin,
     phase or period that differs between the two documents is a domain routed
     without a tree, or timed under another relationship than it was built for.
+
+    The same goes for the arrival of `rst`, which has one bit period to reach
+    each divider. P&R takes one input delay for every port, relative to its
+    first clock (klayout-tools#10678), so that value is the reset's, and
+    clk_pix, the clock the STA request budgets it against, has to come first.
     """
     par_roots, par_generated = clock_declarations(par_request)
     sta_roots, sta_generated = clock_declarations(sta_request)
@@ -387,6 +392,19 @@ def verify_clock_declarations(par_request: dict, sta_request: dict) -> None:
     if par_generated != sta_generated:
         problems.append(
             f"generated_clocks {par_generated} are not the STA request's {sta_generated}"
+        )
+    par_constraints = par_request["constraints"]
+    primary = par_constraints["clocks"][0]["port"]
+    if primary != sta_request["constraints"]["clocks"][0]["port"]:
+        problems.append(
+            f"primary clock {primary} is not the STA request's: input_delay_ns would be "
+            "relative to another edge"
+        )
+    reset = sta_request["constraints"]["input_delays"]["rst"]
+    if par_constraints.get("input_delay_ns") != reset["max_ns"]:
+        problems.append(
+            f"input_delay_ns {par_constraints.get('input_delay_ns')} is not the STA "
+            f"request's rst budget {reset['max_ns']}: the reset release would route untimed"
         )
     if not par_generated:
         problems.append(

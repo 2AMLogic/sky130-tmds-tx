@@ -95,7 +95,6 @@
       "72/5",
       "72/16",
       "81/4",
-      "81/23",
       "83/44",
       "122/16",
       "235/4",
@@ -985,7 +984,7 @@
       "released": true
     },
     "input": {
-      "content_hash": "sha256:af0ebc6d078f71e4cdd3d16ccff389b5f92508d7003f08b405800969620004db",
+      "content_hash": "sha256:b4ebcbf36b3cefb938d08f188fe6a8812625a79a40e73290c20988e57003a8dc",
       "role": "layout"
     },
     "klayout_version_mismatch": false

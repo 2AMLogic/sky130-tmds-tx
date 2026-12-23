@@ -212,6 +212,27 @@ class ClockDeclarations(unittest.TestCase):
         with self.assertRaisesRegex(run_flow.StageError, "root clocks"):
             declare(par_request, sta_request)
 
+    def test_negative_control_reset_routed_untimed_or_against_another_clock(self) -> None:
+        def untimed(constraints):
+            del constraints["input_delay_ns"]
+
+        def another_budget(constraints):
+            constraints["input_delay_ns"] = 0.0
+
+        def another_primary_clock(constraints):
+            constraints["clocks"].reverse()
+
+        for edit, message in (
+            (untimed, "input_delay_ns None"),
+            (another_budget, "input_delay_ns 0.0"),
+            (another_primary_clock, "primary clock clk_bit"),
+        ):
+            with self.subTest(edit.__name__):
+                par_request, sta_request = self.committed()
+                edit(par_request["constraints"])
+                with self.assertRaisesRegex(run_flow.StageError, message):
+                    declare(par_request, sta_request)
+
 
 class DividerInputsProbe(unittest.TestCase):
     """The probe times the STA request's own design, at the slow corners."""
