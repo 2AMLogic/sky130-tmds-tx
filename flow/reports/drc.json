@@ -963,22 +963,19 @@
   },
   "top": "tmds_tx_digital",
   "provenance": {
-    "klt_version": "0.10.9",
-    "klt_git_commit": "af4268097dde4c1abbd3bc862dd3fa95b6c5e952",
-    "klt_reinstall_spec": "klayout-tools==0.10.9",
+    "klt_version": "0.10.10",
+    "klt_git_commit": "a798840becfaaf58afc60767ee10e6721539611d",
+    "klt_reinstall_spec": "klayout-tools==0.10.10",
     "klayout_version": "0.30.14",
     "pdk": {
       "name": "sky130A",
       "source": "PDK_ROOT environment variable",
       "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
-      "ambiguous_sources": [
-        "search root: ~/.volare"
-      ],
       "install": {
         "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
         "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
         "via": "artifact-broker",
-        "synced": "2026-11-23T06:50:02Z"
+        "synced": "2026-11-23T07:17:37Z"
       },
       "store_layout": "manager_family"
     },
@@ -988,7 +985,7 @@
       "released": true
     },
     "input": {
-      "content_hash": "sha256:0aa699a4d69e62302143f36e2371c1106e42f4f3509a7691bb2c7f52dbebd984",
+      "content_hash": "sha256:af0ebc6d078f71e4cdd3d16ccff389b5f92508d7003f08b405800969620004db",
       "role": "layout"
     },
     "klayout_version_mismatch": false

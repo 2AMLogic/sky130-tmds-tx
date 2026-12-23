@@ -5,9 +5,11 @@ design, so a re-synthesis that renumbers cells would not fail on its own: it
 would constrain whichever registers inherited the names. verify_sta_selectors
 refuses that. verify_clock_declarations refuses a P&R request that declares
 other clocks than the STA request signs off, so no domain is routed without
-the tree it is later timed under. These tests pin both to the committed
-requests and netlist, and give them netlists and requests that have drifted in
-each way they must catch. Stdlib only; no klt is run.
+the tree it is later timed under. verify_divider_inputs_request refuses a
+divider-input probe that is not the STA request plus its eight path selections.
+These tests pin all three to the committed requests and netlist, and give them
+netlists and requests that have drifted in each way they must catch. Stdlib
+only; no klt is run.
 """
 
 from __future__ import annotations
@@ -29,6 +31,7 @@ import run_flow  # (import after a sys.path insert, on purpose)
 NETLIST = REPO_ROOT / "layout" / "tmds_tx_digital.synth.v"
 REQUEST = REPO_ROOT / "flow" / "request-sta-tmds_tx_digital.json"
 PAR_REQUEST = REPO_ROOT / "flow" / "request-par.json"
+PROBE_REQUEST = REPO_ROOT / "flow" / "request-sta-divider-inputs.json"
 
 
 def check(request: dict, netlist: Path) -> None:
@@ -208,6 +211,60 @@ class ClockDeclarations(unittest.TestCase):
         par_request["constraints"]["clocks"][0]["period_ns"] = 2.69
         with self.assertRaisesRegex(run_flow.StageError, "root clocks"):
             declare(par_request, sta_request)
+
+
+class DividerInputsProbe(unittest.TestCase):
+    """The probe times the STA request's own design, at the slow corners."""
+
+    def committed(self) -> tuple[dict, dict]:
+        return (
+            json.loads(PROBE_REQUEST.read_text(encoding="utf-8")),
+            json.loads(REQUEST.read_text(encoding="utf-8")),
+        )
+
+    def test_committed_probe_is_the_sta_request_plus_its_selections(self) -> None:
+        run_flow.verify_divider_inputs_request(*self.committed())
+
+    def test_negative_control_each_way_the_probe_can_drift(self) -> None:
+        def relax_rst(probe):
+            probe["constraints"]["input_delays"]["rst"]["max_ns"] = 0.0
+
+        def slow_clock(probe):
+            probe["constraints"]["clocks"][1]["period_ns"] = 2.0
+
+        def other_phase(probe):
+            probe["constraints"]["generated_clocks"][0]["edges"] = [2, 4, 6]
+
+        def no_parasitics(probe):
+            del probe["spef"]
+
+        def other_corners(probe):
+            probe["pdk"]["corners"] = ["tt_025C_1v80"]
+
+        def two_cycles(probe):
+            probe["constraints"]["multicycle_paths"][0]["setup"] = 2
+
+        def missing_divider(probe):
+            del probe["constraints"]["multicycle_paths"][7]
+
+        def extra_exception(probe):
+            probe["constraints"]["false_path_from"] = ["rst"]
+
+        for edit, message in (
+            (relax_rst, "input_delays"),
+            (slow_clock, "clocks"),
+            (other_phase, "generated_clocks"),
+            (no_parasitics, "spef is not"),
+            (other_corners, "pdk"),
+            (two_cycles, "multicycle_paths"),
+            (missing_divider, "multicycle_paths"),
+            (extra_exception, "false_path_from"),
+        ):
+            with self.subTest(edit.__name__):
+                probe, sta_request = self.committed()
+                edit(probe)
+                with self.assertRaisesRegex(run_flow.StageError, message):
+                    run_flow.verify_divider_inputs_request(probe, sta_request)
 
 
 if __name__ == "__main__":

@@ -102,9 +102,31 @@
     "with KLT=\"uvx --from klayout-tools==0.10.9 klt\", not with it.",
     "",
     "Issue #21 (2026-12-22): add signoff for grading the block manifest",
-    "against the committed evidence. Verified on the existing 0.10.9 pin."
+    "against the committed evidence. Verified on the existing 0.10.9 pin.",
+    "",
+    "Issue #5, third pin (2026-12-23): klt_install and",
+    "klt_last_verified_commit move from",
+    "af4268097dde4c1abbd3bc862dd3fa95b6c5e952 to",
+    "a798840becfaaf58afc60767ee10e6721539611d, the commit of tag v0.10.10",
+    "(klt 0.10.10, is_release true, dirty false, on KLayout 0.30.14): the",
+    "first release carrying klayout-tools#10098 (PR #10109, merge commit",
+    "521301ff4de5), whose `klt place-and-route` keeps a divider's own",
+    "feedback load off the clock tree that divider drives, repairs setup",
+    "after CTS, and reports both on `stages[cts].feedback_paths`. On the",
+    "previous pin the tree put two buffers inside each divide-by-two loop.",
+    "The range also carries #10097 (`klt sta` measures a path selection",
+    "after read_spef), which flow/request-sta-divider-inputs.json relies",
+    "on; 247 commits separate the two pins. v0.10.10 is tagged but was not",
+    "on PyPI when this was written, so the throwaway environment is built",
+    "from the commit: `uvx --from <klt_install> klt version --format json`",
+    "reports the tag's commit from a clean release build.",
+    "klayout_package_min was re-checked against klayout-tools'",
+    "pyproject.toml at a798840becfa: its floor is still klayout>=0.30, so",
+    "the field is unchanged, as is klt_required_commands. Every",
+    "flow/reports/*.json was re-taken on this pin; flow/README.md records",
+    "what changed. Run the flow with KLT=\"uvx --from <klt_install> klt\"."
   ],
-  "klt_install": "git+https://github.com/2AMLogic/klayout-tools@af4268097dde4c1abbd3bc862dd3fa95b6c5e952",
+  "klt_install": "git+https://github.com/2AMLogic/klayout-tools@a798840becfaaf58afc60767ee10e6721539611d",
   "klt_required_commands": [
     "drc",
     "synthesize",
@@ -116,6 +138,6 @@
     "version",
     "signoff"
   ],
-  "klt_last_verified_commit": "af4268097dde4c1abbd3bc862dd3fa95b6c5e952",
+  "klt_last_verified_commit": "a798840becfaaf58afc60767ee10e6721539611d",
   "klayout_package_min": "klayout>=0.30"
 }

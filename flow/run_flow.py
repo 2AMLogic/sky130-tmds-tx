@@ -4,7 +4,7 @@
 Stages, in order, every one a committed request document under flow/ and every
 one through `klt` -- never a raw `openroad`/`klayout` subprocess:
 
-    klt synthesize  ->  klt place-and-route  ->  klt sta
+    klt synthesize  ->  klt place-and-route  ->  klt sta  ->  klt sta (divider inputs)
                                             ->  klt lvs  ->  klt drc  ->  klt erc
 
 This script substitutes nothing into the requests and invents no parameter:
@@ -54,13 +54,14 @@ import toolchain_pin  # (import after a sys.path insert, on purpose)
 
 TOP = "tmds_tx_digital"
 PDK_VARIANT = "sky130A"
-STAGES = ("synthesize", "place-and-route", "sta", "lvs", "drc", "erc")
+STAGES = ("synthesize", "place-and-route", "sta", "sta-divider-inputs", "lvs", "drc", "erc")
 #: Repo-relative, because klt is run from the repo root; the paths inside each
 #: request resolve against the request file's own directory, as klt defines.
 REQUESTS = {
     "synthesize": "flow/request-synth-tmds_tx_digital.json",
     "place-and-route": "flow/request-par.json",
     "sta": "flow/request-sta-tmds_tx_digital.json",
+    "sta-divider-inputs": "flow/request-sta-divider-inputs.json",
     "lvs": "flow/request-lvs-tmds_tx_digital.json",
     "drc": "flow/request-drc-tmds_tx_digital.json",
 }
@@ -68,6 +69,7 @@ REPORT_NAMES = {
     "synthesize": "synthesize.json",
     "place-and-route": "place-and-route.json",
     "sta": "sta.json",
+    "sta-divider-inputs": "sta-divider-inputs.json",
     "lvs": "lvs.json.gz",
     "drc": "drc.json",
     "erc": "erc.json.gz",
@@ -413,6 +415,78 @@ def stage_sta(env: dict[str, str]) -> None:
     log(f"  {len(envelope['corners'])} corners timed -> {path.name}")
 
 
+def verify_divider_inputs_request(probe: dict, sta_request: dict) -> None:
+    """Refuse a divider-input probe that times anything but the STA request's design.
+
+    Two paths end at each divide-by-two register's D, the toggle loop and the
+    reset release, and a worst-path report shows only the worse of the two.
+    flow/request-sta-divider-inputs.json exists to read each of them. It must
+    therefore be the STA request of record at the slow corners plus the eight
+    path selections, and nothing else. Its `multicycle_paths` entries select
+    paths; the numbers read are the `without` ones, measured with the entry
+    removed.
+    """
+    problems: list[str] = []
+    for key in sorted(set(probe) | set(sta_request)):
+        if key not in ("pdk", "constraints") and probe.get(key) != sta_request.get(key):
+            problems.append(f"{key} is not the STA request's")
+    expected_pdk = {
+        **sta_request["pdk"],
+        "corners": list(check_reports.DIVIDER_INPUT_CORNERS),
+    }
+    if probe["pdk"] != expected_pdk:
+        problems.append(f"pdk {probe['pdk']} != {expected_pdk}")
+    # What the STA request reports is not a constraint; everything else is.
+    reporting = ("report_instances", "report_path_stages", "max_violating_endpoints")
+    expected = {
+        key: value
+        for key, value in sta_request["constraints"].items()
+        if key not in reporting
+    }
+    found = dict(probe["constraints"])
+    selections = found.pop("multicycle_paths", None)
+    if found != expected:
+        drifted = sorted(
+            key for key in set(found) | set(expected) if found.get(key) != expected.get(key)
+        )
+        problems.append(f"constraints differ from the STA request's: {drifted}")
+    wanted = [
+        {key: start, "to": endpoint, "setup": 1, "hold": 1}
+        for key, start, endpoint in check_reports.DIVIDER_INPUT_PATHS
+    ]
+    if selections != wanted:
+        problems.append(f"multicycle_paths {selections} != {wanted}")
+    if problems:
+        raise StageError(
+            "flow/request-sta-divider-inputs.json no longer probes the STA request of record:"
+            "\n  - " + "\n  - ".join(problems)
+        )
+
+
+def stage_sta_divider_inputs(env: dict[str, str]) -> None:
+    sta_request = json.loads((REPO_ROOT / REQUESTS["sta"]).read_text(encoding="utf-8"))
+    probe = json.loads(
+        (REPO_ROOT / REQUESTS["sta-divider-inputs"]).read_text(encoding="utf-8")
+    )
+    verify_sta_selectors(sta_request, LAYOUT / f"{TOP}.synth.v")
+    verify_divider_inputs_request(probe, sta_request)
+    _, envelope, _ = run_klt(
+        [
+            "sta",
+            REQUESTS["sta-divider-inputs"],
+            "--pdk",
+            PDK_VARIANT,
+            "--format",
+            "json",
+        ],
+        env,
+    )
+    path = write_report("sta-divider-inputs", envelope)
+    for corner, _, start, endpoint, slack in check_reports.divider_input_rows(envelope):
+        log(f"  {corner} {start} -> {endpoint} setup {slack} ns")
+    log(f"  -> {path.name}")
+
+
 def stage_lvs(env: dict[str, str]) -> None:
     path = REPORTS / REPORT_NAMES["lvs"]
     if path.exists():
@@ -522,6 +596,12 @@ FRESHNESS = {
         REQUESTS["place-and-route"],
     ],
     "sta": ["sta", "--check", "flow/reports/sta.json", REQUESTS["sta"]],
+    "sta-divider-inputs": [
+        "sta",
+        "--check",
+        "flow/reports/sta-divider-inputs.json",
+        REQUESTS["sta-divider-inputs"],
+    ],
     "lvs": ["lvs", "--check", "flow/reports/lvs.json.gz"],
     "drc": ["drc", "--check", "flow/reports/drc.json"],
     "erc": ["erc", "--check", "flow/reports/erc.json.gz"],
@@ -564,6 +644,7 @@ STAGE_FUNCTIONS = {
     "synthesize": stage_synthesize,
     "place-and-route": stage_place_and_route,
     "sta": stage_sta,
+    "sta-divider-inputs": stage_sta_divider_inputs,
     "lvs": stage_lvs,
     "drc": stage_drc,
     "erc": stage_erc,

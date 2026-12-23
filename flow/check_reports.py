@@ -15,7 +15,8 @@ carries the structural gates:
   P&R    power.pdn true, a named tapcell master, routing and antenna clean,
          the four generated half-rate clocks reported with 14 registers
          each and no register that no declared clock reaches in flow
-         (klayout-tools#10034)
+         (klayout-tools#10034), and each divider's own feedback load kept off
+         the clock tree it drives (klayout-tools#10098)
   LVS    status and power_connectivity.status both "match", nothing unchecked
   DRC    status "clean", zero violations
   ERC    erc_status "clean", one island per supply, missing_tie checked, and a
@@ -26,7 +27,12 @@ recorded clock uncertainty, timing derate and clock transition settings. The
 request carries no timing exception, and the verdict reads what klt measured
 after read_spef: the violating endpoint lists, and the per-instance paths
 that measure the handoff (out of the thirty character bit registers) and the
-divider input (into each divide-by-two register).
+divider input (into each divide-by-two register). The worst path into a
+divider hides the other one that ends there, so the toggle loop and the reset
+release into each divider are both read from a second report,
+flow/reports/sta-divider-inputs.json: the same constraints on the same DEF and
+SPEF at the two slow corners, with one selection per path. Its rows count in
+the timing verdict.
 The timing verdict is reported in both modes and enforced only in
 --timing-gate. Every violating endpoint is classified by the startpoint and
 endpoint klt names, and only classes the RTL or the clocks themselves
@@ -80,6 +86,7 @@ REPORT_FILES = {
     "synthesize": "synthesize.json",
     "place_and_route": "place-and-route.json",
     "sta": "sta.json",
+    "sta_divider_inputs": "sta-divider-inputs.json",
     "drc": "drc.json",
     "erc_spec": "erc-supply-spec.json",
 }
@@ -87,6 +94,16 @@ REPORT_FILES = {
 _SER = r"u_ser_(?:0|1|2|clk)/"
 _LANE = r"(?:0|1|2|clk)"
 LANES = ("0", "1", "2", "clk")
+
+#: What flow/request-sta-divider-inputs.json measures: setup of both paths that
+#: end at each divide-by-two register's D, its toggle loop and the release of
+#: `rst`, at the corners where either can be the worse one and hide the other.
+DIVIDER_INPUT_CORNERS = ("ss_n40C_1v60", "ss_100C_1v60")
+DIVIDER_INPUT_PATHS = tuple(
+    (key, start, f"u_ser_{lane}/_47_/D")
+    for lane in LANES
+    for key, start in (("from", f"u_ser_{lane}/_47_"), ("from_port", "rst"))
+)
 
 
 class ReportError(RuntimeError):
@@ -209,7 +226,15 @@ class Checks:
 def check_toolchain(reports: dict, checks: Checks) -> dict:
     pin = load_json(PIN)
     commit = field(pin, "klt_last_verified_commit")
-    for stage in ("synthesize", "place_and_route", "sta", "lvs", "drc", "erc"):
+    for stage in (
+        "synthesize",
+        "place_and_route",
+        "sta",
+        "sta_divider_inputs",
+        "lvs",
+        "drc",
+        "erc",
+    ):
         found = field(reports[stage], "provenance", "klt_git_commit")
         checks.expect(
             f"toolchain/{stage}",
@@ -333,6 +358,27 @@ def check_place_and_route(rep: dict, request: dict, checks: Checks) -> None:
             for row in generated or []
         )
         or "none reported: a klt build without klayout-tools#10034 leaves the field null",
+    )
+    cts = [stage for stage in field(rep, "stages") if stage.get("name") == "cts"]
+    feedback = (cts[0].get("feedback_paths") if cts else None) or []
+    # `is not None`: klt reports a slack the engine did not give as null.
+    ok = sorted(row.get("to_pin") for row in feedback) == [
+        f"u_ser_{lane}/_47_/D" for lane in LANES
+    ] and all(
+        row.get("off_tree_pins") and row.get("setup_slack_after_repair_ns") is not None
+        for row in feedback
+    )
+    checks.expect(
+        "par/divider_feedback_off_tree",
+        ok,
+        "; ".join(
+            f"{row.get('from_pin')} -> {row.get('to_pin')} kept {row.get('off_tree_pins')} "
+            f"off the tree, in-flow setup {row.get('setup_slack_before_cts_ns')} before CTS, "
+            f"{row.get('setup_slack_after_cts_ns')} after, "
+            f"{row.get('setup_slack_after_repair_ns')} after repair"
+            for row in feedback
+        )
+        or "none reported: a klt build without klayout-tools#10098 has no such field",
     )
     coverage = field(rep, "timing_coverage", default=None) or {}
     unclocked = coverage.get("unclocked_registers")
@@ -642,6 +688,85 @@ def check_sta(rep: dict, checks: Checks) -> None:
             )
 
 
+def divider_input_rows(rep: dict) -> list[tuple[str, str, str, str, float | None]]:
+    """(corner, selector key, startpoint, endpoint, setup slack) of every probed path.
+
+    The slack is the `without` one: klt measures it after read_spef in a
+    session where that entry's exception was never applied, so it is the path
+    at its default single-cycle relationship.
+    """
+    return [
+        (
+            corner["corner"],
+            key,
+            entry[key],
+            entry.get("to"),
+            field(entry, "setup_slack_ns", "without", default=None),
+        )
+        for corner in field(rep, "corners")
+        for entry in field(corner, "multicycle_paths")
+        for key in ("from", "from_port")
+        if entry.get(key) is not None
+    ]
+
+
+def check_divider_inputs(rep: dict, checks: Checks) -> None:
+    """Setup of both paths into each divider, neither hidden behind the other."""
+    # The path selections are the one thing this request adds to the SDC of
+    # record, so they are the only difference sdc_check may find: a clock or
+    # I/O line that drifts is a probe of another design.
+    drift = field(rep, "sdc_drift")
+    drifted = sorted(
+        (
+            row.get("command"),
+            row.get("bound"),
+            row.get("from") or row.get("from_port"),
+            row.get("to"),
+            row.get("request_value"),
+            row.get("sdc_value"),
+        )
+        for row in field(drift, "mismatches")
+    )
+    selections = sorted(
+        ("set_multicycle_path", bound, start, endpoint, 1, None)
+        for _, start, endpoint in DIVIDER_INPUT_PATHS
+        for bound in ("setup", "hold")
+    )
+    unchecked = {row["command"] for row in field(drift, "unchecked")}
+    checks.expect(
+        "divider_inputs/sdc_of_record",
+        drifted == selections
+        and unchecked <= {"create_generated_clock", "set_propagated_clock"}
+        and field(rep, "clock_mode") == "propagated",
+        f"{len(drifted)} differences from flow/tmds_tx_digital.sdc, "
+        + ("all of them the path selections" if drifted == selections else "not the selections")
+        + f"; clock_mode {field(rep, 'clock_mode')}",
+    )
+    rows = divider_input_rows(rep)
+    wanted = [
+        (corner, *path) for corner in DIVIDER_INPUT_CORNERS for path in DIVIDER_INPUT_PATHS
+    ]
+    measured = [
+        row
+        for row in rows
+        if type(row[4]) in (int, float) and math.isfinite(row[4])
+    ]
+    if not checks.add(
+        "divider_inputs/measured",
+        [row[:4] for row in measured] == wanted and len(rows) == len(wanted),
+        f"{len(measured)} of {len(wanted)} setup slacks into the dividers measured "
+        "after parasitics",
+    ):
+        return
+    for name in DIVIDER_INPUT_CORNERS:
+        here = [row for row in rows if row[0] == name]
+        checks.add(
+            f"divider_inputs/{name}/timing",
+            all(row[4] >= 0 for row in here),
+            "; ".join(f"{start} -> {end} {slack:+.3f} ns" for _, _, start, end, slack in here),
+        )
+
+
 def check_lvs(rep: dict, checks: Checks) -> None:
     status = field(rep, "status")
     checks.expect("lvs/status", status == "match", f"status {status}")
@@ -794,6 +919,22 @@ def check_hashes(reports: dict, checks: Checks) -> None:
             field(reports["sta"], "sdc_drift", "path", "content_hash", default=None),
         ),
         (
+            "hash/def_divider_inputs",
+            LAYOUT / f"{TOP}.def",
+            field(
+                reports["sta_divider_inputs"],
+                "provenance",
+                "input",
+                "content_hash",
+                default=None,
+            ),
+        ),
+        (
+            "hash/spef_divider_inputs",
+            LAYOUT / f"{TOP}.spef",
+            field(reports["sta_divider_inputs"], "spef_content_hash", default=None),
+        ),
+        (
             "hash/spec_erc",
             REPORTS / "erc-supply-spec.json",
             field(reports["erc"], "provenance", "spec", "content_hash", default=None),
@@ -862,6 +1003,7 @@ def run(enforce_timing: bool) -> int:
         check_synthesize(reports["synthesize"], checks)
         check_place_and_route(reports["place_and_route"], request_par, checks)
         check_sta(reports["sta"], checks)
+        check_divider_inputs(reports["sta_divider_inputs"], checks)
         check_lvs(reports["lvs"], checks)
         check_drc(reports["drc"], checks)
         check_erc(reports["erc"], reports["erc_spec"], request_par, checks)
@@ -874,11 +1016,20 @@ def run(enforce_timing: bool) -> int:
     timing_rows = [
         (name.removeprefix("sta/").removesuffix("/timing"), ok)
         for name, ok, _ in checks.rows
-        if name.endswith("/timing")
+        if name.startswith("sta/") and name.endswith("/timing")
     ]
-    timing_failures = [name for name, ok in timing_rows if not ok]
+    divider_rows = [
+        (name.removeprefix("divider_inputs/").removesuffix("/timing"), ok)
+        for name, ok, _ in checks.rows
+        if name.startswith("divider_inputs/") and name.endswith("/timing")
+    ]
+    timing_failures = [name for name, ok in timing_rows if not ok] + [
+        f"{name} (divider inputs)" for name, ok in divider_rows if not ok
+    ]
     if tuple(name for name, _ in timing_rows) != CORNERS:
         print("timing verdict: unavailable because the corner evidence is incomplete")
+    elif tuple(name for name, _ in divider_rows) != DIVIDER_INPUT_CORNERS:
+        print("timing verdict: unavailable because the divider inputs were not measured")
     elif timing_failures:
         print(
             "timing verdict: FAILS the required classes at "
@@ -890,7 +1041,10 @@ def run(enforce_timing: bool) -> int:
             )
         )
     else:
-        print("timing verdict: every required class is nonnegative at all six corners")
+        print(
+            "timing verdict: every required class is nonnegative at all six corners, "
+            "and so are both paths into every divider at the two slow corners"
+        )
     # Outside --timing-gate the per-corner timing rows are a verdict on the
     # design, not on the evidence, so they are printed but do not fail this run.
     failed = [
