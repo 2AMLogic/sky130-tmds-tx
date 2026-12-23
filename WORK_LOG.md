@@ -10,6 +10,10 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-23
+
+- **PR #25**: feat(flow): re-route on klt 0.10.10 and measure every path into the dividers
+
 ### 2026-12-22
 
 - **PR #22**: feat(signoff): grade the TMDS block evidence in CI
