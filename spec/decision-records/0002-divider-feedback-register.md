@@ -2,11 +2,12 @@
 
 Status: proposed
 
-- **Status**: proposed. An implementation record that changes no bound. It
-  amends one clause of [`spec/target-spec.md`](../target-spec.md): row D6 said
-  "one toggle flip-flop per lane", and now describes the two registers below.
-  D6's slack, rate and corner requirements, and rows C2 and C3, are unchanged.
-  Because a spec row's text changes, it stays proposed until a ratifying pull
+- **Status**: proposed. An implementation record that moves no limit. It
+  amends row D6 of [`spec/target-spec.md`](../target-spec.md): the row said
+  "one toggle flip-flop per lane", and now describes the two registers below;
+  and it now also requires recovery and removal slack ≥ 0 on the feedback
+  register's `RESET_B`. D6's setup and hold limits, rate and corners, and rows
+  C2 and C3, are unchanged. Because a spec row's text changes, it stays proposed until a ratifying pull
   request sets `Status: RATIFIED`, after the EE and market reviews; merging
   the pull request that adds this record does not ratify it.
 - **Date**: 2026-12-24
@@ -45,7 +46,7 @@ The operator chose between four ways out on 2026-12-23
 register of each divider's own (chosen), a half-rate clock supplied directly,
 the divider moved into the custom analog domain, or more place-and-route runs.
 The chosen option costs one register per lane, changes no port and no spec
-row, and leaves the minimum pulse-width finding on the 742.5 MHz clock pins
+limit, and leaves the minimum pulse-width finding on the 742.5 MHz clock pins
 open; that finding is tracked in its own issue.
 
 ## Decision
@@ -88,44 +89,57 @@ inside the loop, which at this corner costs 0.24 to 0.34 ns against a 1.347 ns
 period. With the reset on `RESET_B` the two D inputs share no gate, so no
 mapper can put one between `div_fb_q` and its own D.
 
-### The binding required path
+### The tightest required setup paths
 
-With the loop closed, the tightest required setup path at `ss_n40C_1v60` is
-not a loop but `div_fb_q` into `div_q`'s D:
+With the loop closed, the tightest required setup path of the block at
+`ss_n40C_1v60` is not in the divider. It is a half-rate register path of lane
+clk, `u_ser_clk/_53_` into `u_ser_clk/_57_/D`, at **+0.019 ns** (row D5's
+paths; [`flow/reports/sta.json`](../../flow/reports/sta.json)). Inside the
+divider the tightest is `div_fb_q` into `div_q`'s D, at +0.041 ns, not a loop:
 
-| Path at `ss_n40C_1v60` | Lane 0 | Lane 1 | Lane 2 | Lane clk |
+| Setup at `ss_n40C_1v60` (ns) | Lane 0 | Lane 1 | Lane 2 | Lane clk |
 |---|---|---|---|---|
-| `div_fb_q` -> `div_q` D, setup (ns) | +0.082 | **+0.041** | +0.080 | +0.081 |
+| Worst half-rate register path out of `_53_` | +0.067 | +0.040 | +0.083 | **+0.019** |
+| `div_fb_q` -> `div_q` D | +0.082 | **+0.041** | +0.080 | +0.081 |
 
-+0.041 ns, with zero clock uncertainty and no derate, is inside the 0.076 ns
-by which earlier routes moved single loops (below). That spread was measured
-on the loops of the previous netlist, not on this path, so it does not predict
-this path's movement; it does mean the margin is **not** shown to survive
-another route. The result holds for the committed route and no other, which is
-the standard this record applies to more place-and-route runs.
+Both margins, with zero clock uncertainty and no derate, are inside the
+0.076 ns by which earlier routes moved single loops (below). That spread was
+measured on the loops of the previous netlist, not on these paths, so it does
+not predict their movement; it does mean neither margin is **shown** to
+survive another route. The result holds for the committed route and no other,
+which is the standard this record applies to more place-and-route runs.
 
 None of the slacks above is a margin once a source or derate model is applied.
-[`flow/sensitivity/`](../../flow/sensitivity/) re-times the divider paths of the
-committed route with `timing_derate` 0.95 early and 1.05 late. The 5 % is a
-sensitivity value chosen here, not a figure `spec/` states.
+[`flow/sensitivity/`](../../flow/sensitivity/) re-times the committed route
+with `timing_derate` 0.95 early and 1.05 late. The 5 % is a sensitivity value
+chosen here, not a figure `spec/` states.
 
 | Path, with the 5 % derate | Lane 0 | Lane 1 | Lane 2 | Lane clk |
 |---|---|---|---|---|
+| Worst half-rate register path out of `_53_`, setup, `ss_n40C_1v60` (ns) | **-0.070** | **-0.085** | **-0.029** | **-0.096** |
 | `div_fb_q` -> `div_q` D, setup, `ss_n40C_1v60` (ns) | +0.027 | **-0.016** | +0.025 | +0.027 |
 | `rst` -> `div_fb_q` removal, `ss_n40C_1v60` (ns) | **-0.070** | +0.086 | +0.119 | **-0.071** |
 | `rst` -> `div_fb_q` removal, `ss_100C_1v60` (ns) | **-0.043** | +0.128 | +0.205 | **-0.044** |
 
-So under it the binding setup path fails on lane 1, and the removal miss
-reaches `ss_100C_1v60`, where the underated +0.003 and +0.004 ns cleared it.
+So under it the block's tightest required setup path at `ss_n40C_1v60` is
+lane clk's half-rate path, at -0.096 ns, and all four lanes' half-rate paths
+fail. In the divider the only setup failure is lane 1's `div_fb_q` -> `div_q`
+path, at -0.016 ns. The divider rows are therefore not a block-wide derate verdict.
+The derate report names the worst path of each capture clock, not every
+failing endpoint: it counts 42 setup violations at `ss_n40C_1v60` against 12
+without the derate. The removal miss also reaches `ss_100C_1v60`, where the
+underated +0.003 and +0.004 ns cleared it.
 
 Clock uncertainty could not be run the same way: `klt sta` applies it to the
 primary clock only, so it does not reach `clk_bit`
 ([klayout-tools#10934](https://github.com/2AMLogic/klayout-tools/issues/10934)).
-By arithmetic, a setup uncertainty comes off a same-clock single-cycle slack
-one for one: any value above 0.041 ns fails the binding path. Row C4's proposed
-0.10 UI peak to peak is 0.135 ns, a conservative upper bound on how much one
-`clk_bit` period can shorten; taking all of it, the four `div_fb_q` -> `div_q`
-paths (+0.041 to +0.082 ns) fail.
+By arithmetic, a setup uncertainty comes off a single-cycle slack one for one:
+any value above 0.019 ns fails the block's tightest required path, and any
+above 0.041 ns also fails the divider's. Row C4's proposed 0.10 UI peak to
+peak is 0.135 ns, a conservative upper bound on how much the interval between
+two `clk_bit` edges can shorten; taking all of it, the four half-rate paths
+(+0.019 to +0.083 ns) and the four `div_fb_q` -> `div_q` paths (+0.041 to
++0.082 ns) in the first table fail.
 
 `rst` is the reset the half-rate registers of the same module already use
 asynchronously. The release of `rst` is asynchronous to `clk_bit` in both
@@ -149,14 +163,26 @@ under the block's stated reset arrival, 0.5 ns after the `clk_pix` edge.
   itself waiting on a ruling. This is what the source block ratified for the
   same divide-by-two at 720p60
   ([gf180-tmds-tx DR-0014](https://github.com/2AMLogic/gf180-tmds-tx/blob/88355642da7f81456837d66e126772418f4397b6/spec/decisions/0014-serializer-rate-ceiling-and-microarchitecture.md),
-  Accepted): its 10:1→2:1 reduction missed the half-rate period by 1.618 ns,
-  and the divider moved with it because the two share a clock-tree root. That
-  miss was a liberty-arc floor estimate on `gf180mcu_fd_sc_mcu9t5v0` at
+  whose status line reads: "**Status: Accepted.** *DR-0017 (Proposed) makes
+  the 480p / 135 MHz case below the only live operating point; the 720p60
+  finding is dormant (deferred, no clock path).*"): its 10:1→2:1 reduction
+  missed the half-rate period by 1.618 ns, and the divider moved with it
+  because the two share a clock-tree root. So the source block's live answer
+  is to run at a lower rate. This record keeps D6 at 742.5 MHz: the rate is
+  this block's own target (row R1, from the README), DR-0001 rejected lowering
+  it to fit an available clock, and retreating it is a spec change that this
+  record does not make. The sibling's second reason applies here too: no clock
+  source for the 742.5 MHz input is specified
+  ([`spec/target-spec.md`](../target-spec.md) section 2.6). The sibling's
+  timing miss was a liberty-arc floor estimate on `gf180mcu_fd_sc_mcu9t5v0` at
   `ss_125C_3v00`. On `sky130_fd_sc_hd` the routed block does not show it: the
   pixel-to-half-rate handoff has +0.371 ns of setup at `ss_n40C_1v60`
-  ([`flow/README.md`](../../flow/README.md)), so the reduction gives no reason
-  to move the divider with it. That does not show the divider itself closes:
-  its removal check fails and its binding setup margin is +0.041 ns.
+  ([`flow/README.md`](../../flow/README.md)) and the tightest half-rate
+  register path +0.019 ns. Both are nonnegative without uncertainty or derate,
+  so on that basis the reduction gives no reason to move the divider with it;
+  under the 5 % derate above the half-rate paths fail. Neither shows the
+  divider itself closes: its removal check fails and its tightest setup margin
+  is +0.041 ns.
 - **Two registers with the same D.** The option as ranked. Not buildable
   through the pinned flow: see the table above.
 - **Both registers reset synchronously, with complementary D.** Built and
@@ -202,7 +228,7 @@ under the block's stated reset arrival, 0.5 ns after the `clk_pix` edge.
   this record's register needs it to stay low for a removal time after one.
   Closing it is a change to the reset contract or to the partition, and is
   the operator's ([issue #5](https://github.com/2AMLogic/sky130-tmds-tx/issues/5)).
-  Until then the timing gate of issue #5 does not pass.
+  Until then row D6 is not met and the timing gate of issue #5 does not pass.
 - **One more register per lane.** 1025 cells against 1013, 10 657.7 um²
   against 10 527.6 um², before place and route.
 - **The minimum pulse-width finding stays open, on twice the pins.** The
