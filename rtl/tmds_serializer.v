@@ -92,32 +92,41 @@
 // Interface and behavior
 // -----------------------------------------------------------------------
 //   - `clk_bit`: the PLL's bit-rate clock (DR-0012 section 2). Clocks the
-//     divide-by-two flip-flop and nothing else.
+//     divide-by-two's two flip-flops (`div_q`, `div_fb_q`) and nothing else.
 //   - `clk_pix`: the PLL's pixel-rate clock; also the encoder's clock. Used
 //     here only as a character-boundary reference, sampled in the
 //     `clk_half` domain.
 //   - `rst`: active-high, applied in both domains, but NOT with the same
 //     flavour in each -- see "Reset" below.
 //
-// Reset: synchronous on the divider, asynchronous-assert on the datapath
+// Reset: one `rst`, synchronous on `div_q`, asynchronous-assert elsewhere
 // -----------------------------------------------------------------------
 // `rtl/tmds_encoder.v` uses a purely synchronous reset and this module
 // deliberately does not, for a reason specific to a clock divider: `rst`
 // holds `div_q` low, which HOLDS `clk_half` LOW. A synchronous reset in the
 // `clk_half` domain would therefore never take effect -- the domain's own
-// clock is stopped for exactly as long as the reset is asserted, and by the
-// time `clk_half` edges resume, `rst` has already been released. The
-// datapath registers would come out of reset holding whatever they held
-// before it, which is precisely what a reset exists to prevent (and, in
-// simulation, X).
+// clock is stopped for as long as the reset is asserted, and by the time
+// `clk_half` edges resume, `rst` has already been released. The datapath
+// registers would come out of reset holding whatever they held before it,
+// which is precisely what a reset exists to prevent (and, in simulation, X).
 //
 // So the datapath uses the standard asynchronous-assert / synchronous-
 // deassert form (`always @(posedge clk_half or posedge rst)`): assertion
 // does not need a clock edge, deassertion is sampled by `clk_half` like any
-// other synchronous release. The divider itself keeps the synchronous form,
-// because `clk_bit` is free-running and never stops. This asymmetry is not
-// stylistic drift from the encoder -- it is forced by the fact that this
-// module gates the clock of one of its own domains.
+// other synchronous release. This asymmetry is not stylistic drift from the
+// encoder -- it is forced by the fact that this module gates the clock of
+// one of its own domains.
+//
+// The divider's two registers are clocked by `clk_bit`, which is
+// free-running and never stops, and they differ:
+//   - `div_q` resets synchronously: it (and so `clk_half`) clears on the
+//     first `clk_bit` edge with `rst` high.
+//   - `div_fb_q` resets asynchronously, for the synthesis reason given at
+//     its declaration below. It clears without a clock edge, and because
+//     `clk_bit` keeps running, the release of `rst` has real recovery and
+//     removal requirements against `clk_bit` at this register
+//     (flow/README.md records the slacks).
+//
 //   - `tmds[9:0]`: the encoder's registered character.
 //   - `clk_half`: the divide-by-two output. DR-0012 Decision 1's half-rate
 //     DDR clock AND this module's own clock-tree root.
@@ -139,7 +148,7 @@
 module tmds_serializer (
     input  wire       clk_bit,  // PLL bit-rate clock (742.5 MHz / 270 MHz)
     input  wire       clk_pix,  // PLL pixel-rate clock (74.25 MHz / 27 MHz)
-    input  wire       rst,      // synchronous, active-high, both domains
+    input  wire       rst,      // active-high; see "Reset" above
     input  wire [9:0] tmds,     // registered TMDS character from tmds_encoder
     output wire       clk_half, // internally derived half-rate DDR clock
     output wire [1:0] ser       // 2-bit word at the half rate, ser[0] first

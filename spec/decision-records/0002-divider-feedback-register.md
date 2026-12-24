@@ -144,11 +144,14 @@ under the block's stated reset arrival, 0.5 ns after the `clk_pix` edge.
   block's single register had four. Only the partition alternatives remove
   it; it is tracked in
   [issue #27](https://github.com/2AMLogic/sky130-tmds-tx/issues/27).
-- **A feedback upset self-corrects in one cycle.** Both registers take
-  functions of `div_fb_q`'s previous value alone. If a recovery violation ever
-  made `div_fb_q` take a wrong value at one edge, `clk_half` would hold one
-  half period for two bit periods and the two registers would agree again at
-  the next edge.
+- **A feedback upset realigns the registers, not the phase.** Both registers
+  take functions of `div_fb_q`'s previous value alone. If a recovery violation
+  ever made `div_fb_q` take a wrong value at one edge, `clk_half` would hold
+  one half period for two bit periods and the two registers would agree again
+  at the next edge. `clk_half`'s phase relative to `clk_pix` would stay
+  shifted by one bit period until the next reset, which puts the block in the
+  phase [`rtl/README.md`](../../rtl/README.md) records as outside the contract
+  and unverified.
 
 ## Status notes
 
