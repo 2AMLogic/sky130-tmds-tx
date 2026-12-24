@@ -4,8 +4,9 @@ Status: proposed
 
 - **Status**: proposed. An implementation record: it decides no row of
   [`spec/target-spec.md`](../target-spec.md) and changes no bound. D6, C2 and
-  C3 read the same before and after it. It ratifies with the pull request that
-  carries it, after the EE review.
+  C3 read the same before and after it. It stays proposed until a ratifying pull
+  request sets `Status: RATIFIED`, after the EE review; merging the pull
+  request that adds this record does not ratify it.
 - **Date**: 2026-12-24
 - **Author**: builder agent (issue #5, by the operator's ruling of 2026-12-23,
   `r49-q62`: option `a`, a feedback register of each divider's own)

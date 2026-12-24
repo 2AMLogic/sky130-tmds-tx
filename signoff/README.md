@@ -16,7 +16,7 @@ decision are both proposed. [Block manifest](block-manifest.json) ·
 |---|---|
 | 1. Design sources | The inventory binds the three RTL sources to the committed synthesized netlist using recorded digests. The derived digest comes from the [synthesis report](../flow/reports/synthesize.json). |
 | 2. Layout | The stream attestation reads the committed GDS, checks its top cell and grid, and binds the same GDS digest as DRC and LVS. |
-| 3. DRC | Zero violations under the curated sky130 deck. The claim quotes all 17 `layers_in_stream_without_rules`, 48 `rules_skipped` and 23 `deck_scope` entries beside the citation. The grader checks those lists against the [DRC report](../flow/reports/drc.json). |
+| 3. DRC | Zero violations under the curated sky130 deck. The claim quotes all 18 `layers_in_stream_without_rules`, 48 `rules_skipped` and 23 `deck_scope` entries beside the citation. The grader checks those lists against the [DRC report](../flow/reports/drc.json). |
 | 4. LVS | The routed layout matches the as-built gate netlist, including power connectivity. |
 | 5. Corner verification | The grader reads negative worst setup and hold slack across all six STA corners. The flow separately classifies required paths, assumed output budgets and functional don't-cares. Its one required-path failure is the reset removal of the divider's feedback registers at `ss_n40C_1v60`. [Timing record](../flow/README.md) |
 | 11. Power delivery | Supply ERC, LVS power connectivity and the place-and-route PDN and tap-cell records jointly support the structural claim. |
