@@ -86,6 +86,22 @@ inside the loop, which at this corner costs 0.24 to 0.34 ns against a 1.347 ns
 period. With the reset on `RESET_B` the two D inputs share no gate, so no
 mapper can put one between `div_fb_q` and its own D.
 
+### The binding required path
+
+With the loop closed, the tightest required setup path at `ss_n40C_1v60` is
+not a loop but `div_fb_q` into `div_q`'s D:
+
+| Path at `ss_n40C_1v60` | Lane 0 | Lane 1 | Lane 2 | Lane clk |
+|---|---|---|---|---|
+| `div_fb_q` -> `div_q` D, setup (ns) | +0.082 | **+0.041** | +0.080 | +0.081 |
+
++0.041 ns, with zero clock uncertainty and no derate, is inside the 0.076 ns
+by which earlier routes moved single loops (below). That spread was measured
+on the loops of the previous netlist, not on this path, so it does not predict
+this path's movement; it does mean the margin is **not** shown to survive
+another route. The result holds for the committed route and no other, which is
+the standard this record applies to more place-and-route runs.
+
 `rst` is the reset the half-rate registers of the same module already use
 asynchronously. The release of `rst` is asynchronous to `clk_bit` in both
 forms: the source block's `div_q` samples it against a one-bit-period setup
@@ -105,7 +121,17 @@ under the block's stated reset arrival, 0.5 ns after the `clk_pix` edge.
   duty cycle (row C3). Not chosen at this stage.
 - **Move the divide-by-two into the custom analog domain.** Also removes both
   findings, but adds a 742.5 MHz custom cell to the analog issue, which is
-  itself waiting on a ruling.
+  itself waiting on a ruling. This is what the source block ratified for the
+  same divide-by-two at 720p60
+  ([gf180-tmds-tx DR-0014](https://github.com/2AMLogic/gf180-tmds-tx/blob/88355642da7f81456837d66e126772418f4397b6/spec/decisions/0014-serializer-rate-ceiling-and-microarchitecture.md),
+  Accepted): its 10:1→2:1 reduction missed the half-rate period by 1.618 ns,
+  and the divider moved with it because the two share a clock-tree root. That
+  miss was a liberty-arc floor estimate on `gf180mcu_fd_sc_mcu9t5v0` at
+  `ss_125C_3v00`. On `sky130_fd_sc_hd` the routed block does not show it: the
+  pixel-to-half-rate handoff has +0.371 ns of setup at `ss_n40C_1v60`
+  ([`flow/README.md`](../../flow/README.md)), so the reduction gives no reason
+  to move the divider with it. That does not show the divider itself closes:
+  its removal check fails and its binding setup margin is +0.041 ns.
 - **Two registers with the same D.** The option as ranked. Not buildable
   through the pinned flow: see the table above.
 - **Both registers reset synchronously, with complementary D.** Built and
@@ -144,14 +170,23 @@ under the block's stated reset arrival, 0.5 ns after the `clk_pix` edge.
   block's single register had four. Only the partition alternatives remove
   it; it is tracked in
   [issue #27](https://github.com/2AMLogic/sky130-tmds-tx/issues/27).
-- **A feedback upset realigns the registers, not the phase.** Both registers
-  take functions of `div_fb_q`'s previous value alone. If a recovery violation
-  ever made `div_fb_q` take a wrong value at one edge, `clk_half` would hold
-  one half period for two bit periods and the two registers would agree again
-  at the next edge. `clk_half`'s phase relative to `clk_pix` would stay
-  shifted by one bit period until the next reset, which puts the block in the
-  phase [`rtl/README.md`](../../rtl/README.md) records as outside the contract
-  and unverified.
+- **A removal miss on `div_fb_q` is a clock-root hazard, not only a phase
+  shift.** The measured miss is removal. A release of `rst` that violates it
+  can leave `div_fb_q` metastable, not merely at a clean old or new value.
+  `div_fb_q` drives the NOR into `div_q`'s D, and `div_q` is the root of the
+  lane's clock tree. If the metastability has not resolved in time for that
+  capture, `div_q` can be disturbed in turn, and the worst case is a runt or
+  late `clk_half` edge that corrupts any or all of the lane's half-rate
+  registers. No metastability resolution or failure-rate analysis has been
+  done, so this record puts no probability on it.
+- **A clean wrong value realigns the registers, not the phase.** If
+  `div_fb_q` resolves cleanly but misses the first toggle, both registers take
+  functions of its previous value: `clk_half` holds one half period for two
+  bit periods and the two registers agree again at the next edge.
+  `clk_half`'s phase relative to `clk_pix` stays shifted by one bit period
+  until the next reset, which puts the block in the phase
+  [`rtl/README.md`](../../rtl/README.md) records as outside the contract and
+  unverified.
 
 ## Status notes
 
