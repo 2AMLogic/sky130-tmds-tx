@@ -346,6 +346,14 @@ three.
   slews of the routed tree; `clock_transition_ns` is an ideal-clock override
   that `klt sta` refuses together with `propagated_clock`, and there is
   nothing to assume.
+- *Sensitivity, not the record.* `sensitivity/` re-times the divider paths of
+  the committed DEF and SPEF with `timing_derate` 0.95 early / 1.05 late (a
+  value chosen for the sensitivity, not one `spec/` states). Lane 1's
+  `div_q` setup goes to -0.016 ns at `ss_n40C_1v60`, and the reset removal
+  miss reaches -0.071 ns there and -0.044 ns at `ss_100C_1v60`. The gate does
+  not read it; `spec/decision-records/0002` tabulates it. Re-run with
+  `klt sta flow/sensitivity/request-sta-divider-inputs-derate.json --format
+  json` on the pinned klt.
 
 **Endpoint coverage.** Before classifying paths, the checker requires
 `violating_endpoints.status: ok` and untruncated setup and hold lists whose

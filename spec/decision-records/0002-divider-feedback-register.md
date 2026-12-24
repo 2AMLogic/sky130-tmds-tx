@@ -2,11 +2,13 @@
 
 Status: proposed
 
-- **Status**: proposed. An implementation record: it decides no row of
-  [`spec/target-spec.md`](../target-spec.md) and changes no bound. D6, C2 and
-  C3 read the same before and after it. It stays proposed until a ratifying pull
-  request sets `Status: RATIFIED`, after the EE review; merging the pull
-  request that adds this record does not ratify it.
+- **Status**: proposed. An implementation record that changes no bound. It
+  amends one clause of [`spec/target-spec.md`](../target-spec.md): row D6 said
+  "one toggle flip-flop per lane", and now describes the two registers below.
+  D6's slack, rate and corner requirements, and rows C2 and C3, are unchanged.
+  Because a spec row's text changes, it stays proposed until a ratifying pull
+  request sets `Status: RATIFIED`, after the EE and market reviews; merging
+  the pull request that adds this record does not ratify it.
 - **Date**: 2026-12-24
 - **Author**: builder agent (issue #5, by the operator's ruling of 2026-12-23,
   `r49-q62`: option `a`, a feedback register of each divider's own)
@@ -102,6 +104,29 @@ this path's movement; it does mean the margin is **not** shown to survive
 another route. The result holds for the committed route and no other, which is
 the standard this record applies to more place-and-route runs.
 
+None of the slacks above is a margin once a source or derate model is applied.
+[`flow/sensitivity/`](../../flow/sensitivity/) re-times the divider paths of the
+committed route with `timing_derate` 0.95 early and 1.05 late. The 5 % is a
+sensitivity value chosen here, not a figure `spec/` states.
+
+| Path, with the 5 % derate | Lane 0 | Lane 1 | Lane 2 | Lane clk |
+|---|---|---|---|---|
+| `div_fb_q` -> `div_q` D, setup, `ss_n40C_1v60` (ns) | +0.027 | **-0.016** | +0.025 | +0.027 |
+| `rst` -> `div_fb_q` removal, `ss_n40C_1v60` (ns) | **-0.070** | +0.086 | +0.119 | **-0.071** |
+| `rst` -> `div_fb_q` removal, `ss_100C_1v60` (ns) | **-0.043** | +0.128 | +0.205 | **-0.044** |
+
+So under it the binding setup path fails on lane 1, and the removal miss
+reaches `ss_100C_1v60`, where the underated +0.003 and +0.004 ns cleared it.
+
+Clock uncertainty could not be run the same way: `klt sta` applies it to the
+primary clock only, so it does not reach `clk_bit`
+([klayout-tools#10934](https://github.com/2AMLogic/klayout-tools/issues/10934)).
+By arithmetic, a setup uncertainty comes off a same-clock single-cycle slack
+one for one: any value above 0.041 ns fails the binding path. Row C4's proposed
+0.10 UI peak to peak is 0.135 ns, a conservative upper bound on how much one
+`clk_bit` period can shorten; taking all of it, the four `div_fb_q` -> `div_q`
+paths (+0.041 to +0.082 ns) fail.
+
 `rst` is the reset the half-rate registers of the same module already use
 asynchronously. The release of `rst` is asynchronous to `clk_bit` in both
 forms: the source block's `div_q` samples it against a one-bit-period setup
@@ -139,6 +164,22 @@ under the block's stated reset arrival, 0.5 ns after the `clk_pix` edge.
   lanes at `ss_n40C_1v60`. Kept as the measured reason for `RESET_B`.
 - **A stronger divider (`dfxtp_2`) alone.** Leaves the worst lane at about
   zero, with the tree root still in the loop.
+- **Retime the release of `rst` onto `clk_bit` inside the block.** This moves
+  the removal check off the divider and onto a synchronizer that is not a
+  clock-tree root. A delay of two bit periods is one whole `clk_half` period,
+  so it would keep the odd-bit-period phase. One form was synthesized, routed
+  and timed: a two-flop synchronizer per lane (asynchronous set by `rst`,
+  synchronous release, `dfstp_2`), its output resetting both divider
+  registers. No reset pin violated removal at any of the six corners, but
+  setup failed at `ss_n40C_1v60`: by 0.394 to 0.420 ns from the synchronizer
+  output into `div_q`'s D, and by 0.078 to 0.083 ns between the two
+  synchronizer flops. **That form is ruled out.** It does not rule out others
+  (another cell, placement or fan-out), which were not tried. Any such form
+  still samples an asynchronous `rst` with `clk_bit` in its first flop: a miss
+  there would no longer be one gate from the clock root, but could still move
+  the release by one bit period. The route was a scratch run on a modified
+  RTL, not simulated; its reports are not committed, so these numbers are not
+  evidence.
 
 ## Consequences
 
@@ -178,7 +219,8 @@ under the block's stated reset arrival, 0.5 ns after the `clk_pix` edge.
   capture, `div_q` can be disturbed in turn, and the worst case is a runt or
   late `clk_half` edge that corrupts any or all of the lane's half-rate
   registers. No metastability resolution or failure-rate analysis has been
-  done, so this record puts no probability on it.
+  done, so this record puts no probability on it and the hazard is
+  **unbounded**: neither an MTBF nor a design that removes it is offered.
 - **A clean wrong value realigns the registers, not the phase.** If
   `div_fb_q` resolves cleanly but misses the first toggle, both registers take
   functions of its previous value: `clk_half` holds one half period for two
@@ -191,8 +233,10 @@ under the block's stated reset arrival, 0.5 ns after the `clk_pix` edge.
 ## Status notes
 
 Proposed. Every number above is a reading of a committed report under
-[`flow/reports/`](../../flow/reports/) or of a route taken while preparing
-this record and stated as such. The form with two synchronous resets was
+[`flow/reports/`](../../flow/reports/) or
+[`flow/sensitivity/`](../../flow/sensitivity/), arithmetic on one, or of a
+route taken while preparing this record and stated as such. The form with two
+synchronous resets was
 routed on the same pin, floorplan, seed and constraints as this record; its
 reports are not committed, and its numbers are recorded here and in
 [`flow/README.md`](../../flow/README.md).
