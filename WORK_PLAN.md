@@ -7,12 +7,12 @@ The body below is a snapshot of GitHub label state as of the last merged docs-ma
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-23T19:33:57Z (snapshot; compare against live labels)_
+_Generated: 2026-12-24T10:15:49Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
 
-_None._
+- **#28**: feat(flow): give each divider a feedback register and re-record the routed timing *(held: champion ratification hold)*
 
 ## Very Important
 
@@ -25,7 +25,7 @@ _None._
 `loom:important`; taken before unlabelled work.
 
 - **#3**: Design 3.3 V thick-oxide TMDS CML open-drain differential driver and 2:1 mux and run 45-corner PVT eye/swing/SOA sims *(held)*
-- **#5**: Close 720p60 SKY130 TMDS digital timing and physical sign-off *(held)*
+- **#5**: Close 720p60 SKY130 TMDS digital timing and physical sign-off
 
 ## Ready
 
@@ -43,7 +43,7 @@ _None._
 
 Issues currently being built (`loom:building`).
 
-_None._
+- **#5**: Close 720p60 SKY130 TMDS digital timing and physical sign-off
 
 ## PRs Awaiting Review
 
@@ -55,18 +55,19 @@ _None._
 
 PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides).
 
-_None._
+- **#28**: feat(flow): give each divider a feedback register and re-record the routed timing *(held: champion ratification hold)*
 
 ## Proposed
 
 Issues carrying `loom:curated`.
 
 - **#3**: Design 3.3 V thick-oxide TMDS CML open-drain differential driver and 2:1 mux and run 45-corner PVT eye/swing/SOA sims *(curated)* *(held)*
-- **#5**: Close 720p60 SKY130 TMDS digital timing and physical sign-off *(curated)* *(held)*
+- **#5**: Close 720p60 SKY130 TMDS digital timing and physical sign-off *(curated)*
 
 ## Proposed (Architect / Hermit)
 
 - **#23**: Remove the caller-less scaffold modules from sim/harness (2,691 of 3,108 lines) *(hermit)* *(held)*
+- **#29**: Remove sim/metrics.py and its tests: no caller outside its own test file *(hermit)* *(held)*
 
 ## Epics
 
@@ -76,15 +77,15 @@ _None._
 
 | Bucket | Count |
 |------|-------|
-| Operator merge-risk holds | 0 |
+| Operator merge-risk holds | 1 |
 | Very important | 0 |
 | Important | 2 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 0 |
-| Held, no other bucket | 2 |
+| In Progress (`loom:building`) | 1 |
+| Held, no other bucket | 3 |
 | PRs awaiting review | 0 |
-| Approved PRs awaiting merge | 0 |
+| Approved PRs awaiting merge | 1 |
 | Curated | 2 |
-| Architect / Hermit proposals | 1 |
+| Architect / Hermit proposals | 2 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
