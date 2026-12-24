@@ -34,7 +34,7 @@ Two kinds of entry, and the difference matters:
 | Path here | Upstream path | Kind | What it is |
 |---|---|---|---|
 | `rtl/tmds_encoder.v` | same | vendored | one lane's DVI 1.0 TMDS encoder, four-stage pipeline |
-| `rtl/tmds_serializer.v` | same | vendored | one lane's 10:1 -> 2:1 reduction and divide-by-two |
+| `rtl/tmds_serializer.v` | same | **adapted** | one lane's 10:1 -> 2:1 reduction and divide-by-two, with the divider's feedback register of [`DR-0002`](spec/decision-records/0002-divider-feedback-register.md) |
 | `verification/_bench_runner.py` | same | vendored | shared three-leg runner skeleton |
 | `verification/requirements.txt` | same | vendored | the cocotb pin (`cocotb==2.0.1`) |
 | `verification/tmds_encoder/tmds_model.py` | same | vendored | independent Python golden model of the encoder |
@@ -69,6 +69,21 @@ of it:
 - `tmds_tx_chain.v`: the encoder's output goes straight into the
   serializer.
 
+### The serializer's divider (2026-12-24)
+
+`rtl/tmds_serializer.v` was vendored byte-exact until issue #5. On
+`sky130_fd_sc_hd` its divide-by-two missed setup at `ss_n40C_1v60` because the
+register that drives `clk_half` is also the root of the lane's clock tree and
+an input of its own feedback NOR. By the operator's ruling of 2026-12-23 the
+toggle loop now closes through a second register, `div_fb_q`, and `div_q`
+drives `clk_half` alone. [`DR-0002`](spec/decision-records/0002-divider-feedback-register.md)
+records the decision, the two other forms that were routed, and why the
+feedback register resets on `RESET_B`. The change is the divide-by-two's
+`always` blocks and their comment: the module's ports, the reduction, the
+character-boundary detector and the reset contract are the upstream ones.
+The encoder and serializer benches, with their negative controls, pass on the
+adapted file ([`verification/README.md`](verification/README.md)).
+
 ## The gate
 
 `python3 -I scripts/reuse-check.py` compares every vendored file with
@@ -95,8 +110,10 @@ gh api "repos/2AMLogic/gf180-tmds-tx/git/trees/88355642da7f81456837d66e126772418
   --jq '.tree[] | select(.path == "rtl/tmds_encoder.v" or .path == "rtl/tmds_serializer.v") | "\(.path) \(.sha)"'
 ```
 
-which prints `2efb3a7f0f122cd0a14dee26c6cb4c5c46211986` and
-`99eff68e9630203e5070949825211c0394a2bd2e`, the two values in the lock.
+which prints `2efb3a7f0f122cd0a14dee26c6cb4c5c46211986`, the encoder's value
+in the lock, and `99eff68e9630203e5070949825211c0394a2bd2e`, the blob the
+serializer had while it was vendored; its `upstream_sha256` in the `adapted`
+list is the digest of those same bytes.
 
 The check is byte-exact on purpose, and it has no "update the hashes" flag.
 A reformat, a corrected comment, a trailing newline inside a vendored file
@@ -122,7 +139,8 @@ record under `spec/`.
 
 ## Reading the vendored files' comments
 
-The two RTL files and the vendored benches are copied unmodified, so their
+The encoder and the vendored benches are copied unmodified, and the
+serializer differs from upstream in one block, so most of their
 comments still describe the upstream repository: they cite that repository's
 `CLAUDE.md`, its `spec/tmds-tx.md` decision records (DR-0002, DR-0003,
 DR-0008, DR-0009, DR-0012, DR-0014), `spec/decisions/0014-*`, `flow/`
@@ -241,3 +259,8 @@ owed by the harness and analog issues.
   `88355642da7f81456837d66e126772418f4397b6`. Ten files vendored byte-exact,
   three adapted. Encoder and serializer benches, with their negative
   controls, re-run here on the pinned bytes; see `verification/README.md`.
+- **2026-12-24** -- the commit is unchanged. `rtl/tmds_serializer.v` moves
+  from the vendored list to `adapted` (issue #5,
+  [`DR-0002`](spec/decision-records/0002-divider-feedback-register.md)): nine
+  files vendored byte-exact, four adapted. All three benches, with their
+  negative controls, re-run on the adapted file; see `verification/README.md`.

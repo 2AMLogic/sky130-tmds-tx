@@ -152,12 +152,42 @@ module tmds_serializer (
   // construction, independent of `clk_bit`'s own duty cycle, which is
   // precisely the property DR-0012 relies on to keep the DDR stage's
   // duty-cycle requirement out of the PLL's spec.
+  //
+  // sky130-tmds-tx change (spec/decision-records/0002): the toggle loop is
+  // closed through a second register, `div_fb_q`. `div_q` is the upstream
+  // divide-by-two with one difference, that its feedback comes from
+  // `div_fb_q`; it drives `clk_half` and nothing else, so the root of the
+  // clock tree that `clk_half` feeds is no longer a load inside the toggle
+  // loop. On sky130_fd_sc_hd at ss_n40C_1v60 that load made the 742.5 MHz
+  // loop miss setup (flow/README.md).
+  //
+  // `div_fb_q` leaves reset at 0 and `div_q` at 0. After the first `clk_bit`
+  // edge of the release `div_q` is 1 and `clk_half` is the waveform it was:
+  // low in reset, a rising edge one bit period after the release, then every
+  // two bit periods. The two registers hold the same value from that edge on.
+  //
+  // Why `div_fb_q` resets asynchronously. Two registers with the same D are
+  // one register to a synthesizer (Yosys merges them), so the two D inputs
+  // have to differ. With a synchronous reset on both they are each other's
+  // complement, and ABC then builds one gate plus an inverter and leaves the
+  // inverter inside the loop: measured on the routed block, that loop misses
+  // setup by 0.12 to 0.15 ns at ss_n40C_1v60. With the reset on RESET_B the
+  // loop is `div_fb_q` through one inverter, and `div_q`'s D is the upstream
+  // NOR of `rst` and `div_fb_q`. `rst` is the same asynchronous-assert
+  // reset the half-rate registers below already use; its release has to
+  // satisfy one recovery time against `clk_bit` (flow/README.md).
   // -----------------------------------------------------------------
   reg div_q;
+  reg div_fb_q;
 
   always @(posedge clk_bit) begin
     if (rst) div_q <= 1'b0;
-    else div_q <= ~div_q;
+    else div_q <= ~div_fb_q;
+  end
+
+  always @(posedge clk_bit or posedge rst) begin
+    if (rst) div_fb_q <= 1'b0;
+    else div_fb_q <= ~div_fb_q;
   end
 
   assign clk_half = div_q;

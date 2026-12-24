@@ -16,8 +16,8 @@
 create_clock -name clk_pix -period 13.4680134680 [get_ports clk_pix]
 create_clock -name clk_bit -period 1.3468013468 [get_ports clk_bit]
 #
-# Generated clocks. Each serializer derives clk_half_x on its divide-by-two flip-flop
-# output. OpenSTA numbers source-clock edges from 1 (edge 1 is the first rising edge,
+# Generated clocks. Each serializer derives clk_half_x on the Q of div_q (u_ser_x/_51_),
+# the register that repeats its divide-by-two toggle flop (spec/decision-records/0002). OpenSTA numbers source-clock edges from 1 (edge 1 is the first rising edge,
 # at time 0), so -edges {3 5 7} gives rising at T, falling at 2T, next rising at 3T:
 # the reset-defined phase of rtl/tmds_tx_digital.v, one bit period after the clk_pix
 # edge. The same pins with -edges {2 4 6} would rise at T/2, and -divide_by 2 would be
@@ -25,10 +25,10 @@ create_clock -name clk_bit -period 1.3468013468 [get_ports clk_bit]
 # klt names them klt_gen_clk_0..3 in this order. create_generated_clock and
 # set_propagated_clock are outside sdc_check's checked subset (reported under
 # unchecked); everything else below is compared.
-create_generated_clock -name clk_half_0 -source [get_ports clk_bit] -edges {3 5 7} [get_pins u_ser_0/_47_/Q]
-create_generated_clock -name clk_half_1 -source [get_ports clk_bit] -edges {3 5 7} [get_pins u_ser_1/_47_/Q]
-create_generated_clock -name clk_half_2 -source [get_ports clk_bit] -edges {3 5 7} [get_pins u_ser_2/_47_/Q]
-create_generated_clock -name clk_half_clk -source [get_ports clk_bit] -edges {3 5 7} [get_pins u_ser_clk/_47_/Q]
+create_generated_clock -name clk_half_0 -source [get_ports clk_bit] -edges {3 5 7} [get_pins u_ser_0/_51_/Q]
+create_generated_clock -name clk_half_1 -source [get_ports clk_bit] -edges {3 5 7} [get_pins u_ser_1/_51_/Q]
+create_generated_clock -name clk_half_2 -source [get_ports clk_bit] -edges {3 5 7} [get_pins u_ser_2/_51_/Q]
+create_generated_clock -name clk_half_clk -source [get_ports clk_bit] -edges {3 5 7} [get_pins u_ser_clk/_51_/Q]
 set_propagated_clock [all_clocks]
 #
 # Input budgets. Flow assumptions, not ratified spec: the integrator's pixel source is
@@ -141,4 +141,4 @@ set_output_delay -clock clk_pix -max 0.6734006734 [get_ports clk_half_clk]
 # pixel-to-half-rate handoff and the divide-by-two loops are measured, after parasitics,
 # through the request's report_instances: the worst path out of each of the thirty
 # character bit registers is the handoff into its shift register, and the worst path into
-# each divide-by-two register's D is its own toggle loop or the reset release.
+# each divide-by-two register's D starts at the feedback register (div_fb_q) or at rst.

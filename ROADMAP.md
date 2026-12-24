@@ -42,10 +42,7 @@ Done and recorded on `main`:
 
 Not done:
 
-- **Digital timing does not close at the slow corners.** Timing closes at four
-  of six corners. The four divide-by-two toggle loops fail setup at
-  `ss_n40C_1v60` and `ss_100C_1v60`, and recovery of three reset-release paths
-  is unverified there ([`flow/README.md`](flow/README.md), #5).
+- **Digital timing does not close at `ss_n40C_1v60`.** Every required setup path is nonnegative at all six corners, the four divide-by-two toggle loops included since each divider gained a feedback register (2026-12-24). The removal check on those registers' reset fails on two lanes at `ss_n40C_1v60`, by 0.021 ns ([`flow/README.md`](flow/README.md), #5).
 - **The analog lane record is a FAIL.** Both output NFETs exceed the signed
   VBS model upper limit of 0 V in 45/45 active and 45/45 disabled corners.
   Thin-oxide terminal voltages peak at 2.052 V active and 2.054 V disabled
@@ -73,9 +70,7 @@ today. The work in front of each hold:
   rating. The operator will rule after Curator publishes the ranked comparison.
   [Operator ruling](https://github.com/2AMLogic/sky130-tmds-tx/issues/3#issuecomment-7900706780)
   · [Original screen and signed VBS correction](sim/tmds-lane-pvt/records/20261220-093153-13e9520.md)
-- **#5, digital timing.** Measure post-SPEF setup from `rst` to the three
-  divider D pins at both slow corners, so the reset-release question is
-  answered before the operator chooses how to address the divider loops.
+- **#5, digital timing.** The operator chooses how the divider's feedback register meets the removal time on its reset: a later earliest release of `rst` in the clock contract, or a divider outside the standard-cell domain.
 
 ## Next
 
@@ -88,10 +83,7 @@ Each follows from a hold above being released:
   into the 10–12 mA target.
   The `D0` launch-edge retime noted in [`design/README.md`](design/README.md)
   is tracked on the same issue.
-- **#5:** once the operator selects a klt pin containing the upstream fix, a
-  divider RTL change, or a different partition, reroute this design and run
-  STA at all six corners. Close #5 when those results demonstrate timing
-  closure, which unblocks its parent #2.
+- **#5:** apply the operator's choice for the feedback register's reset, reroute this design and run STA at all six corners. Close #5 when those results demonstrate timing closure, which unblocks its parent #2.
 - Update the README status block once the evidence supports a new stage token;
   [`layout/README.md`](layout/README.md) already holds the digital-partition
   area for when that line is next updated.
@@ -120,7 +112,7 @@ aligned to them, not as a committed order (see the questions below).
 | Item | Blocker |
 |---|---|
 | #3 remainder (SOA, swing, edges) | Operator ruling on the output-stage device or topology and on a spec statement for the transient SOA allowance; waiting on the Curator's decision block |
-| #5 remainder (slow-corner setup) | The local operator hold remains. One option is to evaluate a klt pin containing the merged fix, which keeps divider feedback off the clock tree and repairs setup after CTS. Divider RTL and partition changes are also options. [Upstream fix](https://github.com/2AMLogic/klayout-tools/pull/10109) · [Local timing issue](https://github.com/2AMLogic/sky130-tmds-tx/issues/5) |
+| #5 remainder (feedback-register reset removal) | The operator hold: a later earliest release of `rst`, or a divider outside the standard-cell domain. [Local timing issue](https://github.com/2AMLogic/sky130-tmds-tx/issues/5) |
 | #2 (digital partition parent) | #5 |
 | Spec ratification | EE review, market review and operator ratification of a head with `Status: RATIFIED` ([`CLAUDE.md`](CLAUDE.md)); no pull request is open for it |
 | Clock source for integration | The bit-clock input exceeds the draft band of [`sky130-pll`](https://github.com/2AMLogic/sky130-pll) at both endpoints; filing the requirement there is still open (spec item 2) |
@@ -147,9 +139,7 @@ aligned to them, not as a committed order (see the questions below).
 1. Should the spec be ratified before further design work, or after #3 and #5
    settle? No issue or pull request tracks ratification, and the #3 hold
    turns on a spec statement (the transient SOA allowance).
-2. For the #5 divider loops, should we evaluate a klt pin containing
-   [klayout-tools#10109](https://github.com/2AMLogic/klayout-tools/pull/10109),
-   change the divider RTL, or change the partition?
+2. For the #5 divider, should the clock contract state a later earliest release for `rst` so the feedback register's reset removal closes, or should the divider leave the standard-cell domain?
 3. Which clock contract does the block commit to: the current bit-clock and
    pixel-clock ports, or the direct half-rate alternative compared in
    [spec section 2.6](spec/target-spec.md#26-clock-interface), and who files

@@ -12,10 +12,10 @@
       "path": "layout/tmds_tx_digital.synth.v",
       "generator": "klt synthesize flow/request-synth-tmds_tx_digital.json --pdk sky130A",
       "recorded": {
-        "derived_sha256": "53a331bfc6b2254d9360d5e5c5a22d16fc9f8c9b70b11c9d0ed78cf7303257d8",
+        "derived_sha256": "546ca37aa34ae998db882598960d1edf100bb01cd6a3a277268de3d6e6af20b0",
         "sources": {
           "rtl/tmds_encoder.v": "ff658e3dbadbd865f2a2c1cd45b0445835ba6306596d2efffb4d453ab144bff7",
-          "rtl/tmds_serializer.v": "c02a76dbaec3a27089233eb2d933f112de37ec5a5d46e0bd0380adbb51c9324c",
+          "rtl/tmds_serializer.v": "dea6c3b4b3591c55e935293a292e37d026f0801b87ceccbe60b8fcf210a7e32c",
           "rtl/tmds_tx_digital.v": "2e2eebdaca2ac0214d5ba945f52dc42df2382a5671815b03fb80325a3f9ee8e0"
         }
       }

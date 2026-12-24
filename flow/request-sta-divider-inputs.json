@@ -28,7 +28,7 @@
     "generated_clocks": [
       {
         "source": "clk_bit",
-        "pin": "u_ser_0/_47_/Q",
+        "pin": "u_ser_0/_51_/Q",
         "edges": [
           3,
           5,
@@ -37,7 +37,7 @@
       },
       {
         "source": "clk_bit",
-        "pin": "u_ser_1/_47_/Q",
+        "pin": "u_ser_1/_51_/Q",
         "edges": [
           3,
           5,
@@ -46,7 +46,7 @@
       },
       {
         "source": "clk_bit",
-        "pin": "u_ser_2/_47_/Q",
+        "pin": "u_ser_2/_51_/Q",
         "edges": [
           3,
           5,
@@ -55,7 +55,7 @@
       },
       {
         "source": "clk_bit",
-        "pin": "u_ser_clk/_47_/Q",
+        "pin": "u_ser_clk/_51_/Q",
         "edges": [
           3,
           5,
@@ -266,50 +266,98 @@
     },
     "multicycle_paths": [
       {
-        "from": "u_ser_0/_47_",
-        "to": "u_ser_0/_47_/D",
+        "from": "u_ser_0/_66_",
+        "to": "u_ser_0/_66_/D",
         "setup": 1,
         "hold": 1
       },
       {
         "from_port": "rst",
-        "to": "u_ser_0/_47_/D",
+        "to": "u_ser_0/_66_/RESET_B",
         "setup": 1,
         "hold": 1
       },
       {
-        "from": "u_ser_1/_47_",
-        "to": "u_ser_1/_47_/D",
-        "setup": 1,
-        "hold": 1
-      },
-      {
-        "from_port": "rst",
-        "to": "u_ser_1/_47_/D",
-        "setup": 1,
-        "hold": 1
-      },
-      {
-        "from": "u_ser_2/_47_",
-        "to": "u_ser_2/_47_/D",
+        "from": "u_ser_0/_66_",
+        "to": "u_ser_0/_51_/D",
         "setup": 1,
         "hold": 1
       },
       {
         "from_port": "rst",
-        "to": "u_ser_2/_47_/D",
+        "to": "u_ser_0/_51_/D",
         "setup": 1,
         "hold": 1
       },
       {
-        "from": "u_ser_clk/_47_",
-        "to": "u_ser_clk/_47_/D",
+        "from": "u_ser_1/_66_",
+        "to": "u_ser_1/_66_/D",
         "setup": 1,
         "hold": 1
       },
       {
         "from_port": "rst",
-        "to": "u_ser_clk/_47_/D",
+        "to": "u_ser_1/_66_/RESET_B",
+        "setup": 1,
+        "hold": 1
+      },
+      {
+        "from": "u_ser_1/_66_",
+        "to": "u_ser_1/_51_/D",
+        "setup": 1,
+        "hold": 1
+      },
+      {
+        "from_port": "rst",
+        "to": "u_ser_1/_51_/D",
+        "setup": 1,
+        "hold": 1
+      },
+      {
+        "from": "u_ser_2/_66_",
+        "to": "u_ser_2/_66_/D",
+        "setup": 1,
+        "hold": 1
+      },
+      {
+        "from_port": "rst",
+        "to": "u_ser_2/_66_/RESET_B",
+        "setup": 1,
+        "hold": 1
+      },
+      {
+        "from": "u_ser_2/_66_",
+        "to": "u_ser_2/_51_/D",
+        "setup": 1,
+        "hold": 1
+      },
+      {
+        "from_port": "rst",
+        "to": "u_ser_2/_51_/D",
+        "setup": 1,
+        "hold": 1
+      },
+      {
+        "from": "u_ser_clk/_66_",
+        "to": "u_ser_clk/_66_/D",
+        "setup": 1,
+        "hold": 1
+      },
+      {
+        "from_port": "rst",
+        "to": "u_ser_clk/_66_/RESET_B",
+        "setup": 1,
+        "hold": 1
+      },
+      {
+        "from": "u_ser_clk/_66_",
+        "to": "u_ser_clk/_51_/D",
+        "setup": 1,
+        "hold": 1
+      },
+      {
+        "from_port": "rst",
+        "to": "u_ser_clk/_51_/D",
         "setup": 1,
         "hold": 1
       }

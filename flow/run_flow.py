@@ -238,7 +238,7 @@ def register_roles(netlist: Path) -> dict[str, dict[str, list[str]]]:
     text = netlist.read_text(encoding="utf-8")
     roles: dict[str, dict[str, list[str]]] = {}
     for match in re.finditer(
-        r"^module\s+(\w+)\s*\((.*?)^\s*\)\s*;(.*?)^endmodule",
+        r"^module\s+(\w+)\s*\((.*?)\)\s*;(.*?)^endmodule",
         text,
         re.DOTALL | re.MULTILINE,
     ):
@@ -277,50 +277,51 @@ def verify_sta_selectors(request: dict, netlist: Path) -> None:
         )
     problems: list[str] = []
 
-    def expect(module: str, nets: list[str], pattern: str, what: str) -> None:
+    def expect(module: str, nets: list[str], names: list[str], what: str) -> None:
         expected = sorted({name for net in nets for name in roles[module].get(net, [])})
-        matched = sorted(
-            {
-                name
-                for names in roles[module].values()
-                for name in names
-                if fnmatch.fnmatchcase(name, pattern)
-            }
-        )
+        matched = sorted(names)
         if not expected or expected != matched:
             problems.append(
                 f"{module}: the {what} are {expected or 'no registers'} but the "
-                f"selector '{pattern}' matches {matched}"
+                f"selectors {matched} name other registers"
             )
 
+    lanes = check_reports.LANES
     expect(
         "tmds_encoder",
         [f"tmds[{bit}]" for bit in range(10)],
-        "_47?_",
+        [f"_47{bit}_" for bit in range(10)],
         "character bit registers",
     )
     expect(
         "tmds_serializer",
         [f"sh[{bit}]" for bit in range(10)],
-        "_5?_",
+        list(check_reports.SHIFT),
         "shift registers",
     )
-    expect("tmds_serializer", ["div_q"], "_47_", "divide-by-two register")
-    expect("tmds_serializer", ["pix_d"], "_48_", "clk_pix sampler register")
-    dividers = roles["tmds_serializer"].get("div_q", [])
-    if not dividers or not set(dividers) <= set(
-        roles["tmds_serializer"].get("<clk_bit>", [])
-    ):
-        problems.append(
-            f"tmds_serializer: the divider {dividers} is not clocked by clk_bit"
-        )
-    top = netlist.read_text(encoding="utf-8")
+    expect("tmds_serializer", ["div_q"], [check_reports.CLOCK_ROOT], "clk_half register")
+    expect("tmds_serializer", ["div_fb_q"], [check_reports.FEEDBACK], "feedback register")
+    expect("tmds_serializer", ["pix_d"], [check_reports.SAMPLER], "clk_pix sampler register")
+    on_clk_bit = set(roles["tmds_serializer"].get("<clk_bit>", []))
+    for net, what in (("div_q", "clk_half register"), ("div_fb_q", "feedback register")):
+        found = roles["tmds_serializer"].get(net, [])
+        if not found or not set(found) <= on_clk_bit:
+            problems.append(
+                f"tmds_serializer: the {what} {found} is not clocked by clk_bit"
+            )
+    instances = check_reports.serializer_instances(netlist.read_text(encoding="utf-8"))
+    for lane in lanes:
+        structure, _ = check_reports.divider_structure(instances, lane)
+        problems.extend(structure)
     constraints = request["constraints"]
-    expected_pins = sorted(f"u_ser_{lane}/_47_/Q" for lane in ("0", "1", "2", "clk"))
+    expected_pins = sorted(
+        f"u_ser_{lane}/{check_reports.CLOCK_ROOT}/Q" for lane in lanes
+    )
     pins = sorted(entry["pin"] for entry in constraints["generated_clocks"])
     if pins != expected_pins:
         problems.append(f"generated_clocks pins {pins} != {expected_pins}")
-    for lane in ("0", "1", "2", "clk"):
+    top = netlist.read_text(encoding="utf-8")
+    for lane in lanes:
         if not re.search(rf"tmds_serializer\s+u_ser_{lane}\s*\(", top):
             problems.append(f"netlist has no tmds_serializer instance u_ser_{lane}")
         if lane != "clk" and not re.search(rf"tmds_encoder\s+u_enc_{lane}\s*\(", top):
@@ -334,14 +335,22 @@ def verify_sta_selectors(request: dict, netlist: Path) -> None:
     )
     reported = sorted(constraints.get("report_instances", []))
     if reported != sorted(
-        [f"u_ser_{lane}/_47_" for lane in ("0", "1", "2", "clk")]
-        + [f"u_ser_{lane}/_48_" for lane in ("0", "1", "2", "clk")]
+        [
+            f"u_ser_{lane}/{name}"
+            for lane in lanes
+            for name in (
+                check_reports.CLOCK_ROOT,
+                check_reports.FEEDBACK,
+                check_reports.SAMPLER,
+            )
+        ]
         + [f"u_enc_{lane}/{name}" for lane in ("0", "1", "2") for name in character_bits]
     ):
         problems.append(
-            f"report_instances {reported} do not name the four dividers, the four clk_pix "
-            f"samplers and the thirty character bit registers {character_bits}: the "
-            "handoff and the divider loops are measured through them"
+            f"report_instances {reported} do not name the four clk_half registers, the four "
+            f"feedback registers, the four clk_pix samplers and the thirty character bit "
+            f"registers {character_bits}: both paths into every divider and the handoff "
+            "are measured through them"
         )
     if constraints.get("multicycle_paths"):
         problems.append(
@@ -357,7 +366,8 @@ def verify_sta_selectors(request: dict, netlist: Path) -> None:
             + "\n  - ".join(problems)
         )
     log(
-        "  STA selectors match the netlist (10 character bits, 10 shift bits, divider, sampler per lane)"
+        "  STA selectors match the netlist (10 character bits, 10 shift bits, both divider "
+        "registers, sampler per lane; the clk_half root is outside every toggle loop)"
     )
 
 
