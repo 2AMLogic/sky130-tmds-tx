@@ -5,7 +5,8 @@ ratified.** Agents do not ratify their own spec. When a draft is ready, the
 status flips to `Status: RATIFIED` and is pushed in the ratifying pull request
 **before** the separate EE review and the separate market review are recorded
 against that head; the operator then ratifies the reviewed head and it is
-merged. Until then every figure under `spec/` is a target.
+merged. Until then every figure under `spec/` is a target. A decision record
+carries its own status line.
 
 | File | What it is |
 |---|---|
