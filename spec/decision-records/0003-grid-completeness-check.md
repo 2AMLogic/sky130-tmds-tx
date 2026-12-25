@@ -24,19 +24,25 @@ scaffold's unused modules (issue #23). Lane records exist under
 Both texts describe the check that exists. `grid_errors` in
 `sim/tmds_lane_pvt.py` runs when a record is written, on the active and on the
 disabled run separately. No record is written if a paired G45 point is missing
-or duplicated, or if a point outside the paired grid is present. It has three
-gaps:
+or duplicated, or if a point outside the paired grid is present. It checks only
+process, temperature, the paired supply point and the enable state, and sees no
+other condition that the spec mandates. Its gaps include these, and the list is
+not exhaustive:
 
 - It does not check the G45+ pairs.
 - It has no rate axis. The lane stimulus is fixed at 742.5 Mb/s (`BIT_RATE`),
   so a record passes with no 250 Mb/s result, which section 1.2 of the spec
   also requires for rows E4 to E8, W1 and W2.
-- It runs only inside `write_record`. A record written any other way is not
-  checked. Of the four records under `sim/tmds-lane-pvt/records/`, only
-  `20261220-095727-a4cb028` was written through it. `20261220-085405-dca4619`
-  predates the function and reads `ERROR` because its writer's own grid check
-  failed. `20261220-093153-13e9520` and `20261220-102323-8639f73` are
-  hand-written corrections of earlier runs.
+- It has no load case. `sim/tmds-lane-pvt/body.spice` fixes a 1.5 pF capacitor
+  on each pad, so a record passes with no light-load run, where sections 2.2
+  (row E4) and 3.1 grade the 75 ps floor.
+
+Separately, the check runs only inside `write_record`. A record written any
+other way is not checked. Of the four records under
+`sim/tmds-lane-pvt/records/`, only `20261220-095727-a4cb028` was written
+through it. `20261220-085405-dca4619` predates the function and reads `ERROR`
+because its writer's own grid check failed. `20261220-093153-13e9520` and
+`20261220-102323-8639f73` are hand-written corrections of earlier runs.
 
 Open item 4 stays open. Whether `grid_errors` settles it is for the
 ratification of the spec.

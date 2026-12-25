@@ -576,11 +576,15 @@ designed now.
    justified subset. Today the lane workflow's `grid_errors`
    (`sim/tmds_lane_pvt.py`) checks this: when a record is written, the active
    and the disabled run must each hold every paired G45 point exactly once
-   and no other point. It has three gaps. It does not check the added G45+
-   pairs. It has no rate axis: the lane stimulus is fixed at 742.5 Mb/s,
-   so a record passes this check with no 250 Mb/s result, which section 1.2
-   also requires for rows E4 to E8, W1 and W2. And it runs only when the
-   workflow writes a record, so a record written by hand is not checked.
+   and no other point. It checks only process, temperature, the paired supply
+   point and the enable state. Its gaps include these, and the list is not
+   exhaustive. It does not check the added G45+ pairs. It has no rate axis: the
+   lane stimulus is fixed at 742.5 Mb/s, so a record passes this check with no
+   250 Mb/s result, which section 1.2 also requires for rows E4 to E8, W1 and
+   W2. It has no load case: the lane testbench fixes a 1.5 pF capacitor on each
+   pad, so a record passes with no light-load run, where row E4's 75 ps floor
+   is graded (section 3.1). And it runs only when the workflow writes a record,
+   so a record written by hand is not checked.
    Whether this check settles the item is for ratification
    ([`DR-0003`](decision-records/0003-grid-completeness-check.md)).
 5. **Standard text.** The DVI 1.0 electrical clauses are to be checked

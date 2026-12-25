@@ -112,7 +112,8 @@ aligned to them, not as a committed order (see the questions below).
 - Enforce the open_pdks revision in the digital implementation flow. The flow
   pins klt, and its routing and STA reports record the PDK revision used.
   For simulation, `sim/toolchain.json` declares open_pdks `f6eeac7d`; no code
-  compares the installed PDK against it.
+  compares the installed PDK against it (batch runs pass `--require-pdk-match`,
+  which compares the worker's PDK with the submitting host's).
   [Digital flow provenance](flow/README.md#the-verdict-of-this-record) ·
   [Simulation pin](sim/toolchain.json)
 
