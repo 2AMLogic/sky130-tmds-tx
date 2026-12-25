@@ -211,11 +211,15 @@ analysed here. Both choices are the operator's (issue #5).
 **One electrical check fails and is reported, not gated.** At
 `ss_n40C_1v60` the library's minimum pulse width is violated on the eight
 divider clock pins, both registers of each lane (worst `u_ser_1/_66_/CLK`,
--0.127 ns); the previous record had four. The 742.5 MHz clock gives those
-pins a 0.673 ns half period against a 0.454 ns minimum, and
-`spec/target-spec.md`'s first-order budget leaves the 0.219 ns between them
-for duty distortion and buffer skew. Which stage of the `clk_bit` tree spends
-it is not analysed here. `max_transition`, `max_capacitance` and `min_period`
+-0.127 ns); the previous record had four. Row D6 requires this check, so it is
+not met there; `--timing-gate` does not test it. The 742.5 MHz clock gives those
+pins a 0.673 ns half period. At this corner the library's low-pulse minimum at
+its first table point is 0.542 ns (`dfxtp_1`) and 0.550 ns (`dfrtp_1`), which
+leaves at most 0.123 ns for duty distortion and buffer skew (the 0.219 ns of
+`spec/target-spec.md`'s first-order budget is the `ss_100C_1v60` figure). The
+routed block has -0.127 ns. How much of the difference is input transition and
+how much is narrowing in the `clk_bit` tree is not analysed here.
+`max_transition`, `max_capacitance` and `min_period`
 are clean against the library limits at every corner.
 
 ## What the STA constrains, and how to read it
@@ -381,7 +385,7 @@ at the four others. A lag is a latency, not a distortion: the output still
 toggles once per bit period.
 
 **In-flow slack is not this block's timing.** `reports/place-and-route.json`
-reports a worst setup slack of -0.39 ns and 28 violating endpoints at its
+reports a worst setup slack of -0.35 ns and 28 violating endpoints at its
 `route` stage. klt times that stage, its corner sweep and `spef_sta` with
 ideal clocks although a clock tree exists (klayout-tools#10681): `klt sta` on
 the same DEF and SPEF with `propagated_clock: false` returns the same worst

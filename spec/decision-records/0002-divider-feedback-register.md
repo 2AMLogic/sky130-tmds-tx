@@ -6,7 +6,9 @@ Status: proposed
   amends row D6 of [`spec/target-spec.md`](../target-spec.md): the row said
   "one toggle flip-flop per lane", and now describes the two registers below;
   and it now also requires recovery and removal slack ≥ 0 on the feedback
-  register's `RESET_B`. D6's setup and hold limits, rate and corners, and rows
+  register's `RESET_B`, and the library's minimum pulse width on the clock pins
+  of both divider registers, which the routed block does not meet at
+  `ss_n40C_1v60` (worst -0.127 ns). D6's setup and hold limits, rate and corners, and rows
   C2 and C3, are unchanged. Because a spec row's text changes, it stays proposed until a ratifying pull
   request sets `Status: RATIFIED`, after the EE and market reviews; merging
   the pull request that adds this record does not ratify it.
@@ -234,7 +236,12 @@ under the block's stated reset arrival, 0.5 ns after the `clk_pix` edge.
 - **The minimum pulse-width finding stays open, on twice the pins.** The
   742.5 MHz clock pins of both divider registers miss the library's minimum
   pulse width at `ss_n40C_1v60`: eight pins, worst -0.127 ns, where the source
-  block's single register had four. Only the partition alternatives remove
+  block's single register had four. Row D6 requires this check, so it is a
+  second reason D6 is not met; the timing gate does not test it. At that corner
+  the 0.673 ns half period leaves at most 0.123 ns over the library's low-pulse
+  minimum at its first table point (0.550 ns, `dfrtp_1`), not the 0.219 ns of the
+  `ss_100C_1v60` budget, and the routed slack is -0.127 ns. Only the partition
+  alternatives remove
   it; it is tracked in
   [issue #27](https://github.com/2AMLogic/sky130-tmds-tx/issues/27).
 - **A removal miss on `div_fb_q` is a clock-root hazard, not only a phase
