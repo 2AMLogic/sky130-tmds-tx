@@ -7,9 +7,9 @@
   "defines": {},
   "run_id": "syn",
   "status": "ok",
-  "instance_count": 1013,
-  "area_um2": 10527.5968,
-  "sequential_area_um2": 5805.568,
+  "instance_count": 1025,
+  "area_um2": 10657.7216,
+  "sequential_area_um2": 5905.664,
   "instance_counts_by_type": {
     "sky130_fd_sc_hd__a211o_1": 3,
     "sky130_fd_sc_hd__a211oi_1": 6,
@@ -27,9 +27,9 @@
     "sky130_fd_sc_hd__clkbuf_1": 38,
     "sky130_fd_sc_hd__clkinv_1": 3,
     "sky130_fd_sc_hd__conb_1": 10,
-    "sky130_fd_sc_hd__dfrtp_1": 56,
+    "sky130_fd_sc_hd__dfrtp_1": 60,
     "sky130_fd_sc_hd__dfxtp_1": 220,
-    "sky130_fd_sc_hd__inv_1": 74,
+    "sky130_fd_sc_hd__inv_1": 82,
     "sky130_fd_sc_hd__maj3_1": 15,
     "sky130_fd_sc_hd__maj3_2": 3,
     "sky130_fd_sc_hd__mux2_2": 35,
@@ -62,7 +62,7 @@
   "macro_instance_counts_by_type": {},
   "macro_instance_count": 0,
   "cells_without_area": [],
-  "leakage_power_nw": 4.513054272099999,
+  "leakage_power_nw": 4.602276848099999,
   "leakage_by_type_nw": {
     "sky130_fd_sc_hd__a211o_1": 0.003137275,
     "sky130_fd_sc_hd__a211oi_1": 0.0009781671,
@@ -193,8 +193,8 @@
     "path": "flow/build/syn/tmds_tx_digital_synth.v",
     "scope": "repo"
   },
-  "netlist_sha256": "53a331bfc6b2254d9360d5e5c5a22d16fc9f8c9b70b11c9d0ed78cf7303257d8",
-  "netlist_sha256_banner_normalised": "3d0dcd5338ac0392421349be96e7abcb72a6bf9c6d73987651e0f16ecc8f8b1a",
+  "netlist_sha256": "546ca37aa34ae998db882598960d1edf100bb01cd6a3a277268de3d6e6af20b0",
+  "netlist_sha256_banner_normalised": "6ab2ed8fb21744f562921d666dc35eff4a77e8a150bcd55bc5f8a438e861f132",
   "script_path": {
     "path": "flow/build/syn/synth_tmds_tx_digital.ys",
     "scope": "repo"
@@ -212,11 +212,14 @@
       "name": "sky130A",
       "source": "PDK_ROOT environment variable",
       "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+      "ambiguous_sources": [
+        "search root: ~/.volare"
+      ],
       "install": {
         "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
         "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
         "via": "artifact-broker",
-        "synced": "2026-11-23T07:17:37Z"
+        "synced": "2026-11-23T07:17:36Z"
       },
       "store_layout": "manager_family"
     },
@@ -226,7 +229,7 @@
       "released": false
     },
     "input": {
-      "content_hash": "sha256:641db86333a2e68a8dfcd08c876988e154583c65250eca19c534c20cbd6fe7c4",
+      "content_hash": "sha256:bc4c7154c07781eb2b4c737df509ce54c86cd371ddf6c54b24805c2b7cdca649",
       "role": "source"
     },
     "parameters": {},

@@ -11,6 +11,7 @@ merged. Until then every figure under `spec/` is a target.
 |---|---|
 | [`target-spec.md`](target-spec.md) | every parameter as a row with its verification method, the PVT set it is graded over, and its provenance: the `README.md` target table, or proposed with its derivation. Also the operating conditions (the 45-point analog grid and the digital timing corners), the measurement definitions every testbench follows, the clock-interface comparison against `sky130-pll`, and the findings awaiting ratification |
 | [`decision-records/0001-architecture-and-voltage-domains.md`](decision-records/0001-architecture-and-voltage-domains.md) | `DR-0001`: the two voltage domains and the partition between them; thin-oxide multiplexer and thick-oxide output stage; the safe-operating-area ceilings; the clock contract; the paired supply axis of the analog grid |
+| [`decision-records/0002-divider-feedback-register.md`](decision-records/0002-divider-feedback-register.md) | `DR-0002`: the divide-by-two's feedback register, why `rtl/tmds_serializer.v` is an adapted copy, and why that register resets on `RESET_B`; amends the wording of spec row D6, changing no bound |
 | [`../REUSE.md`](../REUSE.md) | what is pinned from the source block and at which commit, what was read and not imported, and what is rebuilt for sky130; the digests themselves are in `reuse.lock.json` |
 
 ## Convention

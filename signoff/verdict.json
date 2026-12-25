@@ -55,13 +55,13 @@
         "command": null,
         "kind": "generic",
         "check_status": "pass",
-        "content_hash": "sha256:2ffbf10b6f5fad8c8bae392fbd4f8f729987738133a80850d1e65e221f7f135b",
+        "content_hash": "sha256:dfa08b899da749b431e42a28b2be0f12b183d64277db8c8b66027b413f00f8d8",
         "input_verified": true,
         "exit_status": 0,
         "artifact_binding": {
           "t1_item": 1,
           "path": null,
-          "content_hash": "sha256:2ffbf10b6f5fad8c8bae392fbd4f8f729987738133a80850d1e65e221f7f135b",
+          "content_hash": "sha256:dfa08b899da749b431e42a28b2be0f12b183d64277db8c8b66027b413f00f8d8",
           "input_verified": true,
           "members": [
             {
@@ -69,7 +69,7 @@
                 "path": "layout/tmds_tx_digital.synth.v",
                 "scope": "repo"
               },
-              "content_hash": "sha256:53a331bfc6b2254d9360d5e5c5a22d16fc9f8c9b70b11c9d0ed78cf7303257d8",
+              "content_hash": "sha256:546ca37aa34ae998db882598960d1edf100bb01cd6a3a277268de3d6e6af20b0",
               "status": "verified"
             },
             {
@@ -85,7 +85,7 @@
                 "path": "rtl/tmds_serializer.v",
                 "scope": "repo"
               },
-              "content_hash": "sha256:c02a76dbaec3a27089233eb2d933f112de37ec5a5d46e0bd0380adbb51c9324c",
+              "content_hash": "sha256:0fb12282d1ca1b7c8e187ed3ffe47aef315df3884aa08633741f437a8e2b4522",
               "status": "verified"
             },
             {
@@ -101,7 +101,7 @@
                 "path": "signoff/rtl-inventory.json",
                 "scope": "repo"
               },
-              "content_hash": "sha256:7cfb29d3d4262c9de98a911da37c6fe67635c0ca8704c35c595d875eb5376670",
+              "content_hash": "sha256:ae789fac5aad508376303673300a3cede8506978a4a6a0a705722eff3a704c55",
               "status": "verified"
             }
           ],
@@ -145,7 +145,7 @@
         "command": null,
         "kind": "generic",
         "check_status": "pass",
-        "content_hash": "sha256:b4ebcbf36b3cefb938d08f188fe6a8812625a79a40e73290c20988e57003a8dc",
+        "content_hash": "sha256:38106a530f756ee38604d66ab7e3d5167b5a635de1ba37505c60e26c854e9da1",
         "input_verified": true,
         "exit_status": 0,
         "artifact_binding": {
@@ -154,7 +154,7 @@
             "path": "layout/tmds_tx_digital.gds",
             "scope": "repo"
           },
-          "content_hash": "sha256:b4ebcbf36b3cefb938d08f188fe6a8812625a79a40e73290c20988e57003a8dc",
+          "content_hash": "sha256:38106a530f756ee38604d66ab7e3d5167b5a635de1ba37505c60e26c854e9da1",
           "input_verified": true,
           "summary": "T1 item 2 (Layout): 3/3 attestation checks passed (klt signoff --attest)",
           "source": "layout/tmds_tx_digital.gds",
@@ -196,7 +196,7 @@
         "command": null,
         "kind": "drc",
         "check_status": "clean",
-        "content_hash": "sha256:b4ebcbf36b3cefb938d08f188fe6a8812625a79a40e73290c20988e57003a8dc",
+        "content_hash": "sha256:38106a530f756ee38604d66ab7e3d5167b5a635de1ba37505c60e26c854e9da1",
         "input_verified": true,
         "exit_status": 0,
         "coverage": {
@@ -214,6 +214,7 @@
             "72/5",
             "72/16",
             "81/4",
+            "81/23",
             "83/44",
             "122/16",
             "235/4",
@@ -332,7 +333,7 @@
         "command": null,
         "kind": "lvs",
         "check_status": "match",
-        "content_hash": "sha256:b4ebcbf36b3cefb938d08f188fe6a8812625a79a40e73290c20988e57003a8dc",
+        "content_hash": "sha256:38106a530f756ee38604d66ab7e3d5167b5a635de1ba37505c60e26c854e9da1",
         "input_verified": true,
         "exit_status": 0,
         "deck_drift": {
@@ -344,8 +345,8 @@
         "reference_drift": {
           "state": "current",
           "reference": "layout/tmds_tx_digital.asbuilt.v",
-          "cited_reference_sha256": "348fc3120539de0f91ce474466b1c18b2eb0becedfbb227bd1b5cf75af94be1a",
-          "current_reference_sha256": "348fc3120539de0f91ce474466b1c18b2eb0becedfbb227bd1b5cf75af94be1a"
+          "cited_reference_sha256": "de2831e601869ad6463b9bf9b96c803725dd334fece7d1bb4b8028fb2d398f8d",
+          "current_reference_sha256": "de2831e601869ad6463b9bf9b96c803725dd334fece7d1bb4b8028fb2d398f8d"
         }
       }
     },
@@ -383,7 +384,7 @@
           "citation": "flow/reports/sta.json",
           "status": "unmet",
           "reason": "check_failed",
-          "content_hash": "sha256:bff5a627e35783df5c446414099ce0f861c242a6127132ecf02219f412d902fe",
+          "content_hash": "sha256:57f22c77c6e64b5a3021ee126f824c25595950f9613348313fb581ddda2112d8",
           "input_verified": true
         }
       ],
@@ -393,7 +394,7 @@
           "command": null,
           "kind": "sta",
           "check_status": "ok",
-          "content_hash": "sha256:bff5a627e35783df5c446414099ce0f861c242a6127132ecf02219f412d902fe",
+          "content_hash": "sha256:57f22c77c6e64b5a3021ee126f824c25595950f9613348313fb581ddda2112d8",
           "input_verified": true,
           "exit_status": 0,
           "detail": {
@@ -596,7 +597,7 @@
         "command": null,
         "kind": "erc",
         "check_status": "clean_partial",
-        "content_hash": "sha256:b4ebcbf36b3cefb938d08f188fe6a8812625a79a40e73290c20988e57003a8dc",
+        "content_hash": "sha256:38106a530f756ee38604d66ab7e3d5167b5a635de1ba37505c60e26c854e9da1",
         "input_verified": true,
         "exit_status": 0,
         "deck_drift": {
@@ -611,12 +612,12 @@
             {
               "id": "antenna:[\"levels\"]",
               "reason": "missing_antenna_limit",
-              "count": 11643
+              "count": 11757
             }
           ],
-          "skipped_total": 11643,
+          "skipped_total": 11757,
           "skipped_by_reason": {
-            "missing_antenna_limit": 11643
+            "missing_antenna_limit": 11757
           }
         },
         "parts": [
@@ -625,7 +626,7 @@
             "command": null,
             "kind": "erc",
             "check_status": "clean_partial",
-            "content_hash": "sha256:b4ebcbf36b3cefb938d08f188fe6a8812625a79a40e73290c20988e57003a8dc",
+            "content_hash": "sha256:38106a530f756ee38604d66ab7e3d5167b5a635de1ba37505c60e26c854e9da1",
             "input_verified": true,
             "exit_status": 0,
             "deck_drift": {
@@ -640,12 +641,12 @@
                 {
                   "id": "antenna:[\"levels\"]",
                   "reason": "missing_antenna_limit",
-                  "count": 11643
+                  "count": 11757
                 }
               ],
-              "skipped_total": 11643,
+              "skipped_total": 11757,
               "skipped_by_reason": {
-                "missing_antenna_limit": 11643
+                "missing_antenna_limit": 11757
               }
             }
           },
@@ -654,7 +655,7 @@
             "command": null,
             "kind": "lvs",
             "check_status": "match",
-            "content_hash": "sha256:b4ebcbf36b3cefb938d08f188fe6a8812625a79a40e73290c20988e57003a8dc",
+            "content_hash": "sha256:38106a530f756ee38604d66ab7e3d5167b5a635de1ba37505c60e26c854e9da1",
             "input_verified": true,
             "exit_status": 0,
             "deck_drift": {
@@ -666,8 +667,8 @@
             "reference_drift": {
               "state": "current",
               "reference": "layout/tmds_tx_digital.asbuilt.v",
-              "cited_reference_sha256": "348fc3120539de0f91ce474466b1c18b2eb0becedfbb227bd1b5cf75af94be1a",
-              "current_reference_sha256": "348fc3120539de0f91ce474466b1c18b2eb0becedfbb227bd1b5cf75af94be1a"
+              "cited_reference_sha256": "de2831e601869ad6463b9bf9b96c803725dd334fece7d1bb4b8028fb2d398f8d",
+              "current_reference_sha256": "de2831e601869ad6463b9bf9b96c803725dd334fece7d1bb4b8028fb2d398f8d"
             }
           },
           {
@@ -675,7 +676,7 @@
             "command": null,
             "kind": "place-and-route",
             "check_status": "ok",
-            "content_hash": "sha256:53a331bfc6b2254d9360d5e5c5a22d16fc9f8c9b70b11c9d0ed78cf7303257d8",
+            "content_hash": "sha256:546ca37aa34ae998db882598960d1edf100bb01cd6a3a277268de3d6e6af20b0",
             "input_verified": null,
             "exit_status": 0
           }

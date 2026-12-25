@@ -95,14 +95,36 @@ _SER = r"u_ser_(?:0|1|2|clk)/"
 _LANE = r"(?:0|1|2|clk)"
 LANES = ("0", "1", "2", "clk")
 
-#: What flow/request-sta-divider-inputs.json measures: setup of both paths that
-#: end at each divide-by-two register's D, its toggle loop and the release of
-#: `rst`, at the corners where either can be the worse one and hide the other.
+#: Instance names in layout/tmds_tx_digital.synth.v. ABC numbers each module's
+#: cells in its own order, so a change to the serializer's logic renumbers
+#: them all; flow/run_flow.py refuses a netlist in which these names no longer
+#: carry the nets they are read as here (verify_sta_selectors).
+CLOCK_ROOT = "_51_"  # div_q: its Q is clk_half, the generated clock's source
+FEEDBACK = "_66_"  # div_fb_q: the register the toggle loop closes through
+SAMPLER = "_52_"  # pix_d: the clk_pix sampler
+SHIFT = tuple(f"_{54 + bit}_" for bit in range(10))  # sh[0] .. sh[9]
+#: The 14 registers of each clk_half domain: the sampler, its pipeline stage,
+#: the shift register, the output register -- and, separately, the two
+#: registers of the divider itself, which are on clk_bit.
+HALF_RATE = tuple(f"_{number}_" for number in range(52, 66))
+#: What flow/request-sta-divider-inputs.json measures: the required check of
+#: every path that ends at an input of a divide-by-two register, at the corners
+#: where one can be the worse one and hide the other. Each lane has two such
+#: registers: the toggle loop closes through FEEDBACK, and CLOCK_ROOT takes
+#: FEEDBACK's value for clk_half. Four paths per lane: the loop, the release of
+#: `rst` onto FEEDBACK's RESET_B (it has no other reset input, and its clock
+#: never stops, so that recovery check is real), FEEDBACK into CLOCK_ROOT's D,
+#: and the release of `rst` into that D.
 DIVIDER_INPUT_CORNERS = ("ss_n40C_1v60", "ss_100C_1v60")
 DIVIDER_INPUT_PATHS = tuple(
-    (key, start, f"u_ser_{lane}/_47_/D")
+    (key, start, f"u_ser_{lane}/{target}")
     for lane in LANES
-    for key, start in (("from", f"u_ser_{lane}/_47_"), ("from_port", "rst"))
+    for key, start, target in (
+        ("from", f"u_ser_{lane}/{FEEDBACK}", f"{FEEDBACK}/D"),
+        ("from_port", "rst", f"{FEEDBACK}/RESET_B"),
+        ("from", f"u_ser_{lane}/{FEEDBACK}", f"{CLOCK_ROOT}/D"),
+        ("from_port", "rst", f"{CLOCK_ROOT}/D"),
+    )
 )
 
 
@@ -112,22 +134,25 @@ class ReportError(RuntimeError):
 
 def classify(startpoint: str, endpoint: str, side: str) -> str:
     """Name the timing class of one violating endpoint, from klt's own pin names."""
-    if re.fullmatch(_SER + r"_47_/Q", startpoint) and re.fullmatch(
-        _SER + r"_47_/D", endpoint
+    if re.fullmatch(_SER + FEEDBACK + r"/Q", startpoint) and re.fullmatch(
+        _SER + rf"(?:{FEEDBACK}|{CLOCK_ROOT})/D", endpoint
     ):
         return "divider_toggle"
-    if startpoint == "clk_pix" and re.fullmatch(_SER + r"_48_/D", endpoint):
+    if startpoint == "clk_pix" and re.fullmatch(_SER + SAMPLER + r"/D", endpoint):
         return "sampler_dont_care" if side == "hold" else "sampler_setup"
-    if re.fullmatch(r"u_enc_(?:0|1|2)/_47\d_/Q", startpoint) and re.fullmatch(
-        _SER + r"_5\d_/D", endpoint
-    ):
+    if re.fullmatch(r"u_enc_(?:0|1|2)/_47\d_/Q", startpoint) and endpoint in {
+        f"u_ser_{lane}/{name}/D" for lane in ("0", "1", "2") for name in SHIFT
+    }:
         return "pixel_to_half_rate"
     if startpoint == "rst":
-        # The removal check is timed against a clk_half edge that sits just
-        # after the release in STA's periodic, latency-less clock model. The
-        # divider holds clk_half low while rst is asserted, so no such edge
-        # exists; the recovery check on the same pin (side "setup") is real.
-        if side == "hold" and endpoint.endswith("/RESET_B"):
+        # The removal check on a half-rate register is timed against a
+        # clk_half edge that sits just after the release in STA's periodic,
+        # latency-less clock model. The divider holds clk_half low while rst
+        # is asserted, so no such edge exists; the recovery check on the same
+        # pin (side "setup") is real. The feedback register is on clk_bit,
+        # which never stops: both of its reset checks are real.
+        stopped_clock = not re.match(_SER + FEEDBACK + r"/", endpoint)
+        if side == "hold" and endpoint.endswith("/RESET_B") and stopped_clock:
             return "reset_removal_stopped_clock"
         return "reset_release"
     if re.match(r"(?:data|ctrl|de)_", startpoint):
@@ -135,7 +160,7 @@ def classify(startpoint: str, endpoint: str, side: str) -> str:
     if startpoint.startswith("u_enc_") and endpoint.startswith("u_enc_"):
         return "encoder"
     if startpoint.startswith("u_ser_") and re.fullmatch(
-        _SER + r"(?:_4[89]|_5\d|_6\d)_/D", endpoint
+        _SER + rf"(?:{'|'.join(HALF_RATE)})/D", endpoint
     ):
         return "half_rate_reg"
     if re.match(rf"ser_{_LANE}\[", endpoint):
@@ -268,6 +293,150 @@ def check_synthesize(rep: dict, checks: Checks) -> None:
     ):
         count = field(rep, "structural", key)
         checks.expect(f"synthesize/{label}", count == 0, f"{count} {label}")
+    check_divider_registers("synthesize", netlist, checks)
+
+
+#: Register cells of sky130_fd_sc_hd by name: every flop and latch of the
+#: library begins with one of these.
+_REGISTER_PREFIXES = (
+    "sky130_fd_sc_hd__df",
+    "sky130_fd_sc_hd__dl",
+    "sky130_fd_sc_hd__edf",
+    "sky130_fd_sc_hd__sdf",
+)
+_INSTANCE = re.compile(r"(sky130_fd_sc_hd__\w+)\s+(\\\S+|\S+)\s*\((.*?)\);", re.DOTALL)
+#: Pins a cell drives its net from; every other pin is a load.
+_DRIVER_PINS = ("Q", "X", "Y")
+
+
+def is_register(cell: str) -> bool:
+    return cell.startswith(_REGISTER_PREFIXES)
+
+
+def serializer_instances(text: str) -> dict[str, tuple[str, dict[str, str]]]:
+    """The four serializers' cells by full instance name: cell, pin -> net.
+
+    layout/<top>.synth.v keeps the hierarchy (tmds_serializer instantiated as
+    u_ser_0, u_ser_1, u_ser_2 and u_ser_clk) and the RTL wire names;
+    layout/<top>.asbuilt.v is flat, with escaped hierarchical instance names
+    and nets renamed. Both are therefore read by connectivity, not by name.
+    """
+    bodies = {
+        module: body
+        for module, _, body in re.findall(
+            r"^module\s+(\w+)\s*\((.*?)\)\s*;(.*?)^endmodule",
+            text,
+            re.DOTALL | re.MULTILINE,
+        )
+    }
+    cells = _INSTANCE.findall(bodies.get("tmds_serializer", text))
+    lanes = re.findall(r"\btmds_serializer\s+(u_ser_\w+)\s*\(", text) or [""]
+
+    def pins(connections: str) -> dict[str, str]:
+        return dict(re.findall(r"\.(\w+)\(\s*([^)]+?)\s*\)", connections))
+
+    return {
+        (f"{lane}/{name}" if lane else name.lstrip("\\")): (cell, pins(connections))
+        for lane in lanes
+        for cell, name, connections in cells
+    }
+
+
+def _logic_cone(instances: dict, net: str | None) -> set[str]:
+    """Nets that enter the combinational logic driving `net`, directly or
+    through more logic; a register output or a port is where it stops."""
+    drivers: dict[str, dict[str, str]] = {}
+    for cell, pins in instances.values():
+        if not is_register(cell) and any(pin in pins for pin in ("X", "Y")):
+            for pin in ("X", "Y"):
+                if pin in pins:
+                    drivers.setdefault(pins[pin], pins)
+    inputs: set[str] = set()
+    seen: set[str] = set()
+    stack = [net]
+    while stack:
+        current = stack.pop()
+        if current in seen or current is None:
+            continue
+        seen.add(current)
+        for pin, upstream in drivers.get(current, {}).items():
+            if pin not in _DRIVER_PINS and not pin.startswith("V"):
+                inputs.add(upstream)
+                stack.append(upstream)
+    return inputs
+
+
+def divider_structure(instances: dict, lane: str) -> tuple[list[str], str]:
+    """What is wrong with one lane's divide-by-two, and what was read."""
+    root = instances.get(f"u_ser_{lane}/{CLOCK_ROOT}")
+    feedback = instances.get(f"u_ser_{lane}/{FEEDBACK}")
+    if not root or not feedback:
+        return [
+            f"u_ser_{lane}: {CLOCK_ROOT} (the clk_half register) and {FEEDBACK} (the "
+            "feedback register) are not both in the netlist"
+        ], ""
+    (root_cell, root_pins), (feedback_cell, feedback_pins) = root, feedback
+    root_q, feedback_q = root_pins.get("Q"), feedback_pins.get("Q")
+    loads = sorted(
+        f"{name.split('/')[-1]}.{pin}"
+        for name, (_, pins) in instances.items()
+        if name.startswith(f"u_ser_{lane}/")
+        for pin, net in pins.items()
+        if net == feedback_q and pin not in _DRIVER_PINS
+    )
+    detail = (
+        f"u_ser_{lane}: {CLOCK_ROOT} ({root_cell.removeprefix('sky130_fd_sc_hd__')}) is "
+        f"clk_half and {FEEDBACK} ({feedback_cell.removeprefix('sky130_fd_sc_hd__')}) "
+        f"closes the loop; both on {root_pins.get('CLK')}; "
+        f"{FEEDBACK}/Q loads {', '.join(loads) or 'nothing'}"
+    )
+    problems = []
+    if not is_register(root_cell) or not is_register(feedback_cell):
+        problems.append(f"u_ser_{lane}: {CLOCK_ROOT} or {FEEDBACK} is not a register")
+    if not root_q or root_q == feedback_q:
+        problems.append(f"u_ser_{lane}: the two divider registers share a Q net")
+    # The routed netlist names each clock-tree leaf net by its buffer, so the
+    # two registers are compared by the clock the leaf net descends from.
+    def clock_key(net: str | None) -> str:
+        return (net or "").split("__leaf_")[-1]
+
+    if (
+        not root_pins.get("CLK")
+        or clock_key(root_pins["CLK"]) != clock_key(feedback_pins.get("CLK"))
+    ):
+        problems.append(f"u_ser_{lane}: {CLOCK_ROOT} and {FEEDBACK} are not on one clock")
+    for name, pins in ((CLOCK_ROOT, root_pins), (FEEDBACK, feedback_pins)):
+        cone = _logic_cone(instances, pins.get("D"))
+        if feedback_q not in cone:
+            problems.append(f"u_ser_{lane}/{name}/D is not reached from {FEEDBACK}/Q")
+        if root_q in cone:
+            problems.append(
+                f"u_ser_{lane}/{name}/D is reached from {CLOCK_ROOT}/Q: the clk_half "
+                "root is back inside the toggle loop"
+            )
+    if any(
+        is_register(instances[name][0])
+        for name, (_, pins) in instances.items()
+        for pin, net in pins.items()
+        if net == feedback_q and pin not in _DRIVER_PINS
+    ):
+        problems.append(
+            f"u_ser_{lane}: {FEEDBACK}/Q drives a register pin ({', '.join(loads)})"
+        )
+    return problems, detail
+
+
+def check_divider_registers(tag: str, netlist: Path, checks: Checks) -> None:
+    """Both registers of every divider are in the netlist, and clk_half's
+    register is outside the toggle loop (spec/decision-records/0002)."""
+    name = f"{tag}/divider_registers"
+    if not netlist.is_file():
+        checks.expect(name, False, f"{netlist.relative_to(REPO_ROOT)} is missing")
+        return
+    instances = serializer_instances(netlist.read_text(encoding="utf-8"))
+    problems = [problem for lane in LANES for problem in divider_structure(instances, lane)[0]]
+    details = [divider_structure(instances, lane)[1] for lane in LANES]
+    checks.expect(name, not problems, "; ".join(details) if not problems else "; ".join(problems))
 
 
 def check_place_and_route(rep: dict, request: dict, checks: Checks) -> None:
@@ -342,7 +511,7 @@ def check_place_and_route(rep: dict, request: dict, checks: Checks) -> None:
     generated = field(rep, "generated_clocks", default=None)
     # The P&R response reports the period to four decimals (2.6936).
     ok = bool(generated) and sorted(row.get("pin") for row in generated) == [
-        f"u_ser_{lane}/_47_/Q" for lane in LANES
+        f"u_ser_{lane}/{CLOCK_ROOT}/Q" for lane in LANES
     ] and all(
         row.get("edges") == [3, 5, 7]
         and abs(row.get("period_ns", 0.0) - HALF_RATE_PERIOD_NS) < 1e-4
@@ -360,25 +529,24 @@ def check_place_and_route(rep: dict, request: dict, checks: Checks) -> None:
         or "none reported: a klt build without klayout-tools#10034 leaves the field null",
     )
     cts = [stage for stage in field(rep, "stages") if stage.get("name") == "cts"]
-    feedback = (cts[0].get("feedback_paths") if cts else None) or []
-    # `is not None`: klt reports a slack the engine did not give as null.
-    ok = sorted(row.get("to_pin") for row in feedback) == [
-        f"u_ser_{lane}/_47_/D" for lane in LANES
-    ] and all(
-        row.get("off_tree_pins") and row.get("setup_slack_after_repair_ns") is not None
-        for row in feedback
-    )
+    feedback = cts[0].get("feedback_paths") if cts else None
+    # klt lists, per generated clock, the loads on the clock's root net that
+    # start a timed path back into the root register's own pins
+    # (klayout-tools#10098). Each clk_half root only repeats the toggle flop's
+    # value here, so the list of the routed design is empty: a row would mean
+    # the tree again carries a load inside a divide-by-two loop.
     checks.expect(
-        "par/divider_feedback_off_tree",
-        ok,
-        "; ".join(
-            f"{row.get('from_pin')} -> {row.get('to_pin')} kept {row.get('off_tree_pins')} "
-            f"off the tree, in-flow setup {row.get('setup_slack_before_cts_ns')} before CTS, "
-            f"{row.get('setup_slack_after_cts_ns')} after, "
+        "par/clock_roots_off_the_loops",
+        feedback == [],
+        "no generated clock root has a load on a path back into its own register"
+        if feedback == []
+        else "; ".join(
+            f"{row.get('clock')}: {row.get('from_pin')} -> {row.get('to_pin')}, kept "
+            f"{row.get('off_tree_pins')} off the tree, in-flow setup "
             f"{row.get('setup_slack_after_repair_ns')} after repair"
-            for row in feedback
+            for row in feedback or []
         )
-        or "none reported: a klt build without klayout-tools#10098 has no such field",
+        or "not reported: a klt build without klayout-tools#10098 has no such field",
     )
     coverage = field(rep, "timing_coverage", default=None) or {}
     unclocked = coverage.get("unclocked_registers")
@@ -407,43 +575,67 @@ def timing_classes(corner: dict) -> dict[str, dict[str, list[tuple[str, str, flo
 
 # The routed netlist loads each character bit into the same lane and bit of sh.
 HANDOFF_ENDPOINTS = {
-    f"u_enc_{lane}/_47{bit}_": f"u_ser_{lane}/_5{bit}_/D"
+    f"u_enc_{lane}/_47{bit}_": f"u_ser_{lane}/{SHIFT[bit]}/D"
     for lane in ("0", "1", "2")
     for bit in range(10)
 }
-DIVIDER_ENDPOINTS = {f"u_ser_{lane}/_47_": f"u_ser_{lane}/_47_/D" for lane in LANES}
+#: instance -> [(endpoint, startpoint)]: the paths whose worst member is the
+#: verdict on that register. Into the clock register only D is timed; the
+#: feedback register also has RESET_B, whose recovery check `rst` drives.
+DIVIDER_ENDPOINTS = {
+    f"u_ser_{lane}/{CLOCK_ROOT}": [
+        (f"u_ser_{lane}/{CLOCK_ROOT}/D", f"u_ser_{lane}/{FEEDBACK}/Q"),
+        (f"u_ser_{lane}/{CLOCK_ROOT}/D", "rst"),
+    ]
+    for lane in LANES
+} | {
+    f"u_ser_{lane}/{FEEDBACK}": [
+        (f"u_ser_{lane}/{FEEDBACK}/D", f"u_ser_{lane}/{FEEDBACK}/Q"),
+        (f"u_ser_{lane}/{FEEDBACK}/D", "rst"),
+        (f"u_ser_{lane}/{FEEDBACK}/RESET_B", "rst"),
+    ]
+    for lane in LANES
+}
 
 
 def worst_instance_paths(
-    corner: dict, direction: str, endpoints: dict[str, str], checks: Checks, row: str
+    corner: dict, direction: str, endpoints: dict, checks: Checks, row: str
 ) -> tuple[dict, dict] | None:
     """Read setup and hold minima only when every expected path was measured."""
     paths = {"setup": [], "hold": []}
     errors = []
     for instance, endpoint in endpoints.items():
-        starts = [f"{instance}/Q"]
-        if direction == "into":
-            starts.append("rst")  # reset and feedback both drive the divider's D
+        # out of a register: the worst path from its Q to one given endpoint;
+        # into one: the worst of a list of (endpoint, startpoint) pairs
+        wanted = (
+            [(endpoint, f"{instance}/Q")] if direction == "out_of" else list(endpoint)
+        )
         for side, records in paths.items():
             record = field(corner, "instance_paths", instance, direction, side, default=None)
-            if not isinstance(record, dict):
-                errors.append(f"{instance} {side}: missing record")
-                continue
-            slack = record.get("slack_ns")
+            slack = record.get("slack_ns") if isinstance(record, dict) else None
+            # klt names a reset pin's checks recovery and removal; they are
+            # the setup and hold of that pin.
+            types = {
+                "setup": ("setup", "recovery"),
+                "hold": ("hold", "removal"),
+            }[side]
             if (
-                record.get("status") != "ok"
-                or record.get("check_type") != side
-                or record.get("startpoint") not in starts
-                or record.get("endpoint") != endpoint
+                not isinstance(record, dict)
+                or record.get("status") != "ok"
+                or record.get("check_type") not in types
+                or (record.get("endpoint"), record.get("startpoint")) not in wanted
                 or type(slack) not in (int, float)
                 or not math.isfinite(slack)
             ):
-                errors.append(
-                    f"{instance} {side}: expected {' or '.join(starts)} -> {endpoint}, "
-                    f"got {record.get('startpoint')} -> {record.get('endpoint')} "
+                shown = " or ".join(f"{start} -> {end}" for end, start in wanted)
+                got = (
+                    f"{record.get('startpoint')} -> {record.get('endpoint')} "
                     f"(status={record.get('status')}, check_type={record.get('check_type')}, "
                     f"slack_ns={slack!r})"
+                    if isinstance(record, dict)
+                    else "missing record"
                 )
+                errors.append(f"{instance} {side}: expected {shown}, got {got}")
             else:
                 records.append(record)
     if errors:
@@ -688,12 +880,20 @@ def check_sta(rep: dict, checks: Checks) -> None:
             )
 
 
-def divider_input_rows(rep: dict) -> list[tuple[str, str, str, str, float | None]]:
-    """(corner, selector key, startpoint, endpoint, setup slack) of every probed path.
+def removal(entry: dict) -> float:
+    """The removal slack of one probed reset pin; NaN when it was not measured."""
+    slack = field(entry, "hold_slack_ns", "without", default=None)
+    return float("nan") if slack is None else slack
 
-    The slack is the `without` one: klt measures it after read_spef in a
-    session where that entry's exception was never applied, so it is the path
-    at its default single-cycle relationship.
+
+def divider_input_rows(rep: dict) -> list[tuple]:
+    """(corner, selector key, startpoint, endpoint, setup slack, removal) of
+    every probed path.
+
+    The slacks are the `without` ones: klt measures them after read_spef in a
+    session where that entry's exception was never applied, so they are the
+    path at its default single-cycle relationship. The last element is the
+    removal check of a reset pin and None for every other path.
     """
     return [
         (
@@ -702,6 +902,9 @@ def divider_input_rows(rep: dict) -> list[tuple[str, str, str, str, float | None
             entry[key],
             entry.get("to"),
             field(entry, "setup_slack_ns", "without", default=None),
+            removal(entry)
+            if entry.get("to", "").endswith("/RESET_B")
+            else None,
         )
         for corner in field(rep, "corners")
         for entry in field(corner, "multicycle_paths")
@@ -749,7 +952,10 @@ def check_divider_inputs(rep: dict, checks: Checks) -> None:
     measured = [
         row
         for row in rows
-        if type(row[4]) in (int, float) and math.isfinite(row[4])
+        if type(row[4]) in (int, float)
+        and math.isfinite(row[4])
+        and (row[5] is None or type(row[5]) in (int, float))
+        and (row[5] is None or math.isfinite(row[5]))
     ]
     if not checks.add(
         "divider_inputs/measured",
@@ -762,8 +968,12 @@ def check_divider_inputs(rep: dict, checks: Checks) -> None:
         here = [row for row in rows if row[0] == name]
         checks.add(
             f"divider_inputs/{name}/timing",
-            all(row[4] >= 0 for row in here),
-            "; ".join(f"{start} -> {end} {slack:+.3f} ns" for _, _, start, end, slack in here),
+            all(row[4] >= 0 and (row[5] is None or row[5] >= 0) for row in here),
+            "; ".join(
+                f"{start} -> {end} {slack:+.3f} ns"
+                + (f", removal {removal:+.3f} ns" if removal is not None else "")
+                for _, _, start, end, slack, removal in here
+            ),
         )
 
 
@@ -803,6 +1013,9 @@ def check_lvs(rep: dict, checks: Checks) -> None:
         entry for entry in field(rep, "mismatches") if entry.get("severity") == "error"
     ]
     checks.expect("lvs/mismatches", not real, f"{len(real)} error-severity mismatches")
+    check_divider_registers(
+        "lvs", REPO_ROOT / field(rep, "reference", "path"), checks
+    )
 
 
 def check_drc(rep: dict, checks: Checks) -> None:
