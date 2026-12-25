@@ -10,6 +10,13 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-25
+
+- **PR #37**: test(verification): run the top-level bench on the as-built gate netlist
+- **PR #38**: refactor(sim): remove the caller-less scaffold modules from sim/harness
+- **Issue #32** (closed): Run the top-level digital test suite on the as-built gate netlist
+- **Issue #23** (closed): Remove the caller-less scaffold modules from sim/harness (2,691 of 3,108 lines)
+
 ### 2026-12-23
 
 - **PR #25**: feat(flow): re-route on klt 0.10.10 and measure every path into the dividers
