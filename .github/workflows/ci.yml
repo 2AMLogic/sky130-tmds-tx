@@ -11,6 +11,7 @@ name: CI
 # | serializer bench (vs. real encoder) + negative control  | iverilog, cocotb       | `digital`      |
 # | four-lane top bench (independent lanes) + neg. control  | iverilog, cocotb       | `digital`      |
 # | flow evidence hashes, provenance and integrity gates   | python3 (stdlib)       | `flow-evidence` |
+# | gate-level reports match the as-built netlist          | python3 (stdlib)       | `flow-evidence` |
 # | T1 verdict matches a fresh render, plus drift control   | pinned klt             | `flow-evidence` |
 #
 # Every bench runner asserts BOTH legs: the real DUT must pass every test,
@@ -71,6 +72,12 @@ jobs:
       # record (flow/README.md), not of this commit's hygiene.
       - name: flow evidence integrity (stdlib only, no klt, no PDK)
         run: python3 -I flow/check_reports.py
+
+      # The gate-level leg of the top bench is recorded evidence too: fails
+      # when the as-built netlist, its request, the bench or the klt pin
+      # changed without a re-run. Simulates nothing (verification/README.md).
+      - name: Gate-level reports match the as-built netlist (stdlib only)
+        run: python3 -I verification/tmds_tx_digital/gate_level/check_report.py
 
       - name: Install the grader from the layout toolchain pin
         run: python3 -m pip install "$(jq -er .klt_install layout/toolchain.json)"

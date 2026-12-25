@@ -21,6 +21,7 @@ verification/
   README.md                      this file
   requirements.txt               pinned Python-side toolchain (cocotb)
   _bench_runner.py               shared three-leg runner skeleton (all benches)
+  tmds_tx_digital/gate_level/    the top bench on the as-built netlist (below)
   <bench-name>/
     <dut_model>.py                independent Python model(s)
     test_<bench-name>.py          cocotb testbench (the test cases)
@@ -181,6 +182,83 @@ right for them, since each verifies one module's function and the function
 depends only on the exact 10:1 ratio. The top bench is where the four lanes
 have to line up and where the 720p60 rates are actually used.
 
+## Gate-level leg: the as-built netlist
+
+`tmds_tx_digital/gate_level/` runs the unmodified
+`test_tmds_tx_digital.py` on `layout/tmds_tx_digital.asbuilt.v`, the netlist
+the route wrote and LVS compares with the layout, through
+`klt functional-verification` with the PDK's `sky130_fd_sc_hd` Verilog
+models.
+
+**It covers function, not timing.** Gates and flops have zero delay, no SDF
+is annotated, and the clock periods are only labels on the waveform. A pass
+says the netlist computes what the RTL bench checks; it says nothing about
+whether the routed block does so at 720p60. That is STA's question
+(`flow/README.md`).
+
+```bash
+python3 verification/tmds_tx_digital/gate_level/runner.py --pdk-root <root>
+python3 -I verification/tmds_tx_digital/gate_level/check_report.py   # CI: stdlib only
+```
+
+`runner.py` needs Icarus, `uvx` (for the pinned klt; `KLT=` overrides) and the
+sky130A PDK at the open_pdks revision `flow/reports/synthesize.json` names.
+It writes three committed files:
+
+| File | Content |
+|---|---|
+| `report.json` | the klt report of the as-built netlist, with its sha256 |
+| `negative_control.report.json` | the same suite on a copy with `ser_0` and `ser_1` swapped (generated, not committed); it must fail |
+| `bench_inputs.json` | hashes of the test module and its model, which klt does not record |
+
+`request.json` is the one place that names the netlist. After a new route,
+re-run `runner.py` and commit the three files; until then `check_report.py`
+fails. It also fails when the request, the bench or the klt pin changes. It
+cannot check the PDK models' bytes; on a host with the PDK,
+`klt functional-verification request.json --check report.json` does.
+The hosted CI installs neither the PDK nor runs this simulation.
+
+### Why zero delay does not race here
+
+The models carry no delay: they write `` `UNIT_DELAY `` before each flop,
+nothing defines it, and Icarus reads it as empty (it warns once per use in
+the build log). So which value a flop captures when its clock and data move
+at the same time step depends on the simulator's event order. Where that can
+happen in this netlist:
+
+- **`clk_pix` and `clk_half` edges never coincide.** Under the reset release
+  the top requires, `clk_half` rises an odd number of bit periods after the
+  release edge and `clk_pix` rises an even number. The handoff registers
+  therefore never capture pixel registers in the time step they change.
+- **Inputs** are driven on `clk_pix` falling edges, half a pixel period from
+  the edge that samples them.
+- **One `clk_half` flop samples `clk_pix` itself** in each lane, and once per
+  pixel period that coincides with `clk_pix` falling. `flow/README.md` treats
+  this as a functional don't-care. Zero-delay simulation does not test that
+  claim: it resolves the coincidence one way only.
+- **Flops in the same clock domain** launch and capture on one edge. Here
+  zero delay does depend on event order: every leaf of a clock tree sits the
+  same number of buffers from its root, so Icarus delivers the clock to the
+  capturing flop before the launching flop's new value reaches it. This is
+  behaviour of the simulator, not a guarantee of the language.
+
+The last point is checked, not only argued. `--unit-delay` gives every flop a
+clock-to-Q delay, so new data arrives strictly after the zero-delay clock
+trees have settled and no event order is involved:
+
+```bash
+python3 verification/tmds_tx_digital/gate_level/runner.py --pdk-root <root> --unit-delay '#0.050'
+```
+
+At 1 ps and at 50 ps, four of the six tests pass, including both that compare
+whole data streams (`test_four_lane_handoff_bit_exact`,
+`test_forwarded_clock_lane`). The other two fail by construction, on
+expectations that hold only at zero delay:
+`test_half_rate_clock_on_every_lane` finds each `clk_half` edge late by
+exactly the delay, and `test_mid_stream_reset_and_recovery` reads `ser`
+100 fs after asserting reset. This mode records nothing and is not evidence
+of timing.
+
 ## Negative controls
 
 One per bench, under `<bench>/negative_control/`, each a copy of the DUT
@@ -280,3 +358,22 @@ earlier one only by saying why.
   pairs cleared without a `clk_half` edge, dividers on the next `clk_bit`
   edge, 64 frames per lane matched exactly after the second release.
   Negative control: 2/6 failed (the two lane-data tests), as required.
+
+### 2026-12-25 -- first gate-level run of the top bench on the as-built netlist
+
+- **This repository:** the change that introduced `gate_level/`, on top of
+  `985ed78`.
+- **Netlist:** `layout/tmds_tx_digital.asbuilt.v`, sha256
+  `348fc3120539de0f91ce474466b1c18b2eb0becedfbb227bd1b5cf75af94be1a`.
+- **Tools:** klt 0.10.10 (the pin), Icarus Verilog 13.0, cocotb 2.0.1;
+  `sky130_fd_sc_hd` models from open_pdks
+  `f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7`.
+- **As-built netlist:** 6/6 passed, zero delay (`report.json`). No test
+  passed at RTL and failed here.
+- **Negative control:** 4/6 passed; `test_four_lane_handoff_bit_exact` and
+  `test_mid_stream_reset_and_recovery` failed, as required.
+- **Unit-delay diagnostic** (`#0.001` and `#0.050`, not recorded as a
+  report): 4/6 passed at both, with the two expected failures described
+  above.
+- **RTL runners**, unchanged, same host: all three passed with their negative
+  controls failing.
