@@ -7,7 +7,7 @@ The body below is a snapshot of GitHub label state as of the last merged docs-ma
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-24T10:15:49Z (snapshot; compare against live labels)_
+_Generated: 2026-12-25T01:45:33Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -63,6 +63,7 @@ Issues carrying `loom:curated`.
 
 - **#3**: Design 3.3 V thick-oxide TMDS CML open-drain differential driver and 2:1 mux and run 45-corner PVT eye/swing/SOA sims *(curated)* *(held)*
 - **#5**: Close 720p60 SKY130 TMDS digital timing and physical sign-off *(curated)*
+- **#31**: Add the two missing 1.65 V fast corners to the digital STA so it covers the spec's STA-8 set *(curated)* *(held)*
 
 ## Proposed (Architect / Hermit)
 
@@ -85,7 +86,7 @@ _None._
 | Held, no other bucket | 3 |
 | PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 1 |
-| Curated | 2 |
+| Curated | 3 |
 | Architect / Hermit proposals | 2 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
