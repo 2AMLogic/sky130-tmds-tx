@@ -1,8 +1,8 @@
 # sim
 
 Analog testbenches and PVT corner results. `harness/` carries the generic
-sim-harness-core library (see `harness/README.md`): PDK discovery, corner and
-deck-composition helpers, and append-only evidence reservation and records.
+sim-harness-core library (see `harness/README.md`): PDK discovery and
+append-only evidence reservation.
 `metrics.py` is the pure-Python waveform metric extraction with its unit tests in
 `tests/`.
 
@@ -103,6 +103,6 @@ python3 -m unittest discover -s sim/tests
 
 `pdk.json` names the PDK (`sky130A`, `libs.tech/combined/sky130.lib.spice`, whose
 `tt`/`ff`/`ss`/`fs`/`sf` sections are the five process corners) and `toolchain.json`
-pins the open_pdks revision for the generic harness. The five sections all load the
+declares the open_pdks revision; no code compares the installed PDK against it. The five sections all load the
 typical resistor and capacitor parameters, so passive spread is not covered by the
 plain matrix; this block uses no resistors or capacitors on chip.
