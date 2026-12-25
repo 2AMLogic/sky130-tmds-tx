@@ -1,0 +1,124 @@
+{
+  "schema_version": 4,
+  "engine": "icarus",
+  "hdl_toplevel": "tmds_tx_digital",
+  "testbench": "test_tmds_tx_digital",
+  "status": "fail",
+  "test_count": 6,
+  "passed_count": 4,
+  "failed_count": 2,
+  "skipped_count": 0,
+  "tests": [
+    {
+      "name": "test_timebase_is_720p60",
+      "status": "passed",
+      "sim_time_ns": 161.6161,
+      "real_time_s": 0.010058403015136719
+    },
+    {
+      "name": "test_reset_holds_the_handoff_quiescent",
+      "status": "passed",
+      "sim_time_ns": 81.81810000000002,
+      "real_time_s": 0.012537002563476562
+    },
+    {
+      "name": "test_four_lane_handoff_bit_exact",
+      "status": "failed",
+      "sim_time_ns": 4170.0295,
+      "real_time_s": 0.7746315002441406,
+      "error_type": "AssertionError",
+      "error_message": "lane 0, frame 4; symbol sampled at clk_pix edge 1: blanking, ctrl=0b10, data=0xd4\n  expected character 0b0101010100 (0x154), pairs [(0, 0), (1, 0), (1, 0), (1, 0), (1, 0)]\n  reconstructed         0b1101010100 (0x354), pairs [(0, 0), (1, 0), (1, 0), (1, 0), (1, 1)]\n  first differing pair 4 (bits 8, 9): got (1, 1), expected (1, 0); it is on ser from 71380.4 ps to 74074.0 ps after the release edge"
+    },
+    {
+      "name": "test_forwarded_clock_lane",
+      "status": "passed",
+      "sim_time_ns": 4318.1775,
+      "real_time_s": 0.7741587162017822
+    },
+    {
+      "name": "test_half_rate_clock_on_every_lane",
+      "status": "passed",
+      "sim_time_ns": 123.5688999999984,
+      "real_time_s": 0.00802159309387207
+    },
+    {
+      "name": "test_mid_stream_reset_and_recovery",
+      "status": "failed",
+      "sim_time_ns": 937.709499999999,
+      "real_time_s": 0.13302063941955566,
+      "error_type": "AssertionError",
+      "error_message": "lane 0, frame 4; symbol sampled at clk_pix edge 1: blanking, ctrl=0b00, data=0x8c\n  expected character 0b1101010100 (0x354), pairs [(0, 0), (1, 0), (1, 0), (1, 0), (1, 1)]\n  reconstructed         0b0101010100 (0x154), pairs [(0, 0), (1, 0), (1, 0), (1, 0), (1, 0)]\n  first differing pair 4 (bits 8, 9): got (1, 0), expected (1, 1); it is on ser from 71380.4 ps to 74074.0 ps after the release edge"
+    }
+  ],
+  "coverage": null,
+  "trace": null,
+  "environment": {
+    "engine": "icarus",
+    "engine_version": "13.0",
+    "tools": [],
+    "cocotb_version": "2.0.1",
+    "results_xml": {
+      "path": "verification/tmds_tx_digital/sim_build/gate_level/negative_control/results_icarus.xml",
+      "scope": "repo",
+      "sha256": "sha256:d46a336781801694af2b3ba054b115a15c2fe0990b1b508d1b87bcc14375d4f7"
+    },
+    "test_log": {
+      "path": "verification/tmds_tx_digital/sim_build/gate_level/negative_control/test_icarus.log",
+      "scope": "repo",
+      "sha256": "sha256:6082ec18ef4f878c273093ad6055c7be0354da3ab2f0f9529262d83a4dd87085"
+    },
+    "build_log": {
+      "path": "verification/tmds_tx_digital/sim_build/gate_level/negative_control/build_icarus.log",
+      "scope": "repo",
+      "sha256": "sha256:96ce4438c8ed49a552018649f32e30662d9cbbe96549f2d41a13c66f263f58bb"
+    },
+    "random_seed": 1798193950,
+    "source_defines": [],
+    "env": {},
+    "parameters": {},
+    "plusargs": [],
+    "initial_state": null,
+    "sdf": null,
+    "sources": [
+      {
+        "path": null,
+        "scope": "external",
+        "sha256": "7d4b1441d06b0f2b9662befa675a0484d77149e04eb42a5f1fa2d4cfded7b2ce"
+      },
+      {
+        "path": null,
+        "scope": "external",
+        "sha256": "4a183a476baef9abb68d82808d24d8f2907ed7b6cdebff8d03002f45b12e7833"
+      },
+      {
+        "path": null,
+        "scope": "external",
+        "sha256": "63e1dffc9ec29dd1e975afea1a291cd61a902979d44007201c99d9762bc5e59c"
+      }
+    ]
+  },
+  "provenance": {
+    "klt_version": "0.10.10",
+    "klt_git_commit": "a798840becfaaf58afc60767ee10e6721539611d",
+    "klt_reinstall_spec": "klayout-tools==0.10.10",
+    "klayout_version": "0.30.14",
+    "pdk": {
+      "name": "sky130A",
+      "source": "--pdk-root flag",
+      "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+      "install": {
+        "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
+        "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+        "via": "artifact-broker",
+        "synced": "2026-11-23T06:48:26Z"
+      },
+      "store_layout": "manager_family"
+    },
+    "deck": null,
+    "input": {
+      "role": "source",
+      "content_hash": "sha256:f9d22d884d9bdadbed1e906dbc04beb349d8f597e9ac7cdf888bf3403992a14b"
+    },
+    "request_sha256": "39746c5819e7f3122858a93bb2ae0cccfc17f99c650ece7e206584a25207dc10"
+  }
+}
