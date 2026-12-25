@@ -3,8 +3,6 @@
 Analog testbenches and PVT corner results. `harness/` carries the generic
 sim-harness-core library (see `harness/README.md`): PDK discovery, corner and
 deck-composition helpers, and append-only evidence reservation and records.
-`metrics.py` is the pure-Python waveform metric extraction with its unit tests in
-`tests/`.
 
 **Simulator entry point: `klt sim`.** Every grid is a `klt sim` request driven
 by an experiment script such as `tmds_lane_pvt.py` below; the scaffold's local
@@ -91,9 +89,7 @@ undershoot. The archived 20/80 % and 50 % timing results use these references.
 - eye: `klt sim`'s phase fold of `v(outp) - v(outn)` over 123 PRBS7 UIs, height at
   the best sampling phase and width at the decision level.
 
-`metrics.py` re-derives the same figures in pure Python from (time, voltage)
-samples, for cross-checking a dumped waveform; `tests/test_metrics.py` runs them on
-synthetic waveforms, including a closed-eye negative case:
+The unit tests under `tests/` run with:
 
 ```console
 python3 -m unittest discover -s sim/tests
