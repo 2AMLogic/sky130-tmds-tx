@@ -24,8 +24,13 @@ scaffold's unused modules (issue #23). Recorded lane runs exist under
 Both texts describe the check that exists. `grid_errors` in
 `sim/tmds_lane_pvt.py` runs when a record is written, on the active and on the
 disabled run separately. No record is written if a paired G45 point is missing
-or duplicated, or if a point outside the paired grid is present. It does not
-check the G45+ pairs.
+or duplicated, or if a point outside the paired grid is present. It has two
+gaps:
+
+- It does not check the G45+ pairs.
+- It has no rate axis. The lane stimulus is fixed at 742.5 Mb/s (`BIT_RATE`),
+  so a record passes with no 250 Mb/s result, which section 1.2 of the spec
+  also requires for rows E4 to E8, W1 and W2.
 
 Open item 4 stays open. Whether `grid_errors` settles it is for ratification.
 G45, G45+ and every parameter row and bound are unchanged.
@@ -40,6 +45,12 @@ G45, G45+ and every parameter row and bound are unchanged.
 
 The check belongs to the lane workflow. Another analog workflow graded over
 G45 does not inherit it and needs to call it or provide its own.
+
+The check also refuses G45+. A run that holds an anti-correlated supply pair
+has that point reported as `unexpected`, and no record is written. The lane
+workflow, which produces the safe-operating-area and disabled-state evidence,
+therefore cannot record the G45+ points that rows E9, S1 and S2 need. This
+record does not change the code.
 
 ## Status notes
 
