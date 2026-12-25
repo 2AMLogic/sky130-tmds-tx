@@ -111,7 +111,8 @@ aligned to them, not as a committed order (see the questions below).
   item 3).
 - Enforce the open_pdks revision in the digital implementation flow. The flow
   pins klt, and its routing and STA reports record the PDK revision used.
-  The generic simulation harness already pins open_pdks `f6eeac7d`.
+  For simulation, `sim/toolchain.json` declares open_pdks `f6eeac7d`; no code
+  compares the installed PDK against it.
   [Digital flow provenance](flow/README.md#the-verdict-of-this-record) ·
   [Simulation pin](sim/toolchain.json)
 

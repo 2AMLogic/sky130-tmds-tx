@@ -194,7 +194,7 @@ What this block designs itself, and why it is not the source block's:
 | The tail-current bias | new: its window is fixed by this block's swing and power rows, which have no upstream equivalent |
 | `rtl/tmds_tx_digital.v` | the SKY130 top (#4): wiring only, three encoder-and-serializer lanes and a serializer for the clock-lane character. Upstream's lane wrapper carries the character select that is not reused |
 | `flow/request-par.json` | this repository's own scaffold: a `sky130_fd_sc_hd` request with that library's PDN strap geometry. Upstream has no request file. Its starter fields are updated by the physical issues (#2, #5) |
-| The analog testbenches | new, on the scaffolded `sim/harness/`, against the G45 grid of `spec/target-spec.md` (#3) |
+| The analog testbenches | new, `sim/tmds_lane_pvt.py` with `klt sim` requests, against the G45 grid of `spec/target-spec.md` (#3); from `sim/harness/` it uses only PDK discovery and the record and evidence-bundle helpers |
 
 ## Siblings read for the spec, at commits
 
@@ -211,9 +211,11 @@ Which sibling was read for what, when `spec/target-spec.md` was drafted
 | `2AMLogic/sky130-gate-driver` | `dd41249e9b4cb030871011b96135b634264abd67` | its reading of the SkyWater device-validity page, used for rows S1 and S2 |
 
 PDK revision on the build host: sky130A as built by open_pdks
-`f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7` (its `SOURCES` file). It is not
-yet pinned by this repository; `sim/pdk.json` and `sim/toolchain.json` are
-owed by the harness and analog issues.
+`f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7` (its `SOURCES` file).
+`sim/toolchain.json` declares that revision; no code compares the installed
+PDK against it. `sim/pdk.json` names the PDK, its default variant, the model
+library and the search roots that simulation uses to find it; it does not fix
+a revision.
 
 ## Not this block's to build
 
