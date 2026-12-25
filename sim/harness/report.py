@@ -11,7 +11,6 @@ share. Rendering the record is the experiment script's job.
 from __future__ import annotations
 
 import datetime as _dt
-import re
 import subprocess
 from pathlib import Path
 
@@ -49,27 +48,6 @@ def git_provenance(repo_root: Path) -> dict:
 def format_record_id(short_sha: str, when: _dt.datetime) -> str:
     """``<YYYYMMDD>-<HHMMSS>-<short-git-sha>``."""
     return f"{when.strftime('%Y%m%d-%H%M%S')}-{short_sha}"
-
-
-#: Shape of a record id as :func:`format_record_id` mints it. The sha part is
-#: the 7-char short sha from :func:`git_provenance`, or the literal
-#: ``unknown`` when git is unavailable. Anchored, with no path separators or
-#: dots, so a value that matches can be joined onto a path safely.
-RECORD_ID_RE = re.compile(r"^\d{8}-\d{6}-[0-9A-Za-z]+$")
-
-
-def record_exists(experiment_dir: Path, record_id: str) -> bool:
-    """Does ``record_id`` name a finished Markdown record in this experiment?
-
-    For validating a reference to a prior record (``supersedes``), not for
-    reservation: unlike :func:`_id_taken`, a netlist snapshot or an evidence
-    bundle alone does not count -- only ``records/<record-id>.md`` as a
-    regular file. A value not matching :data:`RECORD_ID_RE` is rejected before
-    any path is built from it. Record contents are not parsed.
-    """
-    if not RECORD_ID_RE.fullmatch(record_id):  # fullmatch: no trailing "\n"
-        return False
-    return (experiment_dir / RECORDS_DIR / f"{record_id}.md").is_file()
 
 
 def _id_taken(experiment_dir: Path, record_id: str) -> bool:
