@@ -66,13 +66,17 @@ diode in the model.
 
 ## Status of the evidence (record `20261226-171041-51aa5ac`)
 
-**Partial: 4 of the 10 members ran at all 28 corners.** The fleet refused the
-launch of the other six for capacity (`batch_no_capacity` past the whole
-600 s wait) on every attempt between 17:10 and 18:49 UTC; its budget was
-over-subscribed by other launches and by reservations held for over 40 hours
-(friction recorded under `batch_no_capacity`). Per the host rule nothing was
-run locally as a grid. The record is a PARTIAL record and says so in its
-first lines; its numbers describe only the members that ran:
+**Partial: 4 of the 10 members ran at all 28 corners.** Of the other six,
+`iso5v.disabled` was refused at launch for capacity (`batch_no_capacity`).
+`iso20v.active`, `iso20v.disabled`, `cascoded.disabled`, `flipped.active` and
+`flipped.disabled` were never submitted to the fleet (no job id in any
+attempt): each set ended, or its client was stopped, before reaching them.
+Members that did run also met capacity refusals on the way (friction recorded
+under `batch_no_capacity`). Per the host rule nothing was run locally as a
+grid. The current record is
+[`20261226-171041-51aa5ac.r2`](records/20261226-171041-51aa5ac.r2.md); it
+supersedes the first record, whose account of the missing members was wrong.
+Its numbers describe only the members that ran:
 
 | Member | Result at the 28 corners |
 |---|---|
@@ -88,8 +92,12 @@ To finish the set once the fleet has capacity, from the repository root with
 python3 sim/tmds_outstage_study.py rerun 20261226-171041-51aa5ac $(python3 -c "import sys; sys.path.insert(0,'sim'); import tmds_outstage_study as S; print(','.join(f'{c}.{s}' for c,s in S.missing_members(S.EXP_DIR/'corners'/'20261226-171041-51aa5ac')))") 2
 ```
 
-A finished bundle needs a new record: the PARTIAL one is append-only and is
-superseded, never edited.
+A finished bundle needs a new record: the PARTIAL ones are append-only and are
+superseded, never edited:
+
+```console
+python3 sim/tmds_outstage_study.py record 20261226-171041-51aa5ac --supersede "the missing members have now run"
+```
 
 ## Method
 

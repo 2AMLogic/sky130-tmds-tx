@@ -31,6 +31,7 @@ Usage (from the repository root)::
     python3 sim/tmds_outstage_study.py submit     # reserve a bundle, run the batch set
     python3 sim/tmds_outstage_study.py rerun <id> current.active,...   # members a set could not launch
     python3 sim/tmds_outstage_study.py record <id>
+    python3 sim/tmds_outstage_study.py record <id> [--partial] --supersede "<why>"
 
 Comparison set: the 28 corners of the adopted design's active report
 whose output-NFET ``|V_BS|`` exceeded 0.5 V under the original screen
@@ -582,7 +583,8 @@ def submit(members: list[tuple[str, str]] | None = None, bundle_id: str | None =
     if bundle_id:
         bundle = EXP_DIR / harness_report.EVIDENCE_DIR / bundle_id
         run = json.loads((bundle / "run.json").read_text())
-        if "record_id" not in run or not (bundle / harness_report.INCOMPLETE_MARKER).exists():
+        unfinished = (bundle / harness_report.INCOMPLETE_MARKER).exists() or missing_members(bundle)
+        if "record_id" not in run or not unfinished:
             raise SystemExit(f"{bundle_id} is not a reserved, unfinished bundle")
         taken = {d.name for d in bundle.iterdir() if d.is_dir()}
         n = 1
@@ -642,10 +644,10 @@ def reconcile_sets(bundle: Path, recorded: list[dict]) -> list[dict]:
     sets = []
     for out in sorted((d for d in bundle.iterdir() if d.is_dir() and d.name.startswith("batch")), key=_batch_order):
         members = []
-        for name in ("set-summary.json", "set-manifest.json"):
+        for name, key in (("set-manifest.json", "requests"), ("set-summary.json", "members")):
             if (out / name).is_file():
                 doc = json.loads((out / name).read_text())
-                for m in doc.get("requests", []):
+                for m in doc.get(key, []):
                     members.append({"request": portable_request(m.get("request")), "status": m.get("status"),
                                     "job_id": m.get("job_id"), "job_ids": m.get("job_ids"),
                                     "error_code": m.get("error_code")})
@@ -681,6 +683,40 @@ def _batch_order(out: Path) -> tuple:
 
 def missing_members(bundle: Path) -> list[tuple[str, str]]:
     return [(c, s) for c in CANDIDATES for s in STATES if (c, s) not in _reports(bundle)]
+
+
+def _member_name(request: str | None) -> str:
+    return Path(request or "").name.replace(".request.json", "")
+
+
+REFUSED, UNLAUNCHED, UNSUBMITTED, PENDING = (
+    "launch refused (`batch_no_capacity`)", "submitted, not launched, no refusal in the retained log",
+    "never submitted (no job id)", "pending when the client stopped (no job id)")
+
+
+def member_history(bundle: Path, sets: list[dict], name: str) -> list[tuple[str, str, str | None]]:
+    """``(attempt, outcome, job id)`` for every attempt that lists the member,
+    from its recorded status and that attempt's log; no cause is assumed."""
+    history = []
+    for s in sets:
+        log = bundle / f"klt-stderr-{s['dir']}.txt"
+        for m in s["members"]:
+            if _member_name(m.get("request")) != name:
+                continue
+            job, status = m.get("job_id"), m.get("status")
+            refused = job and log.is_file() and any(
+                job in line and "launch refused [batch_no_capacity]" in line
+                for line in log.read_text().splitlines())
+            if refused:
+                outcome = REFUSED
+            elif status == "pending" and not job:
+                outcome = PENDING
+            elif status == "error":
+                outcome = UNLAUNCHED if job else UNSUBMITTED
+            else:
+                outcome = f"status `{status}`, no report"
+            history.append((s["dir"], outcome, job))
+    return history
 
 
 def slim_envelope(bundle: Path, out: Path) -> dict:
@@ -779,9 +815,21 @@ def _dev_key(name: str) -> str:
     return lane._key(name)
 
 
-def write_record(record_id: str, allow_partial: bool = False) -> int:
+def write_record(record_id: str, allow_partial: bool = False, supersedes: str | None = None) -> int:
+    """Write the bundle's record. ``supersedes`` (the reason) writes a later
+    ``<id>.r<n>.md`` beside the existing record(s) and leaves ``run.json`` as
+    recorded."""
     bundle = EXP_DIR / harness_report.EVIDENCE_DIR / record_id
     out = EXP_DIR / harness_report.RECORDS_DIR / f"{record_id}.md"
+    previous = None
+    if supersedes is not None:
+        previous, n = out, 1
+        if not previous.is_file():
+            print(f"error: nothing to supersede: {previous} is missing", file=sys.stderr)
+            return 1
+        while out.exists():
+            previous, n = out, n + 1
+            out = out.with_name(f"{record_id}.r{n}.md")
     if out.exists():
         print(f"error: {out} already exists; append-only evidence is never rewritten", file=sys.stderr)
         return 1
@@ -800,7 +848,8 @@ def write_record(record_id: str, allow_partial: bool = False) -> int:
         print(f"error: no report at all in {bundle}", file=sys.stderr)
         return 1
     run["sets"] = reconcile_sets(bundle, run.get("sets", []))
-    run_path.write_text(json.dumps(run, indent=1) + "\n")
+    if previous is None:
+        run_path.write_text(json.dumps(run, indent=1) + "\n")
     if missing:
         print(f"PARTIAL record: {len(reports)} of {len(CANDIDATES) * len(STATES)} members ran; missing {missing}",
               file=sys.stderr)
@@ -822,14 +871,19 @@ def write_record(record_id: str, allow_partial: bool = False) -> int:
         return 1
 
     have = set(reports)
-    lines = [f"# Output-stage comparison study · {record_id}", ""]
-    lines += _header_lines(run, points, missing)
+    histories = {f"{c}.{s}": member_history(bundle, run["sets"], f"{c}.{s}") for c, s in missing}
+    lines = [f"# Output-stage comparison study · {out.stem}", ""]
+    header = _header_lines(run, points, histories)
+    header[0] = f"- **Record ID**: {out.stem}"
+    if previous is not None:
+        header.insert(1, f"- **Supersedes**: [{previous.stem}]({previous.name}): {supersedes}")
+    lines += header
     lines += _pdk_lines()
     lines += _comparison_lines(data, points, have)
     lines += _verdict_lines(data, have)
     lines += _allowance_lines(data, have)
     lines += _per_corner_lines(data, points, have)
-    lines += _provenance_lines(run, data)
+    lines += _provenance_lines(bundle, run, data, histories)
     out.parent.mkdir(parents=True, exist_ok=True)
     try:
         with open(out, "x", encoding="utf-8") as fh:
@@ -842,15 +896,28 @@ def write_record(record_id: str, allow_partial: bool = False) -> int:
     return 0
 
 
-def _header_lines(run, points, missing=()) -> list[str]:
-    partial = (f"- **Completeness**: PARTIAL. {len(missing)} of {len(CANDIDATES) * len(STATES)} members did not "
-               "run: the fleet refused their launch for capacity (`batch_no_capacity` past the whole 600 s wait) "
-               "on every attempt; see Provenance. They are " + ", ".join(f"`{c}.{s}`" for c, s in missing) + ". "
-               "No number in this record describes them."
-               if missing else "- **Completeness**: every candidate ran both states at all 28 corners.")
+def _header_lines(run, points, histories=None) -> list[str]:
+    if histories:
+        groups: dict[str, list[str]] = {}
+        for name, history in histories.items():
+            outcomes = {outcome for _, outcome, _ in history}
+            if REFUSED in outcomes:
+                why = "refused at launch for capacity (`batch_no_capacity`) in at least one attempt"
+            elif any(job for _, _, job in history):
+                why = "submitted but never launched, with no refusal in the retained logs"
+            else:
+                why = "never submitted to the fleet (no job id in any attempt), so never refused by it"
+            groups.setdefault(why, []).append(f"`{name}`")
+        partial = (f"- **Completeness**: PARTIAL. {len(histories)} of {len(CANDIDATES) * len(STATES)} members did "
+                   "not run. " + " ".join(f"{', '.join(names)}: {why}." for why, names in groups.items())
+                   + " Per-attempt detail is in Provenance. No number in this record describes these members.")
+    else:
+        partial = "- **Completeness**: every candidate ran both states at all 28 corners."
     return [
         f"- **Record ID**: {run['record_id']}",
         "- **Status**: STUDY (evidence and a ranked recommendation; no candidate adopted, no limit changed)",
+        "- **Ranked recommendation**: not part of this record; it is published on issue #3 (comment "
+        "\"Output-stage comparison study\", 2026-12-26) and is provisional while members are missing.",
         partial,
         "- **Scope**: output-stage comparison at the 28 comparison corners, both states, per the operator "
         "ruling of 2026-12-26 on #3. The adopted design (`design/`) and `spec/` are unchanged.",
@@ -1058,13 +1125,23 @@ def _vbs_cell(row, state, out):
     return f"{_fmt(lo)} / {_fmt(hi)}"
 
 
-def _provenance_lines(run, data) -> list[str]:
+def _attempt_line(bundle: Path, s: dict) -> str:
+    manifest = bundle / s["dir"] / "set-manifest.json"
+    if manifest.is_file():
+        kind = f"set of {len(json.loads(manifest.read_text())['requests'])}"
+        if s.get("max_in_flight"):
+            kind += f", max in flight {s['max_in_flight']}"
+    else:
+        kind = "single request"
+    end = (f"client stopped, members left {_status_counts(s['members'])}" if s["klt_exit"] is None
+           else f"klt exit {s['klt_exit']}")
+    return f"`{s['dir']}` ({kind}, {end})"
+
+
+def _provenance_lines(bundle, run, data, histories) -> list[str]:
     lines = ["## Provenance", "",
              "- backend: `batch`, each attempt a `klt sim` batch submit with `--wait-for-capacity 600`; "
-             "attempts: " + "; ".join(
-                 f"`{s['dir']}` ({'set, max in flight ' + str(s['max_in_flight']) if s.get('max_in_flight') else 'single request'}, "
-                 f"{'client stopped, members left ' + _status_counts(s['members']) if s['klt_exit'] is None else 'klt exit ' + str(s['klt_exit'])})"
-                 for s in run.get("sets", [])),
+             "attempts: " + "; ".join(_attempt_line(bundle, s) for s in run.get("sets", [])),
              f"- PDK: `sky130A` `{run['pdk'].get('version')}` (submitting host); every worker's stamp is "
              f"checked against `sim/toolchain.json` (`{PINNED_PDK}`)",
              f"- submission HEAD `{run['git']['commit']}`, dirty: `{run['git']['dirty']}`", ""]
@@ -1076,15 +1153,15 @@ def _provenance_lines(run, data) -> list[str]:
                      f"{remote.get('elapsed_seconds') or 'n/a'} s; runner `{remote.get('runner_klt_version') or 'n/a'}`; "
                      f"worker PDK `{pdk_stamp(report)}`; request SHA-256 "
                      f"`{run['candidates'][cand]['requests'][state]}`")
-    lines += ["", "Members the fleet did not launch (capacity):", ""]
-    refused = []
-    for s in run.get("sets", []):
-        for m in s.get("members", []):
-            if m.get("status") == "error":
-                name = Path(m.get("request") or "").name.replace(".request.json", "")
-                refused.append(f"`{name}` in `{s['dir']}` (job `{m.get('job_id') or 'none'}`, "
-                               f"{m.get('error_code') or 'error'})")
-    lines += [f"- {r}" for r in refused] or ["- none"]
+    lines += ["", "Members with no result, attempt by attempt:", ""]
+    for name, history in histories.items():
+        grouped: dict[str, list[str]] = {}
+        for attempt, outcome, job in history:
+            grouped.setdefault(outcome, []).append(f"`{attempt}`" + (f" (job `{job}`)" if job else ""))
+        lines.append(f"- `{name}`: " + ("; ".join(f"{o} in {', '.join(at)}" for o, at in grouped.items())
+                                        or "listed by no attempt"))
+    if not histories:
+        lines.append("- none")
     lines += ["", "Circuit inputs (SHA-256, from the reports' netlist closure):", ""]
     for cand in CANDIDATES:
         done = [(cand, st) for st in STATES if (cand, st) in data]
@@ -1109,7 +1186,8 @@ def main(argv: list[str]) -> int:
         members = [tuple(m.split(".")) for m in argv[3].split(",")]
         return submit(members, argv[2], int(argv[4]) if len(argv) > 4 else 2)
     if cmd == "record":
-        return write_record(argv[2], "--partial" in argv[3:])
+        why = argv[argv.index("--supersede") + 1] if "--supersede" in argv else None
+        return write_record(argv[2], "--partial" in argv[3:], why)
     if cmd == "corners":
         for p in comparison_set():
             print(p)

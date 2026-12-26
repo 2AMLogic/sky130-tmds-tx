@@ -243,27 +243,56 @@ class ReconcileTests(unittest.TestCase):
                          [{"members": [{"request": portable}]}])
 
 
+class MemberHistoryTests(unittest.TestCase):
+    def test_a_missing_member_is_refused_only_if_a_log_says_so(self):
+        rows = [("current.active", "error", "klt-sim-a"), ("iso20v.active", "error", None),
+                ("flipped.active", "pending", None)]
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp)
+            (bundle / "batch").mkdir()
+            (bundle / "batch" / "set-manifest.json").write_text(json.dumps({"requests": [
+                {"request": f"{n}.request.json", "status": st, "job_id": j} for n, st, j in rows]}))
+            # the slim client summary must not shadow the manifest
+            (bundle / "batch" / "set-summary.json").write_text(json.dumps({"members": []}))
+            (bundle / "klt-stderr-batch.txt").write_text(
+                "job klt-sim-a: launch refused [batch_no_capacity] -- full\n")
+            sets = study.reconcile_sets(bundle, [])
+            got = {n: study.member_history(bundle, sets, n)[0][1] for n, _, _ in rows}
+        self.assertEqual(got, {"current.active": study.REFUSED, "iso20v.active": study.UNSUBMITTED,
+                               "flipped.active": study.PENDING})
+
+
 class CommittedEvidenceTests(unittest.TestCase):
     def test_committed_bundle_matches_its_record(self):
         records = sorted((study.EXP_DIR / lane.harness_report.RECORDS_DIR).glob("*.md"))
         if not records:
             self.skipTest("no study record committed yet")
-        record = records[-1]
-        record_id = record.stem
+        record = records[-1]   # "<id>.r<n>.md" supersedes "<id>.md"
+        record_id = record.stem.split(".")[0]
         bundle = study.EXP_DIR / lane.harness_report.EVIDENCE_DIR / record_id
         self.assertFalse((bundle / "INCOMPLETE").exists())
         text = record.read_text()
-        self.assertEqual(text.splitlines()[0], f"# Output-stage comparison study · {record_id}")
+        self.assertEqual(text.splitlines()[0], f"# Output-stage comparison study · {record.stem}")
         run = json.loads((bundle / "run.json").read_text())
         points = [tuple(p) for p in run["comparison_set"]]
         reports = study._reports(bundle)
         self.assertEqual(reports, {k: v for k, v in reports.items() if v.is_file()})
         missing = study.missing_members(bundle)
-        self.assertEqual(study.reconcile_sets(bundle, run["sets"]), study.portable_sets(run["sets"]))
+        sets = study.reconcile_sets(bundle, run["sets"])
+        self.assertEqual([x["dir"] for x in sets], [x["dir"] for x in run["sets"]])
+        for rebuilt, was in zip(sets, study.portable_sets(run["sets"])):
+            jobs = {(m["request"], m.get("job_id")) for m in rebuilt["members"]}
+            self.assertLessEqual({(m["request"], m.get("job_id")) for m in was["members"]}, jobs, was["dir"])
+        # the stated cause for each missing member follows from the attempts
+        summary = text.split("**Completeness**")[1].split("\n")[0]
+        for c, s in missing:
+            outcomes = {o for _, o, _ in study.member_history(bundle, sets, f"{c}.{s}")}
+            sentence = next(x for x in summary.split(". ") if f"`{c}.{s}`" in x)
+            self.assertEqual("refused at launch" in sentence, study.REFUSED in outcomes, f"{c}.{s}")
         self.assertIn("- **Completeness**: PARTIAL." if missing else
                       "- **Completeness**: every candidate ran both states at all 28 corners.", text)
         for name in (f"`{c}.{s}`" for c, s in missing):
-            self.assertIn(name, text.split("No number in this record describes them.")[0])
+            self.assertIn(name, summary)
         recorded = {j for s in run["sets"] for m in s["members"] for j in (m.get("job_ids") or (
             [m["job_id"]] if m.get("job_id") else []))}
         for (cand, state), path in reports.items():
