@@ -224,6 +224,25 @@ class RenderTests(unittest.TestCase):
         self.assertEqual((root / "records" / "test.md").read_text(), rendered)
 
 
+class ReconcileTests(unittest.TestCase):
+    def test_request_identity_does_not_depend_on_the_submitting_checkout(self):
+        name = "current.disabled.request.json"
+        portable = f"sim/tmds-outstage-study/{name}"
+        foreign = f"/elsewhere/checkout/{portable}"
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp)
+            (bundle / "batch").mkdir()
+            (bundle / "batch" / "set-manifest.json").write_text(json.dumps(
+                {"requests": [{"request": foreign, "status": "running"}]}))
+            report = bundle / "batch-1" / "current.disabled" / "report.json"
+            report.parent.mkdir(parents=True)
+            report.write_text("{}")   # no client summary: the member-report fallback
+            sets = study.reconcile_sets(bundle, [])
+        self.assertEqual([m["request"] for s in sets for m in s["members"]], [portable, portable])
+        self.assertEqual(study.portable_sets([{"members": [{"request": foreign}]}]),
+                         [{"members": [{"request": portable}]}])
+
+
 class CommittedEvidenceTests(unittest.TestCase):
     def test_committed_bundle_matches_its_record(self):
         records = sorted((study.EXP_DIR / lane.harness_report.RECORDS_DIR).glob("*.md"))
@@ -240,7 +259,7 @@ class CommittedEvidenceTests(unittest.TestCase):
         reports = study._reports(bundle)
         self.assertEqual(reports, {k: v for k, v in reports.items() if v.is_file()})
         missing = study.missing_members(bundle)
-        self.assertEqual(study.reconcile_sets(bundle, run["sets"]), run["sets"])
+        self.assertEqual(study.reconcile_sets(bundle, run["sets"]), study.portable_sets(run["sets"]))
         self.assertIn("- **Completeness**: PARTIAL." if missing else
                       "- **Completeness**: every candidate ran both states at all 28 corners.", text)
         for name in (f"`{c}.{s}`" for c, s in missing):

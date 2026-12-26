@@ -62,6 +62,7 @@ from harness.pdk import find_pdk  # noqa: E402
 
 EXP_DIR = REPO / "sim" / "tmds-outstage-study"
 CANDIDATES_DIR = EXP_DIR / "candidates"
+REQUEST_DIR = "sim/tmds-outstage-study"  # repo-relative home of the committed requests
 BASELINE_BUNDLE = lane.EXP_DIR / "corners" / "20261220-095727-a4cb028"
 CAPACITY_WAIT_S = "600"
 STATES = lane.STATES
@@ -556,6 +557,19 @@ def netlist() -> int:
     return 1 if failed else 0
 
 
+def portable_request(request: str | None) -> str | None:
+    """Checkout-independent identity of a committed request. klt clients (and
+    bundles already recorded) name it by the submitting checkout's absolute
+    path; every request lives in ``REQUEST_DIR``, so its file name suffices."""
+    return f"{REQUEST_DIR}/{Path(request).name}" if request else request
+
+
+def portable_sets(sets: list[dict]) -> list[dict]:
+    """``run.json``'s batch sets with every member's request made portable."""
+    return [{**s, "members": [{**m, "request": portable_request(m.get("request"))} for m in s["members"]]}
+            for s in sets]
+
+
 # ---- submit -----------------------------------------------------------------
 def submit(members: list[tuple[str, str]] | None = None, bundle_id: str | None = None,
            in_flight: int = 4) -> int:
@@ -609,7 +623,7 @@ def submit(members: list[tuple[str, str]] | None = None, bundle_id: str | None =
     # that keeps holding a reservation: withdraw it (the error text says to).
     for member in summary.get("members", []):
         if member.get("status") == "error" and member.get("job_id"):
-            subprocess.run(["klt", "sim", member["request"], "--cancel", member["job_id"]],
+            subprocess.run(["klt", "sim", str(REPO / member["request"]), "--cancel", member["job_id"]],
                            capture_output=True, text=True, check=False)
     run_path.write_text(json.dumps(run, indent=1) + "\n")
     print(f"klt exit {proc.returncode}; tail of stderr:", proc.stderr[-3000:], flush=True)
@@ -632,14 +646,14 @@ def reconcile_sets(bundle: Path, recorded: list[dict]) -> list[dict]:
             if (out / name).is_file():
                 doc = json.loads((out / name).read_text())
                 for m in doc.get("requests", []):
-                    members.append({"request": m.get("request"), "status": m.get("status"),
+                    members.append({"request": portable_request(m.get("request")), "status": m.get("status"),
                                     "job_id": m.get("job_id"), "job_ids": m.get("job_ids"),
                                     "error_code": m.get("error_code")})
                 break
         if not members:
             for path in sorted(out.glob("*/report.json")):
                 remote = (json.loads(path.read_text()).get("environment") or {}).get("remote") or {}
-                members.append({"request": str(request_path(*path.parent.name.split(".", 1))),
+                members.append({"request": portable_request(f"{path.parent.name}.request.json"),
                                 "status": "collected", "job_id": remote.get("job_id"),
                                 "job_ids": remote.get("job_ids")})
         statuses = {m.get("status") for m in members}
@@ -681,8 +695,11 @@ def slim_envelope(bundle: Path, out: Path) -> dict:
     except (OSError, ValueError):
         return summary
     for member in envelope.get("requests", []):
-        summary["members"].append({k: member.get(k) for k in ("index", "request", "status", "job_id", "job_ids",
-                                                               "report", "error_code") if k in member})
+        kept = {k: member.get(k) for k in ("index", "request", "status", "job_id", "job_ids",
+                                           "report", "error_code") if k in member}
+        if "request" in kept:
+            kept["request"] = portable_request(kept["request"])
+        summary["members"].append(kept)
     summary["status"] = envelope.get("status")
     summary["refused_codes"] = envelope.get("refused_codes")
     (out / "set-summary.json").write_text(json.dumps(summary, indent=1) + "\n")
