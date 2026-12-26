@@ -7,7 +7,7 @@ The body below is a snapshot of GitHub label state as of the last merged docs-ma
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-25T14:30:51Z (snapshot; compare against live labels)_
+_Generated: 2026-12-26T18:26:19Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -24,8 +24,10 @@ _None._
 
 `loom:important`; taken before unlabelled work.
 
-- **#3**: Design 3.3 V thick-oxide TMDS CML open-drain differential driver and 2:1 mux and run 45-corner PVT eye/swing/SOA sims *(held)*
+- **#3**: Design 3.3 V thick-oxide TMDS CML open-drain differential driver and 2:1 mux and run 45-corner PVT eye/swing/SOA sims
 - **#5**: Close 720p60 SKY130 TMDS digital timing and physical sign-off
+- **#27**: Minimum pulse width is missed on the divide-by-two clock pins at ss_n40C_1v60 *(held)*
+- **#31**: Add the two missing 1.65 V fast corners to the digital STA so it covers the spec's STA-8 set *(held)*
 
 ## Ready
 
@@ -43,15 +45,14 @@ _None._
 
 Issues currently being built (`loom:building`).
 
+- **#3**: Design 3.3 V thick-oxide TMDS CML open-drain differential driver and 2:1 mux and run 45-corner PVT eye/swing/SOA sims
 - **#5**: Close 720p60 SKY130 TMDS digital timing and physical sign-off
-- **#29**: Remove sim/metrics.py and its tests: no caller outside its own test file
-- **#36**: Update spec, roadmap, REUSE and #3 wording that still describes the removed sim/harness modules
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-- **#40**: docs(spec): update wording that describes the removed sim/harness modules
+_None._
 
 ## Approved (Awaiting Merge)
 
@@ -63,14 +64,13 @@ _None._
 
 Issues carrying `loom:curated`.
 
-- **#3**: Design 3.3 V thick-oxide TMDS CML open-drain differential driver and 2:1 mux and run 45-corner PVT eye/swing/SOA sims *(curated)* *(held)*
+- **#3**: Design 3.3 V thick-oxide TMDS CML open-drain differential driver and 2:1 mux and run 45-corner PVT eye/swing/SOA sims *(curated)*
 - **#5**: Close 720p60 SKY130 TMDS digital timing and physical sign-off *(curated)*
 - **#31**: Add the two missing 1.65 V fast corners to the digital STA so it covers the spec's STA-8 set *(curated)* *(held)*
-- **#36**: Update spec, roadmap, REUSE and #3 wording that still describes the removed sim/harness modules *(curated)*
 
 ## Proposed (Architect / Hermit)
 
-- **#39**: Remove the uncalled record_exists() helper from sim/harness/report.py *(hermit)*
+_None._
 
 ## Epics
 
@@ -82,13 +82,13 @@ _None._
 |------|-------|
 | Operator merge-risk holds | 0 |
 | Very important | 0 |
-| Important | 2 |
+| Important | 4 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 3 |
-| Held, no other bucket | 3 |
-| PRs awaiting review | 1 |
+| In Progress (`loom:building`) | 2 |
+| Held, no other bucket | 2 |
+| PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 0 |
-| Curated | 4 |
-| Architect / Hermit proposals | 1 |
+| Curated | 3 |
+| Architect / Hermit proposals | 0 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
