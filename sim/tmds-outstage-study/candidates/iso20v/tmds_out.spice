@@ -1,0 +1,16 @@
+** klt-netlist-inputs: {"pdk_variant": "sky130A", "rcfile": "xschemrc", "xschem_version": "3.4.7"}
+** sch_path: sim/tmds-outstage-study/candidates/iso20v/tmds_out.sch
+.subckt tmds_out GP GN VBIAS OUTP OUTN VSS
+*.ipin GP
+*.ipin GN
+*.ipin VBIAS
+*.iopin OUTP
+*.iopin OUTN
+*.iopin VSS
+XMOP OUTP GP tp tp VSS sky130_fd_pr__nfet_20v0_iso W=720 L=1.5 m=2
+XMTP tp VBIAS VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=20 nf=2 ad=2.9 as=5.8 pd=20.58 ps=41.16 nrd=0.0145 nrs=0.0145 sa=0 sb=0 sd=0
++ mult=85 m=85
+XMON OUTN GN tn tn VSS sky130_fd_pr__nfet_20v0_iso W=720 L=1.5 m=2
+XMTN tn VBIAS VSS VSS sky130_fd_pr__nfet_01v8 L=0.5 W=20 nf=2 ad=2.9 as=5.8 pd=20.58 ps=41.16 nrd=0.0145 nrs=0.0145 sa=0 sb=0 sd=0
++ mult=85 m=85
+.ends
