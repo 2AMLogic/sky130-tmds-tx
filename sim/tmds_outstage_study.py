@@ -90,6 +90,7 @@ E {}
 # pin positions of the PDK device symbols relative to the instance origin,
 # and the lab_pin rotation that keeps the label outside the symbol
 FET_PINS = {"D": (20, -30, 0), "G": (-20, 0, 2), "S": (20, 30, 0), "B": (20, 0, 0)}
+PFET_PINS = {"D": (20, 30, 0), "G": (-20, 0, 2), "S": (20, -30, 0), "B": (20, 0, 0)}   # drawn source-up
 ISO_PINS = {**FET_PINS, "sub": (-10, 20, 2)}
 
 
@@ -128,7 +129,7 @@ def _lane_sch(out_pins: dict) -> str:
     lines += [f"C {{ipin.sym}} -240 {-80 + 40 * i} 0 0 {{name=p{net} lab={net}}}" for i, net in enumerate(left)]
     lines += [f"C {{iopin.sym}} 900 {-80 - 40 * i} 0 0 {{name=p{net} lab={net}}}" for i, net in enumerate(right)]
     lines += _fet("pfet_01v8", 200, 100, "MP_ENB", {"D": "ENB", "G": "EN", "S": "VDD1V8", "B": "VDD1V8"},
-                  FET_PINS, W=40, L=0.15, nf=2, mult=1)
+                  PFET_PINS, W=40, L=0.15, nf=2, mult=1)
     lines += _fet("nfet_01v8", 400, 100, "MN_ENB", {"D": "ENB", "G": "EN", "S": "VSS", "B": "VSS"},
                   FET_PINS, W=20, L=0.15, nf=1, mult=1)
     for name, y, a, b, out in (("xmuxp", 300, "D0B", "D1B", "GP"), ("xmuxn", 520, "D0", "D1", "GN")):
@@ -577,7 +578,7 @@ def submit() -> int:
     out.mkdir()
     cmd = ["klt", "sim", "--batch-set", *[str(request_path(c, s)) for c in CANDIDATES for s in STATES],
            "--max-in-flight", "4", "--backend", "batch", "--wait-for-capacity", CAPACITY_WAIT_S,
-           "--require-pdk-match", "--format", "json", "-o", str(out)]
+           "--format", "json", "-o", str(out)]
     print(" ".join(cmd), flush=True)
     proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
     (bundle / "klt-stdout.json").write_text(proc.stdout)

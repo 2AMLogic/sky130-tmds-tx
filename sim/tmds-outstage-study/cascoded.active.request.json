@@ -213,8 +213,8 @@
     "max": 1.98
    },
    "stress": {
-    "a": "vdd1v8",
-    "b": "xdut.enb",
+    "a": "xdut.enb",
+    "b": "vdd1v8",
     "from": 0.0,
     "to": 2.8282828282828283e-07
    }
@@ -227,7 +227,7 @@
    },
    "stress": {
     "a": "en",
-    "b": "vdd1v8",
+    "b": "xdut.enb",
     "from": 0.0,
     "to": 2.8282828282828283e-07
    }
@@ -240,7 +240,7 @@
    },
    "stress": {
     "a": "en",
-    "b": "xdut.enb",
+    "b": "vdd1v8",
     "from": 0.0,
     "to": 2.8282828282828283e-07
    }
@@ -1138,17 +1138,17 @@
   {
    "name": "active_over_ds_xdut_xmp_enb",
    "unit": "s",
-   "expr": "mean(((v(vdd1v8) - v(xdut.enb)) gt 1.981) + ((v(vdd1v8) - v(xdut.enb)) lt -1.981))*2.828282828283e-07"
+   "expr": "mean(((v(xdut.enb) - v(vdd1v8)) gt 1.981) + ((v(xdut.enb) - v(vdd1v8)) lt -1.981))*2.828282828283e-07"
   },
   {
    "name": "active_over_gd_xdut_xmp_enb",
    "unit": "s",
-   "expr": "mean(((v(en) - v(vdd1v8)) gt 1.981) + ((v(en) - v(vdd1v8)) lt -1.981))*2.828282828283e-07"
+   "expr": "mean(((v(en) - v(xdut.enb)) gt 1.981) + ((v(en) - v(xdut.enb)) lt -1.981))*2.828282828283e-07"
   },
   {
    "name": "active_over_gs_xdut_xmp_enb",
    "unit": "s",
-   "expr": "mean(((v(en) - v(xdut.enb)) gt 1.981) + ((v(en) - v(xdut.enb)) lt -1.981))*2.828282828283e-07"
+   "expr": "mean(((v(en) - v(vdd1v8)) gt 1.981) + ((v(en) - v(vdd1v8)) lt -1.981))*2.828282828283e-07"
   },
   {
    "name": "active_over_ds_xdut_xmn_enb",

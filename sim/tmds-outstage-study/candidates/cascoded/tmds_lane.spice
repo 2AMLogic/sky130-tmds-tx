@@ -13,7 +13,7 @@
 *.iopin OUTN
 *.iopin VDD1V8
 *.iopin VSS
-XMP_ENB VDD1V8 EN ENB VDD1V8 sky130_fd_pr__pfet_01v8 L=0.15 W=40 nf=2 ad=5.8 as=11.6 pd=40.58 ps=81.16 nrd=0.00725 nrs=0.00725
+XMP_ENB ENB EN VDD1V8 VDD1V8 sky130_fd_pr__pfet_01v8 L=0.15 W=40 nf=2 ad=5.8 as=11.6 pd=40.58 ps=81.16 nrd=0.00725 nrs=0.00725
 + sa=0 sb=0 sd=0 mult=1 m=1
 XMN_ENB ENB EN VSS VSS sky130_fd_pr__nfet_01v8 L=0.15 W=20 nf=1 ad=5.8 as=5.8 pd=40.58 ps=40.58 nrd=0.0145 nrs=0.0145 sa=0 sb=0
 + sd=0 mult=1 m=1

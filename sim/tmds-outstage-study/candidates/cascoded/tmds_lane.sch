@@ -22,9 +22,9 @@ C {iopin.sym} 900 -120 0 0 {name=pOUTN lab=OUTN}
 C {iopin.sym} 900 -160 0 0 {name=pVDD1V8 lab=VDD1V8}
 C {iopin.sym} 900 -200 0 0 {name=pVSS lab=VSS}
 C {pfet_01v8.sym} 200 100 0 0 {name=MP_ENB W=40 L=0.15 nf=2 mult=1 model=pfet_01v8 spiceprefix=X}
-C {lab_pin.sym} 220 70 0 0 {name=l1 lab=ENB}
+C {lab_pin.sym} 220 130 0 0 {name=l1 lab=ENB}
 C {lab_pin.sym} 180 100 2 0 {name=l2 lab=EN}
-C {lab_pin.sym} 220 130 0 0 {name=l3 lab=VDD1V8}
+C {lab_pin.sym} 220 70 0 0 {name=l3 lab=VDD1V8}
 C {lab_pin.sym} 220 100 0 0 {name=l4 lab=VDD1V8}
 C {nfet_01v8.sym} 400 100 0 0 {name=MN_ENB W=20 L=0.15 nf=1 mult=1 model=nfet_01v8 spiceprefix=X}
 C {lab_pin.sym} 420 70 0 0 {name=l1 lab=ENB}
