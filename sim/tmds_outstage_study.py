@@ -29,6 +29,7 @@ Usage (from the repository root)::
     python3 sim/tmds_outstage_study.py write      # schematics, bodies, requests
     python3 sim/tmds_outstage_study.py netlist    # klt netlist for every candidate cell
     python3 sim/tmds_outstage_study.py submit     # reserve a bundle, run the batch set
+    python3 sim/tmds_outstage_study.py rerun <id> current.active,...   # members a set could not launch
     python3 sim/tmds_outstage_study.py record <id>
 
 Comparison set: the 28 corners of the adopted design's active report
@@ -556,55 +557,162 @@ def netlist() -> int:
 
 
 # ---- submit -----------------------------------------------------------------
-def submit() -> int:
-    pdk = find_pdk(REPO / "sim")
-    started = dt.datetime.now(dt.timezone.utc)
-    git = harness_report.git_provenance(REPO)
-    record_id, bundle = harness_report.reserve_record_id(REPO, EXP_DIR, started, git)
-    summary: dict = {"record_id": record_id, "started_utc": started.isoformat(), "git": git,
+def submit(members: list[tuple[str, str]] | None = None, bundle_id: str | None = None,
+           in_flight: int = 4) -> int:
+    """Reserve a bundle and run the ten requests as one batch set. A re-run
+    of the members a set could not launch (``batch_no_capacity`` past the
+    whole wait) names the reserved bundle and the members; it lands beside
+    the first set as ``batch-<n>`` and reuses the reservation's run.json."""
+    order = members if members is not None else [(c, s) for c in CANDIDATES for s in STATES]
+    requests = [str(request_path(c, s)) for c, s in order]
+    if bundle_id:
+        bundle = EXP_DIR / harness_report.EVIDENCE_DIR / bundle_id
+        run = json.loads((bundle / "run.json").read_text())
+        if "record_id" not in run or not (bundle / harness_report.INCOMPLETE_MARKER).exists():
+            raise SystemExit(f"{bundle_id} is not a reserved, unfinished bundle")
+        taken = {d.name for d in bundle.iterdir() if d.is_dir()}
+        n = 1
+        while f"batch-{n}" in taken:
+            n += 1
+    else:
+        pdk = find_pdk(REPO / "sim")
+        started = dt.datetime.now(dt.timezone.utc)
+        git = harness_report.git_provenance(REPO)
+        record_id, bundle = harness_report.reserve_record_id(REPO, EXP_DIR, started, git)
+        run: dict = {"record_id": record_id, "started_utc": started.isoformat(), "git": git,
                      "author": getpass.getuser(), "comparison_set": comparison_set(),
-                     "pdk": pdk.provenance(), "candidates": {}}
-    for candidate in CANDIDATES:
-        summary["candidates"][candidate] = {
-            "devices": all_devices(candidate),
-            "requests": {state: hashlib.sha256(request_path(candidate, state).read_bytes()).hexdigest()
-                         for state in STATES},
-            "inputs": {str(p.relative_to(REPO)): hashlib.sha256(p.read_bytes()).hexdigest()
-                       for p in candidate_inputs(candidate)},
-        }
+                     "pdk": pdk.provenance(), "candidates": {}, "sets": []}
+        for candidate in CANDIDATES:
+            run["candidates"][candidate] = {
+                "devices": all_devices(candidate),
+                "requests": {state: hashlib.sha256(request_path(candidate, state).read_bytes()).hexdigest()
+                             for state in STATES},
+                "inputs": {str(p.relative_to(REPO)): hashlib.sha256(p.read_bytes()).hexdigest()
+                           for p in candidate_inputs(candidate)},
+            }
+        n = 0
     run_path = bundle / "run.json"
-    run_path.write_text(json.dumps(summary, indent=1) + "\n")
-    out = bundle / "batch"
+    run_path.write_text(json.dumps(run, indent=1) + "\n")
+    out = bundle / (f"batch-{n}" if n else "batch")
     out.mkdir()
-    cmd = ["klt", "sim", "--batch-set", *[str(request_path(c, s)) for c in CANDIDATES for s in STATES],
-           "--max-in-flight", "4", "--backend", "batch", "--wait-for-capacity", CAPACITY_WAIT_S,
-           "--format", "json", "-o", str(out)]
+    cmd = ["klt", "sim", "--batch-set", *requests, "--max-in-flight", str(in_flight), "--backend", "batch",
+           "--wait-for-capacity", CAPACITY_WAIT_S, "--format", "json", "-o", str(out)]
     print(" ".join(cmd), flush=True)
     proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    (bundle / f"klt-stderr-{out.name}.txt").write_text(proc.stderr)
     (bundle / "klt-stdout.json").write_text(proc.stdout)
-    (bundle / "klt-stderr.txt").write_text(proc.stderr)
-    summary["klt_exit"] = proc.returncode
-    run_path.write_text(json.dumps(summary, indent=1) + "\n")
+    summary = slim_envelope(bundle, out)
+    run["sets"].append({"dir": out.name, "klt_exit": proc.returncode, "members": summary.get("members", []),
+                        "stderr": f"klt-stderr-{out.name}.txt", "max_in_flight": in_flight})
+    run_path.write_text(json.dumps(run, indent=1) + "\n")
+    # A member the fleet accepted but could not launch leaves a pending job
+    # that keeps holding a reservation: withdraw it (the error text says to).
+    for member in summary.get("members", []):
+        if member.get("status") == "error" and member.get("job_id"):
+            subprocess.run(["klt", "sim", member["request"], "--cancel", member["job_id"]],
+                           capture_output=True, text=True, check=False)
+    run_path.write_text(json.dumps(run, indent=1) + "\n")
     print(f"klt exit {proc.returncode}; tail of stderr:", proc.stderr[-3000:], flush=True)
     if proc.returncode not in (0, 3, 4):
         harness_report.mark_incomplete(bundle, f"klt sim --batch-set exited {proc.returncode}")
         print(f"INCOMPLETE bundle kept for diagnosis: {bundle}")
         return 1
-    print(f"bundle: {bundle}\nnext: python3 sim/tmds_outstage_study.py record {record_id}")
-    return 0
+    print(f"bundle: {bundle}\nnext: python3 sim/tmds_outstage_study.py record {run['record_id']}")
+    return 0 if not missing_members(bundle) else 1
+
+
+def reconcile_sets(bundle: Path, recorded: list[dict]) -> list[dict]:
+    """One entry per batch attempt directory under the bundle, rebuilt from
+    what the directory holds (its client summary or manifest, else the member
+    report), so a set the client did not finish is still on record."""
+    sets = []
+    for out in sorted((d for d in bundle.iterdir() if d.is_dir() and d.name.startswith("batch")), key=_batch_order):
+        members = []
+        for name in ("set-summary.json", "set-manifest.json"):
+            if (out / name).is_file():
+                doc = json.loads((out / name).read_text())
+                for m in doc.get("requests", []):
+                    members.append({"request": m.get("request"), "status": m.get("status"),
+                                    "job_id": m.get("job_id"), "job_ids": m.get("job_ids"),
+                                    "error_code": m.get("error_code")})
+                break
+        if not members:
+            for path in sorted(out.glob("*/report.json")):
+                remote = (json.loads(path.read_text()).get("environment") or {}).get("remote") or {}
+                members.append({"request": str(request_path(*path.parent.name.split(".", 1))),
+                                "status": "collected", "job_id": remote.get("job_id"),
+                                "job_ids": remote.get("job_ids")})
+        statuses = {m.get("status") for m in members}
+        klt_exit = next((r.get("klt_exit") for r in recorded if r.get("dir") == out.name), None)
+        if klt_exit is None:
+            klt_exit = None if statuses & {"running", "pending"} else (4 if "error" in statuses else 3)
+        stderr = f"klt-stderr-{out.name}.txt" if (bundle / f"klt-stderr-{out.name}.txt").is_file() else None
+        sets.append({"dir": out.name, "klt_exit": klt_exit, "members": members, "stderr": stderr,
+                     "max_in_flight": next((r.get("max_in_flight") for r in recorded
+                                            if r.get("dir") == out.name), None)})
+    return sets
+
+
+def _status_counts(members: list[dict]) -> str:
+    counts: dict[str, int] = {}
+    for m in members:
+        counts[str(m.get("status"))] = counts.get(str(m.get("status")), 0) + 1
+    return ", ".join(f"{n} {status}" for status, n in sorted(counts.items()))
+
+
+def _batch_order(out: Path) -> tuple:
+    name = out.name
+    return (0, 0) if name == "batch" else (1, int(name.split("-")[1]))
+
+
+def missing_members(bundle: Path) -> list[tuple[str, str]]:
+    return [(c, s) for c in CANDIDATES for s in STATES if (c, s) not in _reports(bundle)]
+
+
+def slim_envelope(bundle: Path, out: Path) -> dict:
+    """The batch-set client prints one aggregate envelope that repeats every
+    member report. Keep only its per-member facts (status, job ids, report
+    path) as ``<out>/set-summary.json``; the member ``report.json`` files are
+    the evidence."""
+    raw = bundle / "klt-stdout.json"
+    summary: dict = {"members": []}
+    try:
+        envelope = json.loads(raw.read_text())
+    except (OSError, ValueError):
+        return summary
+    for member in envelope.get("requests", []):
+        summary["members"].append({k: member.get(k) for k in ("index", "request", "status", "job_id", "job_ids",
+                                                               "report", "error_code") if k in member})
+    summary["status"] = envelope.get("status")
+    summary["refused_codes"] = envelope.get("refused_codes")
+    (out / "set-summary.json").write_text(json.dumps(summary, indent=1) + "\n")
+    raw.unlink()
+    return summary
 
 
 # ---- record -----------------------------------------------------------------
 def _reports(bundle: Path) -> dict[tuple[str, str], Path]:
-    """report.json of every (candidate, state) under a finished batch set."""
+    """report.json of every (candidate, state) under the bundle's batch sets,
+    newest set first (a re-run of members a set could not launch wins)."""
     found = {}
-    for candidate in CANDIDATES:
-        for state in STATES:
-            stem = f"{candidate}.{state}"
-            path = bundle / "batch" / stem / "report.json"
-            if path.is_file():
-                found[(candidate, state)] = path
+    for out in sorted((d for d in bundle.iterdir() if d.is_dir() and d.name.startswith("batch")),
+                      key=lambda d: d.name, reverse=True):
+        for candidate in CANDIDATES:
+            for state in STATES:
+                path = out / f"{candidate}.{state}" / "report.json"
+                if path.is_file():
+                    found.setdefault((candidate, state), path)
     return found
+
+
+PINNED_PDK = json.loads((REPO / "sim" / "toolchain.json").read_text())["pdk_version"]
+
+
+def pdk_stamp(report: dict) -> str | None:
+    """The open_pdks revision the fleet worker executed against (the batch
+    set cannot take ``--require-pdk-match``, so the record checks it)."""
+    remote = (report.get("environment") or {}).get("remote") or {}
+    return ((remote.get("worker_environment") or {}).get("pdk") or {}).get("stamp_text")
 
 
 def check_grid(rows: list[dict], state: str, points) -> list[str]:
@@ -644,16 +752,17 @@ def _fmt(value, digits=4):
 def _short(corner_id: str) -> str:
     """``ss/novdd/-40C/params:avcc=3.135,vdd=1.62`` -> ``ss/-40C/1.62V``."""
     head, _, params = corner_id.partition("/params:")
-    proc, _, temp = head.partition("/")
+    parts = head.split("/")
+    proc, temp = parts[0], parts[-1]
     vdd = dict(kv.split("=") for kv in params.split(","))["vdd"]
-    return f"{proc}/{temp}/{float(vdd):g}V"
+    return f"{proc}/{float(temp.rstrip('C')):g}C/{float(vdd):g}V"
 
 
 def _dev_key(name: str) -> str:
     return lane._key(name)
 
 
-def write_record(record_id: str) -> int:
+def write_record(record_id: str, allow_partial: bool = False) -> int:
     bundle = EXP_DIR / harness_report.EVIDENCE_DIR / record_id
     out = EXP_DIR / harness_report.RECORDS_DIR / f"{record_id}.md"
     if out.exists():
@@ -666,10 +775,18 @@ def write_record(record_id: str) -> int:
     run = json.loads(run_path.read_text())
     points = [tuple(p) for p in run["comparison_set"]]
     reports = _reports(bundle)
-    missing = [(c, s) for c in CANDIDATES for s in STATES if (c, s) not in reports]
-    if missing:
+    missing = missing_members(bundle)
+    if missing and not allow_partial:
         print(f"error: no report for {missing} in {bundle}", file=sys.stderr)
         return 1
+    if not reports:
+        print(f"error: no report at all in {bundle}", file=sys.stderr)
+        return 1
+    run["sets"] = reconcile_sets(bundle, run.get("sets", []))
+    run_path.write_text(json.dumps(run, indent=1) + "\n")
+    if missing:
+        print(f"PARTIAL record: {len(reports)} of {len(CANDIDATES) * len(STATES)} members ran; missing {missing}",
+              file=sys.stderr)
     data = {}   # (cand, state) -> (report, rows)
     errors = []
     for (cand, state), path in reports.items():
@@ -677,21 +794,24 @@ def write_record(record_id: str) -> int:
         rows = sorted(lane._corner_values(report), key=lane._row_sort_key)
         errors += [f"{cand}/{state}: {e}" for e in check_grid(rows, state, points)]
         req = json.loads(request_path(cand, state).read_bytes())
-        closure = report["environment"]["netlist_closure"]
         recorded = run["candidates"][cand]["requests"][state]
         if hashlib.sha256(request_path(cand, state).read_bytes()).hexdigest() != recorded:
             errors.append(f"{cand}/{state}: request hash differs from run.json")
+        if pdk_stamp(report) != PINNED_PDK:
+            errors.append(f"{cand}/{state}: worker PDK stamp {pdk_stamp(report)!r} is not the pinned {PINNED_PDK!r}")
         data[(cand, state)] = (report, rows, req)
     if errors:
         print("evidence incomplete or inconsistent: " + "; ".join(errors[:20]), file=sys.stderr)
         return 1
 
+    have = set(reports)
     lines = [f"# Output-stage comparison study · {record_id}", ""]
-    lines += _header_lines(run, points)
+    lines += _header_lines(run, points, missing)
     lines += _pdk_lines()
-    lines += _comparison_lines(data, points)
-    lines += _allowance_lines(data)
-    lines += _per_corner_lines(data, points)
+    lines += _comparison_lines(data, points, have)
+    lines += _verdict_lines(data, have)
+    lines += _allowance_lines(data, have)
+    lines += _per_corner_lines(data, points, have)
     lines += _provenance_lines(run, data)
     out.parent.mkdir(parents=True, exist_ok=True)
     try:
@@ -701,14 +821,20 @@ def write_record(record_id: str) -> int:
         print(f"error: {out} already exists; append-only evidence is never rewritten", file=sys.stderr)
         return 1
     harness_report.finalize_bundle(bundle)
-    print(f"wrote {out.relative_to(REPO)}")
+    print(f"wrote {out}")
     return 0
 
 
-def _header_lines(run, points) -> list[str]:
+def _header_lines(run, points, missing=()) -> list[str]:
+    partial = (f"- **Completeness**: PARTIAL. {len(missing)} of {len(CANDIDATES) * len(STATES)} members did not "
+               "run: the fleet refused their launch for capacity (`batch_no_capacity` past the whole 600 s wait) "
+               "on every attempt; see Provenance. They are " + ", ".join(f"`{c}.{s}`" for c, s in missing) + ". "
+               "No number in this record describes them."
+               if missing else "- **Completeness**: every candidate ran both states at all 28 corners.")
     return [
         f"- **Record ID**: {run['record_id']}",
         "- **Status**: STUDY (evidence and a ranked recommendation; no candidate adopted, no limit changed)",
+        partial,
         "- **Scope**: output-stage comparison at the 28 comparison corners, both states, per the operator "
         "ruling of 2026-12-26 on #3. The adopted design (`design/`) and `spec/` are unchanged.",
         "- **Comparison set**: the 28 corners of the adopted design's active report with output-NFET "
@@ -716,7 +842,8 @@ def _header_lines(run, points) -> list[str]:
         "([20261220-095727-a4cb028](../tmds-lane-pvt/records/20261220-095727-a4cb028.md)); "
         "they include all 15 `VDD1V8` = 1.98 V points (5 processes x 3 temperatures).",
         f"- **Timestamp / author**: {run['started_utc']} / {run['author']}",
-        "", "Corner ids of the comparison set: " + ", ".join(f"`{p}`" for p in points), "",
+        "", "Comparison set (process / temperature / `VDD1V8` with `AVCC` zipped by index): "
+        + ", ".join(f"`{p}/{t:g}C/{v:g}V`" for p, t, v, a in points), "",
     ]
 
 
@@ -746,12 +873,14 @@ def _pdk_lines() -> list[str]:
     ]
 
 
-def _comparison_lines(data, points) -> list[str]:
+def _comparison_lines(data, points, have) -> list[str]:
     lines = ["## Comparison at the 28 corners (both states)", "",
              "Signed `V_BS` extrema (V) of the pad devices, min and max over the set:", "",
              "| Candidate | State | Device | Min signed V_BS (at) | Max signed V_BS (at) |", "|---|---|---|---|---|"]
     for cand in CANDIDATES:
         for state in STATES:
+            if (cand, state) not in have:
+                continue
             rows = data[(cand, state)][1]
             for d in output_devices(cand):
                 key = _dev_key(d["name"])
@@ -766,6 +895,8 @@ def _comparison_lines(data, points) -> list[str]:
     for cand in CANDIDATES:
         devs = all_devices(cand)
         for state in STATES:
+            if (cand, state) not in have:
+                continue
             _, rows, _ = data[(cand, state)]
             thin_peak, thin_dev, thin_corner = _peak(rows, devs, "thin", state)
             thick_peak, thick_dev, thick_corner = _peak(rows, devs, "thick", state)
@@ -778,6 +909,47 @@ def _comparison_lines(data, points) -> list[str]:
             else:
                 cells += ["—", "—", "—", "—"]
             lines.append(f"| {cand} | {state} | " + " | ".join(cells) + " |")
+    return lines
+
+
+def _verdict_lines(data, have) -> list[str]:
+    """Corners (of 28) meeting each existing limit, per candidate and state.
+    The limits are the lane workflow's and proposed row S2's; none is new."""
+    lines = ["", "## Verdict counts against the existing limits (corners of 28)", "",
+             "| Candidate | State | Thick-oxide signed V_BS in [-5.5, 0] | Thin-oxide terminals <= 1.98 V | "
+             "Settled swing 0.8-1.2 Vpp | Sink current 10-12 mA | t_r, t_f in 75-538.7 ps | Skew within +-202.0 ps |",
+             "|---|---|---|---|---|---|---|---|"]
+    for cand in CANDIDATES:
+        devs = all_devices(cand)
+        thick = [d for d in devs if oxide(d["model"]) == "thick"]
+        thin = [d for d in devs if oxide(d["model"]) == "thin"]
+        for state in STATES:
+            if (cand, state) not in have:
+                continue
+            rows = data[(cand, state)][1]
+            counts = []
+            ok = lambda pred: sum(1 for r in rows if pred(r))  # noqa: E731
+            counts.append(ok(lambda r: all(lane.THICK_VBS_MIN_V <= r["values"][f"{state}_bs_min_{_dev_key(d['name'])}"]
+                                           and r["values"][f"{state}_bs_max_{_dev_key(d['name'])}"] <= lane.THICK_VBS_MAX_V
+                                           for d in thick)))
+            counts.append(ok(lambda r: all(r["values"][f"{state}_{t}_{_dev_key(d['name'])}"] <= lane.THIN_OXIDE_MAX_V
+                                           for d in thin for t in ("ds", "gd", "gs"))))
+            if state == "active":
+                counts.append(ok(lambda r: lane.LIMITS["vdiff_pp"]["min"] <= r["values"]["vdiff_settled"]
+                                 <= lane.LIMITS["vdiff_pp"]["max"]))
+                counts.append(ok(lambda r: 10 <= r["values"]["i_sink_settled_ma"] <= 12))
+                counts.append(ok(lambda r: all(lane.LIMITS[k]["min"] <= r["values"][k] <= lane.LIMITS[k]["max"]
+                                               for k in ("tr_diff_ps", "tf_diff_ps"))))
+                counts.append(ok(lambda r: all(lane.LIMITS[k]["min"] <= r["values"][k] <= lane.LIMITS[k]["max"]
+                                               for k in ("skew_pr_nf_ps", "skew_pf_nr_ps"))))
+            else:
+                counts += ["—", "—", "—", "—"]
+            lines.append(f"| {cand} | {state} | " + " | ".join(f"{c} / 28" for c in counts) + " |")
+    lines += ["", "The V_BS column is proposed row S2's signed rule (body minus source); the thin-oxide column is "
+              "S1's 1.98 V rating; the swing, current, edge and skew columns are the lane workflow's working "
+              "targets. The settled swing is the mean differential level of the fixed-one preamble minus that of "
+              f"the last three UIs of the longest zero run of the PRBS7 (UIs {ZERO_RUN_UI + ZERO_RUN_LEN - 3} to "
+              f"{ZERO_RUN_UI + ZERO_RUN_LEN}).", ""]
     return lines
 
 
@@ -800,7 +972,7 @@ def _range(rows, name):
     return f"{min(vals):.4g}–{max(vals):.4g}"
 
 
-def _allowance_lines(data) -> list[str]:
+def _allowance_lines(data, have) -> list[str]:
     lines = ["## Transient SOA allowance above 1.98 V that each candidate would need", "",
              "Peak thin-oxide terminal voltage above the 1.98 V rating, with the device, the state and "
              "the total time beyond the limit over the whole run (a request for a ruling; not applied):", "",
@@ -811,6 +983,8 @@ def _allowance_lines(data) -> list[str]:
     for cand in CANDIDATES:
         devs = [d for d in all_devices(cand) if oxide(d["model"]) == "thin"]
         for state in STATES:
+            if (cand, state) not in have:
+                continue
             _, rows, _ = data[(cand, state)]
             worst = (None, None, None, None)
             beyond = set()
@@ -831,14 +1005,16 @@ def _allowance_lines(data) -> list[str]:
     return lines
 
 
-def _per_corner_lines(data, points) -> list[str]:
+def _per_corner_lines(data, points, have) -> list[str]:
     lines = ["", "## Per-corner results", "",
              "Active state unless marked; `V_BS` columns give min / max over the cell's pad devices.", ""]
     for cand in CANDIDATES:
+        if (cand, "active") not in have:
+            continue
         devs = all_devices(cand)
         out = output_devices(cand)
         _, rows, _ = data[(cand, "active")]
-        _, drows, _ = data[(cand, "disabled")]
+        drows = data[(cand, "disabled")][1] if (cand, "disabled") in have else []
         by_point = {(r["process"], r["temp_c"], r["params"]["vdd"], r["params"]["avcc"]): r for r in drows}
         lines += [f"### `{cand}` — {CANDIDATE_TITLE[cand]}", "",
                   "| Corner | V_BS min / max, active (V) | V_BS min / max, disabled (V) | Settled swing (Vpp) | "
@@ -846,12 +1022,14 @@ def _per_corner_lines(data, points) -> list[str]:
                   "|---|---|---|---|---|---|---|---|"]
         for r in rows:
             point = (r["process"], r["temp_c"], r["params"]["vdd"], r["params"]["avcc"])
-            dr = by_point[point]
+            dr = by_point.get(point)
             v = r["values"]
-            cells = [_vbs_cell(r, "active", out), _vbs_cell(dr, "disabled", out), _fmt(v["vdiff_settled"]),
-                     _fmt(v["i_sink_settled_ma"]), f"{_fmt(v['tr_diff_ps'])} / {_fmt(v['tf_diff_ps'])}",
+            cells = [_vbs_cell(r, "active", out), _vbs_cell(dr, "disabled", out) if dr else "not run",
+                     _fmt(v["vdiff_settled"]), _fmt(v["i_sink_settled_ma"]),
+                     f"{_fmt(v['tr_diff_ps'])} / {_fmt(v['tf_diff_ps'])}",
                      f"{_fmt(v['skew_pr_nf_ps'])} / {_fmt(v['skew_pf_nr_ps'])}",
-                     f"{_fmt(_peak([r], devs, 'thin', 'active')[0])} / {_fmt(_peak([dr], devs, 'thin', 'disabled')[0])}"]
+                     f"{_fmt(_peak([r], devs, 'thin', 'active')[0])} / "
+                     + (_fmt(_peak([dr], devs, 'thin', 'disabled')[0]) if dr else "not run")]
             lines.append(f"| `{_short(r['corner_id'])}` | " + " | ".join(cells) + " |")
         lines.append("")
     return lines
@@ -865,19 +1043,38 @@ def _vbs_cell(row, state, out):
 
 def _provenance_lines(run, data) -> list[str]:
     lines = ["## Provenance", "",
-             f"- backend: `batch` (`klt sim --batch-set --max-in-flight 4 --wait-for-capacity 600 "
-             f"--require-pdk-match`); klt exit {run.get('klt_exit')}",
-             f"- PDK: `sky130A` `{run['pdk'].get('version')}`",
-             f"- submission HEAD `{run['git']['commit']}`, dirty: `{run['git']['dirty']}`"]
+             "- backend: `batch`, each attempt a `klt sim` batch submit with `--wait-for-capacity 600`; "
+             "attempts: " + "; ".join(
+                 f"`{s['dir']}` ({'set, max in flight ' + str(s['max_in_flight']) if s.get('max_in_flight') else 'single request'}, "
+                 f"{'client stopped, members left ' + _status_counts(s['members']) if s['klt_exit'] is None else 'klt exit ' + str(s['klt_exit'])})"
+                 for s in run.get("sets", [])),
+             f"- PDK: `sky130A` `{run['pdk'].get('version')}` (submitting host); every worker's stamp is "
+             f"checked against `sim/toolchain.json` (`{PINNED_PDK}`)",
+             f"- submission HEAD `{run['git']['commit']}`, dirty: `{run['git']['dirty']}`", ""]
+    lines += ["Members that ran:", ""]
+    for (cand, state), (report, _, _) in sorted(data.items()):
+        remote = (report.get("environment") or {}).get("remote") or {}
+        jobs = remote.get("job_ids") or remote.get("job_id") or "n/a"
+        lines.append(f"- `{cand}`/{state}: batch job `{jobs}`, {remote.get('instance_type') or 'n/a'}, "
+                     f"{remote.get('elapsed_seconds') or 'n/a'} s; runner `{remote.get('runner_klt_version') or 'n/a'}`; "
+                     f"worker PDK `{pdk_stamp(report)}`; request SHA-256 "
+                     f"`{run['candidates'][cand]['requests'][state]}`")
+    lines += ["", "Members the fleet did not launch (capacity):", ""]
+    refused = []
+    for s in run.get("sets", []):
+        for m in s.get("members", []):
+            if m.get("status") == "error":
+                name = Path(m.get("request") or "").name.replace(".request.json", "")
+                refused.append(f"`{name}` in `{s['dir']}` (job `{m.get('job_id') or 'none'}`, "
+                               f"{m.get('error_code') or 'error'})")
+    lines += [f"- {r}" for r in refused] or ["- none"]
+    lines += ["", "Circuit inputs (SHA-256, from the reports' netlist closure):", ""]
     for cand in CANDIDATES:
-        for state in STATES:
-            report, _, _ = data[(cand, state)]
-            remote = report.get("environment", {}).get("remote") or {}
-            jobs = remote.get("job_ids") or remote.get("job_id") or "n/a"
-            lines.append(f"- `{cand}`/{state}: batch job `{jobs}`; runner `{remote.get('runner_klt_version') or 'n/a'}`; "
-                         f"request SHA-256 `{run['candidates'][cand]['requests'][state]}`")
-        for item in report["environment"]["netlist_closure"]:
-            lines.append(f"  - input `{item['path']}`: `{item['sha256']}`")
+        done = [(cand, st) for st in STATES if (cand, st) in data]
+        if not done:
+            continue
+        closure = data[done[0]][0]["environment"]["netlist_closure"]
+        lines.append(f"- `{cand}`: " + "; ".join(f"`{item['path']}` `{item['sha256']}`" for item in closure))
     return lines
 
 
@@ -891,8 +1088,11 @@ def main(argv: list[str]) -> int:
         return netlist()
     if cmd == "submit":
         return submit()
+    if cmd == "rerun":
+        members = [tuple(m.split(".")) for m in argv[3].split(",")]
+        return submit(members, argv[2], int(argv[4]) if len(argv) > 4 else 2)
     if cmd == "record":
-        return write_record(argv[2])
+        return write_record(argv[2], "--partial" in argv[3:])
     if cmd == "corners":
         for p in comparison_set():
             print(p)

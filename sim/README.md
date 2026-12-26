@@ -95,6 +95,20 @@ The unit tests under `tests/` run with:
 python3 -m unittest discover -s sim/tests
 ```
 
+## `tmds-outstage-study` -- output-stage comparison (issue #3)
+
+Evidence for the operator's output-stage decision, and nothing else: no
+candidate is adopted and no limit changes. Four candidate output stages (an
+isolated-well what-if on the 5 V NFET, the PDK's `nfet_20v0_iso`, a thin-oxide
+switch under a 5 V cascode, and a grounded 5 V switch under a 5 V current
+source) and the adopted design run the 28 comparison corners in both states
+with the lane workflow's testbench, stimulus and measurement definitions.
+The study states the PDK's support for an isolated-well 5 V device with
+citations, the thin-oxide allowance each candidate would need above 1.98 V
+with its duration, and a verdict count against the existing limits.
+See [`tmds-outstage-study/README.md`](tmds-outstage-study/README.md) and the
+record under `tmds-outstage-study/records/`.
+
 ### Config
 
 `pdk.json` names the PDK (`sky130A`, `libs.tech/combined/sky130.lib.spice`, whose

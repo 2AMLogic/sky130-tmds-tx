@@ -71,6 +71,13 @@ today. The work in front of each hold:
   by the original absolute source-to-bulk voltage screen (>0.5 V). State the
   requested transient allowance of up to 72 mV above the 1.98 V thin-oxide
   rating. The operator will rule after Curator publishes the ranked comparison.
+  The [comparison study](sim/tmds-outstage-study/README.md) has run: the PDK
+  has no isolated-well 5 V NFET, and the record under
+  [`sim/tmds-outstage-study/records/`](sim/tmds-outstage-study/records/)
+  compares the isolated-well what-if, `nfet_20v0_iso`, a cascoded
+  thin-oxide switch and a grounded-switch stack against the adopted design at
+  the 28 corners. The ranked decision is on #3; the operator's ruling is the
+  next step.
   [Operator ruling](https://github.com/2AMLogic/sky130-tmds-tx/issues/3#issuecomment-7900706780)
   · [Original screen and signed VBS correction](sim/tmds-lane-pvt/records/20261220-093153-13e9520.md)
 - **#5, digital timing.** Measure post-SPEF setup from `rst` to the three
@@ -121,7 +128,7 @@ aligned to them, not as a committed order (see the questions below).
 
 | Item | Blocker |
 |---|---|
-| #3 remainder (SOA, swing, edges) | Operator ruling on the output-stage device or topology and on a spec statement for the transient SOA allowance; waiting on the Curator's decision block |
+| #3 remainder (SOA, swing, edges) | Operator ruling on the output-stage device or topology and on a spec statement for the transient SOA allowance; the comparison study's ranked decision is published on #3 |
 | #5 remainder (slow-corner setup) | The local operator hold remains. One option is to evaluate a klt pin containing the merged fix, which keeps divider feedback off the clock tree and repairs setup after CTS. Divider RTL and partition changes are also options. [Upstream fix](https://github.com/2AMLogic/klayout-tools/pull/10109) · [Local timing issue](https://github.com/2AMLogic/sky130-tmds-tx/issues/5) |
 | #2 (digital partition parent) | #5 |
 | Spec ratification | EE review, market review and operator ratification of a head with `Status: RATIFIED` ([`CLAUDE.md`](CLAUDE.md)); no pull request is open for it |

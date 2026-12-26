@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "requests": [
+    {
+      "index": 0,
+      "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/current.active.request.json",
+      "dir": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/corners/20261226-171041-51aa5ac/batch-2/current.active",
+      "status": "error",
+      "job_id": "klt-sim-1273366f9685",
+      "job_ids": [
+        "klt-sim-1273366f9685"
+      ],
+      "attempts": 1,
+      "error_code": "not_launched"
+    },
+    {
+      "index": 1,
+      "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/current.disabled.request.json",
+      "dir": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/corners/20261226-171041-51aa5ac/batch-2/current.disabled",
+      "status": "fail",
+      "job_id": "klt-sim-76beb5abd98f",
+      "job_ids": [
+        "klt-sim-76beb5abd98f"
+      ],
+      "attempts": 1
+    },
+    {
+      "index": 2,
+      "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/iso5v.active.request.json",
+      "dir": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/corners/20261226-171041-51aa5ac/batch-2/iso5v.active",
+      "status": "error",
+      "job_id": "klt-sim-638854eb9310",
+      "job_ids": [
+        "klt-sim-638854eb9310"
+      ],
+      "attempts": 1,
+      "error_code": "not_launched"
+    },
+    {
+      "index": 3,
+      "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/iso5v.disabled.request.json",
+      "dir": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/corners/20261226-171041-51aa5ac/batch-2/iso5v.disabled",
+      "status": "error",
+      "job_id": null,
+      "job_ids": [],
+      "attempts": 0,
+      "error_code": "not_launched"
+    },
+    {
+      "index": 4,
+      "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/iso20v.active.request.json",
+      "dir": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/corners/20261226-171041-51aa5ac/batch-2/iso20v.active",
+      "status": "error",
+      "job_id": null,
+      "job_ids": [],
+      "attempts": 0,
+      "error_code": "not_launched"
+    },
+    {
+      "index": 5,
+      "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/iso20v.disabled.request.json",
+      "dir": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/corners/20261226-171041-51aa5ac/batch-2/iso20v.disabled",
+      "status": "error",
+      "job_id": null,
+      "job_ids": [],
+      "attempts": 0,
+      "error_code": "not_launched"
+    },
+    {
+      "index": 6,
+      "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/cascoded.active.request.json",
+      "dir": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/corners/20261226-171041-51aa5ac/batch-2/cascoded.active",
+      "status": "error",
+      "job_id": null,
+      "job_ids": [],
+      "attempts": 0,
+      "error_code": "not_launched"
+    },
+    {
+      "index": 7,
+      "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/cascoded.disabled.request.json",
+      "dir": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/corners/20261226-171041-51aa5ac/batch-2/cascoded.disabled",
+      "status": "error",
+      "job_id": null,
+      "job_ids": [],
+      "attempts": 0,
+      "error_code": "not_launched"
+    },
+    {
+      "index": 8,
+      "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/flipped.active.request.json",
+      "dir": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/corners/20261226-171041-51aa5ac/batch-2/flipped.active",
+      "status": "error",
+      "job_id": null,
+      "job_ids": [],
+      "attempts": 0,
+      "error_code": "not_launched"
+    },
+    {
+      "index": 9,
+      "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/flipped.disabled.request.json",
+      "dir": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/corners/20261226-171041-51aa5ac/batch-2/flipped.disabled",
+      "status": "error",
+      "job_id": null,
+      "job_ids": [],
+      "attempts": 0,
+      "error_code": "not_launched"
+    }
+  ]
+}

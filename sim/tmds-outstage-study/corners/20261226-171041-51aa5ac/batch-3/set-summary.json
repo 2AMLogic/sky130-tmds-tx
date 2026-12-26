@@ -1,0 +1,82 @@
+{
+ "members": [
+  {
+   "index": 0,
+   "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/current.active.request.json",
+   "status": "error",
+   "job_id": "klt-sim-6d656e86b6f7",
+   "job_ids": [
+    "klt-sim-6d656e86b6f7"
+   ],
+   "report": null
+  },
+  {
+   "index": 1,
+   "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/cascoded.active.request.json",
+   "status": "error",
+   "job_id": null,
+   "job_ids": [],
+   "report": null
+  },
+  {
+   "index": 2,
+   "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/iso5v.active.request.json",
+   "status": "error",
+   "job_id": null,
+   "job_ids": [],
+   "report": null
+  },
+  {
+   "index": 3,
+   "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/flipped.active.request.json",
+   "status": "error",
+   "job_id": null,
+   "job_ids": [],
+   "report": null
+  },
+  {
+   "index": 4,
+   "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/iso20v.active.request.json",
+   "status": "error",
+   "job_id": null,
+   "job_ids": [],
+   "report": null
+  },
+  {
+   "index": 5,
+   "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/cascoded.disabled.request.json",
+   "status": "error",
+   "job_id": null,
+   "job_ids": [],
+   "report": null
+  },
+  {
+   "index": 6,
+   "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/iso5v.disabled.request.json",
+   "status": "error",
+   "job_id": null,
+   "job_ids": [],
+   "report": null
+  },
+  {
+   "index": 7,
+   "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/flipped.disabled.request.json",
+   "status": "error",
+   "job_id": null,
+   "job_ids": [],
+   "report": null
+  },
+  {
+   "index": 8,
+   "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/iso20v.disabled.request.json",
+   "status": "error",
+   "job_id": null,
+   "job_ids": [],
+   "report": null
+  }
+ ],
+ "status": "error",
+ "refused_codes": [
+  "not_launched"
+ ]
+}
