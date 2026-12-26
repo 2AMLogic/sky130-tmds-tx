@@ -1,0 +1,1426 @@
+{
+ "record_id": "20261226-171041-51aa5ac",
+ "started_utc": "2026-12-26T17:10:41.941335+00:00",
+ "git": {
+  "commit": "51aa5ac9e9cc5443342012daa68d864355d0bd9f",
+  "short": "51aa5ac",
+  "branch": "feature/issue-3",
+  "dirty": true
+ },
+ "author": "ubuntu",
+ "comparison_set": [
+  [
+   "tt",
+   -40.0,
+   1.8,
+   3.3
+  ],
+  [
+   "tt",
+   -40.0,
+   1.98,
+   3.465
+  ],
+  [
+   "tt",
+   27.0,
+   1.8,
+   3.3
+  ],
+  [
+   "tt",
+   27.0,
+   1.98,
+   3.465
+  ],
+  [
+   "tt",
+   125.0,
+   1.8,
+   3.3
+  ],
+  [
+   "tt",
+   125.0,
+   1.98,
+   3.465
+  ],
+  [
+   "ff",
+   -40.0,
+   1.8,
+   3.3
+  ],
+  [
+   "ff",
+   -40.0,
+   1.98,
+   3.465
+  ],
+  [
+   "ff",
+   27.0,
+   1.8,
+   3.3
+  ],
+  [
+   "ff",
+   27.0,
+   1.98,
+   3.465
+  ],
+  [
+   "ff",
+   125.0,
+   1.8,
+   3.3
+  ],
+  [
+   "ff",
+   125.0,
+   1.98,
+   3.465
+  ],
+  [
+   "ss",
+   -40.0,
+   1.98,
+   3.465
+  ],
+  [
+   "ss",
+   27.0,
+   1.8,
+   3.3
+  ],
+  [
+   "ss",
+   27.0,
+   1.98,
+   3.465
+  ],
+  [
+   "ss",
+   125.0,
+   1.8,
+   3.3
+  ],
+  [
+   "ss",
+   125.0,
+   1.98,
+   3.465
+  ],
+  [
+   "fs",
+   -40.0,
+   1.98,
+   3.465
+  ],
+  [
+   "fs",
+   27.0,
+   1.98,
+   3.465
+  ],
+  [
+   "fs",
+   125.0,
+   1.98,
+   3.465
+  ],
+  [
+   "sf",
+   -40.0,
+   1.8,
+   3.3
+  ],
+  [
+   "sf",
+   -40.0,
+   1.98,
+   3.465
+  ],
+  [
+   "sf",
+   27.0,
+   1.62,
+   3.135
+  ],
+  [
+   "sf",
+   27.0,
+   1.8,
+   3.3
+  ],
+  [
+   "sf",
+   27.0,
+   1.98,
+   3.465
+  ],
+  [
+   "sf",
+   125.0,
+   1.62,
+   3.135
+  ],
+  [
+   "sf",
+   125.0,
+   1.8,
+   3.3
+  ],
+  [
+   "sf",
+   125.0,
+   1.98,
+   3.465
+  ]
+ ],
+ "pdk": {
+  "name": "sky130",
+  "path": "/home/ubuntu/.ciel/sky130A",
+  "variant": "sky130A",
+  "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+  "discovered_via": "PDK_ROOT"
+ },
+ "candidates": {
+  "current": {
+   "devices": [
+    {
+     "name": "xdut.xmp_enb",
+     "model": "pfet_01v8",
+     "d": "xdut.enb",
+     "g": "en",
+     "s": "vdd1v8",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmn_enb",
+     "model": "nfet_01v8",
+     "d": "xdut.enb",
+     "g": "en",
+     "s": "vss",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxp.xmn_t1",
+     "model": "nfet_01v8",
+     "d": "d0b",
+     "g": "clk",
+     "s": "xdut.xmuxp.m",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxp.xmp_t1",
+     "model": "pfet_01v8",
+     "d": "xdut.xmuxp.m",
+     "g": "clkb",
+     "s": "d0b",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxp.xmn_t2",
+     "model": "nfet_01v8",
+     "d": "d1b",
+     "g": "clkb",
+     "s": "xdut.xmuxp.m",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxp.xmp_t2",
+     "model": "pfet_01v8",
+     "d": "xdut.xmuxp.m",
+     "g": "clk",
+     "s": "d1b",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxp.xmn_t3",
+     "model": "nfet_01v8",
+     "d": "xdut.xmuxp.m",
+     "g": "en",
+     "s": "xdut.gp",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxp.xmp_t3",
+     "model": "pfet_01v8",
+     "d": "xdut.gp",
+     "g": "xdut.enb",
+     "s": "xdut.xmuxp.m",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxp.xmn_pd",
+     "model": "nfet_01v8",
+     "d": "xdut.gp",
+     "g": "xdut.enb",
+     "s": "vss",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxn.xmn_t1",
+     "model": "nfet_01v8",
+     "d": "d0",
+     "g": "clk",
+     "s": "xdut.xmuxn.m",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxn.xmp_t1",
+     "model": "pfet_01v8",
+     "d": "xdut.xmuxn.m",
+     "g": "clkb",
+     "s": "d0",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxn.xmn_t2",
+     "model": "nfet_01v8",
+     "d": "d1",
+     "g": "clkb",
+     "s": "xdut.xmuxn.m",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxn.xmp_t2",
+     "model": "pfet_01v8",
+     "d": "xdut.xmuxn.m",
+     "g": "clk",
+     "s": "d1",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxn.xmn_t3",
+     "model": "nfet_01v8",
+     "d": "xdut.xmuxn.m",
+     "g": "en",
+     "s": "xdut.gn",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxn.xmp_t3",
+     "model": "pfet_01v8",
+     "d": "xdut.gn",
+     "g": "xdut.enb",
+     "s": "xdut.xmuxn.m",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxn.xmn_pd",
+     "model": "nfet_01v8",
+     "d": "xdut.gn",
+     "g": "xdut.enb",
+     "s": "vss",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xout.xmop",
+     "model": "nfet_g5v0d10v5",
+     "d": "outp",
+     "g": "xdut.gp",
+     "s": "xdut.xout.tp",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xout.xmon",
+     "model": "nfet_g5v0d10v5",
+     "d": "outn",
+     "g": "xdut.gn",
+     "s": "xdut.xout.tn",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xout.xmtp",
+     "model": "nfet_01v8",
+     "d": "xdut.xout.tp",
+     "g": "vbias",
+     "s": "vss",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xout.xmtn",
+     "model": "nfet_01v8",
+     "d": "xdut.xout.tn",
+     "g": "vbias",
+     "s": "vss",
+     "b": "vss"
+    },
+    {
+     "name": "xbias.xmref",
+     "model": "nfet_01v8",
+     "d": "vbias",
+     "g": "vbias",
+     "s": "vss",
+     "b": "vss"
+    }
+   ],
+   "requests": {
+    "active": "141b57d31c1a11c177ed050ab785fbb2c11de37a97a39e40667cf3858857fe10",
+    "disabled": "e91be39496f5ba511b8e889f9ec0f39cc9228c4a0a0f10d80a4f1019aeacc3ff"
+   },
+   "inputs": {
+    "design/tmds_lane/tmds_lane.sch": "56887dec2f6202e300b6a7d89cd5c17d2e33f04516f003b791c4aaa1fc223aee",
+    "design/tmds_out/tmds_out.sch": "36ddabc9dd7f77b62de7ba6fc1df092f473f8157731b388de35d60aca5745de4",
+    "design/bias_tail/bias_tail.sch": "a69d37f809797e70ffeba27f5d47499f659af6f5aad08089ce7438a9bb244002"
+   }
+  },
+  "iso5v": {
+   "devices": [
+    {
+     "name": "xdut.xmp_enb",
+     "model": "pfet_01v8",
+     "d": "xdut.enb",
+     "g": "en",
+     "s": "vdd1v8",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmn_enb",
+     "model": "nfet_01v8",
+     "d": "xdut.enb",
+     "g": "en",
+     "s": "vss",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxp.xmn_t1",
+     "model": "nfet_01v8",
+     "d": "d0b",
+     "g": "clk",
+     "s": "xdut.xmuxp.m",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxp.xmp_t1",
+     "model": "pfet_01v8",
+     "d": "xdut.xmuxp.m",
+     "g": "clkb",
+     "s": "d0b",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxp.xmn_t2",
+     "model": "nfet_01v8",
+     "d": "d1b",
+     "g": "clkb",
+     "s": "xdut.xmuxp.m",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxp.xmp_t2",
+     "model": "pfet_01v8",
+     "d": "xdut.xmuxp.m",
+     "g": "clk",
+     "s": "d1b",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxp.xmn_t3",
+     "model": "nfet_01v8",
+     "d": "xdut.xmuxp.m",
+     "g": "en",
+     "s": "xdut.gp",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxp.xmp_t3",
+     "model": "pfet_01v8",
+     "d": "xdut.gp",
+     "g": "xdut.enb",
+     "s": "xdut.xmuxp.m",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxp.xmn_pd",
+     "model": "nfet_01v8",
+     "d": "xdut.gp",
+     "g": "xdut.enb",
+     "s": "vss",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxn.xmn_t1",
+     "model": "nfet_01v8",
+     "d": "d0",
+     "g": "clk",
+     "s": "xdut.xmuxn.m",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxn.xmp_t1",
+     "model": "pfet_01v8",
+     "d": "xdut.xmuxn.m",
+     "g": "clkb",
+     "s": "d0",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxn.xmn_t2",
+     "model": "nfet_01v8",
+     "d": "d1",
+     "g": "clkb",
+     "s": "xdut.xmuxn.m",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxn.xmp_t2",
+     "model": "pfet_01v8",
+     "d": "xdut.xmuxn.m",
+     "g": "clk",
+     "s": "d1",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxn.xmn_t3",
+     "model": "nfet_01v8",
+     "d": "xdut.xmuxn.m",
+     "g": "en",
+     "s": "xdut.gn",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxn.xmp_t3",
+     "model": "pfet_01v8",
+     "d": "xdut.gn",
+     "g": "xdut.enb",
+     "s": "xdut.xmuxn.m",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxn.xmn_pd",
+     "model": "nfet_01v8",
+     "d": "xdut.gn",
+     "g": "xdut.enb",
+     "s": "vss",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xout.xmop",
+     "model": "nfet_g5v0d10v5",
+     "d": "outp",
+     "g": "xdut.gp",
+     "s": "xdut.xout.tp",
+     "b": "xdut.xout.tp"
+    },
+    {
+     "name": "xdut.xout.xmtp",
+     "model": "nfet_01v8",
+     "d": "xdut.xout.tp",
+     "g": "vbias",
+     "s": "vss",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xout.xmon",
+     "model": "nfet_g5v0d10v5",
+     "d": "outn",
+     "g": "xdut.gn",
+     "s": "xdut.xout.tn",
+     "b": "xdut.xout.tn"
+    },
+    {
+     "name": "xdut.xout.xmtn",
+     "model": "nfet_01v8",
+     "d": "xdut.xout.tn",
+     "g": "vbias",
+     "s": "vss",
+     "b": "vss"
+    },
+    {
+     "name": "xbias.xmref",
+     "model": "nfet_01v8",
+     "d": "vbias",
+     "g": "vbias",
+     "s": "vss",
+     "b": "vss"
+    }
+   ],
+   "requests": {
+    "active": "da03b4a2013fb347abee1a0950279a3b843c99ef6eb026e1f9e2c08f0f140456",
+    "disabled": "8764de579194f8222b31f920f9461c33cac9ef299696409b11dc33943f3a265d"
+   },
+   "inputs": {
+    "sim/tmds-outstage-study/candidates/iso5v/tmds_lane.sch": "56887dec2f6202e300b6a7d89cd5c17d2e33f04516f003b791c4aaa1fc223aee",
+    "sim/tmds-outstage-study/candidates/iso5v/tmds_out.sch": "14827e04bc48671bad5703a4dfb3c792455a8cabce9c41208723ce783022ef76",
+    "sim/tmds-outstage-study/candidates/iso5v/tmds_out.sym": "12f36bb403db3c8b84118997590b5ed3dad0aa2a095a017727c11101901e0453",
+    "sim/tmds-outstage-study/candidates/iso5v/bias_tail.sch": "a69d37f809797e70ffeba27f5d47499f659af6f5aad08089ce7438a9bb244002",
+    "sim/tmds-outstage-study/candidates/iso5v/xschemrc": "2a70281073ba6aea93a75e1de5caa97789f2882354f9dceb043bb00585441444"
+   }
+  },
+  "iso20v": {
+   "devices": [
+    {
+     "name": "xdut.xmp_enb",
+     "model": "pfet_01v8",
+     "d": "xdut.enb",
+     "g": "en",
+     "s": "vdd1v8",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmn_enb",
+     "model": "nfet_01v8",
+     "d": "xdut.enb",
+     "g": "en",
+     "s": "vss",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxp.xmn_t1",
+     "model": "nfet_01v8",
+     "d": "d0b",
+     "g": "clk",
+     "s": "xdut.xmuxp.m",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxp.xmp_t1",
+     "model": "pfet_01v8",
+     "d": "xdut.xmuxp.m",
+     "g": "clkb",
+     "s": "d0b",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxp.xmn_t2",
+     "model": "nfet_01v8",
+     "d": "d1b",
+     "g": "clkb",
+     "s": "xdut.xmuxp.m",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxp.xmp_t2",
+     "model": "pfet_01v8",
+     "d": "xdut.xmuxp.m",
+     "g": "clk",
+     "s": "d1b",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxp.xmn_t3",
+     "model": "nfet_01v8",
+     "d": "xdut.xmuxp.m",
+     "g": "en",
+     "s": "xdut.gp",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxp.xmp_t3",
+     "model": "pfet_01v8",
+     "d": "xdut.gp",
+     "g": "xdut.enb",
+     "s": "xdut.xmuxp.m",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxp.xmn_pd",
+     "model": "nfet_01v8",
+     "d": "xdut.gp",
+     "g": "xdut.enb",
+     "s": "vss",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxn.xmn_t1",
+     "model": "nfet_01v8",
+     "d": "d0",
+     "g": "clk",
+     "s": "xdut.xmuxn.m",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxn.xmp_t1",
+     "model": "pfet_01v8",
+     "d": "xdut.xmuxn.m",
+     "g": "clkb",
+     "s": "d0",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxn.xmn_t2",
+     "model": "nfet_01v8",
+     "d": "d1",
+     "g": "clkb",
+     "s": "xdut.xmuxn.m",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxn.xmp_t2",
+     "model": "pfet_01v8",
+     "d": "xdut.xmuxn.m",
+     "g": "clk",
+     "s": "d1",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxn.xmn_t3",
+     "model": "nfet_01v8",
+     "d": "xdut.xmuxn.m",
+     "g": "en",
+     "s": "xdut.gn",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxn.xmp_t3",
+     "model": "pfet_01v8",
+     "d": "xdut.gn",
+     "g": "xdut.enb",
+     "s": "xdut.xmuxn.m",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxn.xmn_pd",
+     "model": "nfet_01v8",
+     "d": "xdut.gn",
+     "g": "xdut.enb",
+     "s": "vss",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xout.xmop",
+     "model": "nfet_20v0_iso",
+     "d": "outp",
+     "g": "xdut.gp",
+     "s": "xdut.xout.tp",
+     "b": "xdut.xout.tp",
+     "sub": "vss"
+    },
+    {
+     "name": "xdut.xout.xmtp",
+     "model": "nfet_01v8",
+     "d": "xdut.xout.tp",
+     "g": "vbias",
+     "s": "vss",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xout.xmon",
+     "model": "nfet_20v0_iso",
+     "d": "outn",
+     "g": "xdut.gn",
+     "s": "xdut.xout.tn",
+     "b": "xdut.xout.tn",
+     "sub": "vss"
+    },
+    {
+     "name": "xdut.xout.xmtn",
+     "model": "nfet_01v8",
+     "d": "xdut.xout.tn",
+     "g": "vbias",
+     "s": "vss",
+     "b": "vss"
+    },
+    {
+     "name": "xbias.xmref",
+     "model": "nfet_01v8",
+     "d": "vbias",
+     "g": "vbias",
+     "s": "vss",
+     "b": "vss"
+    }
+   ],
+   "requests": {
+    "active": "e45a1bdb40f734f8f07127ba0f5a88188922070ecaca433cfc99215a2e029632",
+    "disabled": "dcd03225c3f27d0f651b5c504ed0241ef5d8c7123c422d37d80d2132a4fda396"
+   },
+   "inputs": {
+    "sim/tmds-outstage-study/candidates/iso20v/tmds_lane.sch": "56887dec2f6202e300b6a7d89cd5c17d2e33f04516f003b791c4aaa1fc223aee",
+    "sim/tmds-outstage-study/candidates/iso20v/tmds_out.sch": "35f44589399eaf2158876842adb65bad96a88453a2d4db8b64cfca2cb20f930c",
+    "sim/tmds-outstage-study/candidates/iso20v/tmds_out.sym": "12f36bb403db3c8b84118997590b5ed3dad0aa2a095a017727c11101901e0453",
+    "sim/tmds-outstage-study/candidates/iso20v/bias_tail.sch": "a69d37f809797e70ffeba27f5d47499f659af6f5aad08089ce7438a9bb244002",
+    "sim/tmds-outstage-study/candidates/iso20v/xschemrc": "2a70281073ba6aea93a75e1de5caa97789f2882354f9dceb043bb00585441444"
+   }
+  },
+  "cascoded": {
+   "devices": [
+    {
+     "name": "xdut.xmp_enb",
+     "model": "pfet_01v8",
+     "d": "xdut.enb",
+     "g": "en",
+     "s": "vdd1v8",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmn_enb",
+     "model": "nfet_01v8",
+     "d": "xdut.enb",
+     "g": "en",
+     "s": "vss",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxp.xmn_t1",
+     "model": "nfet_01v8",
+     "d": "d0b",
+     "g": "clk",
+     "s": "xdut.xmuxp.m",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxp.xmp_t1",
+     "model": "pfet_01v8",
+     "d": "xdut.xmuxp.m",
+     "g": "clkb",
+     "s": "d0b",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxp.xmn_t2",
+     "model": "nfet_01v8",
+     "d": "d1b",
+     "g": "clkb",
+     "s": "xdut.xmuxp.m",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxp.xmp_t2",
+     "model": "pfet_01v8",
+     "d": "xdut.xmuxp.m",
+     "g": "clk",
+     "s": "d1b",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxp.xmn_t3",
+     "model": "nfet_01v8",
+     "d": "xdut.xmuxp.m",
+     "g": "en",
+     "s": "xdut.gp",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxp.xmp_t3",
+     "model": "pfet_01v8",
+     "d": "xdut.gp",
+     "g": "xdut.enb",
+     "s": "xdut.xmuxp.m",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxp.xmn_pd",
+     "model": "nfet_01v8",
+     "d": "xdut.gp",
+     "g": "xdut.enb",
+     "s": "vss",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxn.xmn_t1",
+     "model": "nfet_01v8",
+     "d": "d0",
+     "g": "clk",
+     "s": "xdut.xmuxn.m",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxn.xmp_t1",
+     "model": "pfet_01v8",
+     "d": "xdut.xmuxn.m",
+     "g": "clkb",
+     "s": "d0",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxn.xmn_t2",
+     "model": "nfet_01v8",
+     "d": "d1",
+     "g": "clkb",
+     "s": "xdut.xmuxn.m",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxn.xmp_t2",
+     "model": "pfet_01v8",
+     "d": "xdut.xmuxn.m",
+     "g": "clk",
+     "s": "d1",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxn.xmn_t3",
+     "model": "nfet_01v8",
+     "d": "xdut.xmuxn.m",
+     "g": "en",
+     "s": "xdut.gn",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxn.xmp_t3",
+     "model": "pfet_01v8",
+     "d": "xdut.gn",
+     "g": "xdut.enb",
+     "s": "xdut.xmuxn.m",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxn.xmn_pd",
+     "model": "nfet_01v8",
+     "d": "xdut.gn",
+     "g": "xdut.enb",
+     "s": "vss",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xout.xmop",
+     "model": "nfet_01v8",
+     "d": "xdut.xout.yp",
+     "g": "xdut.gp",
+     "s": "xdut.xout.tp",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xout.xmtp",
+     "model": "nfet_01v8",
+     "d": "xdut.xout.tp",
+     "g": "vbias",
+     "s": "vss",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xout.xmcp",
+     "model": "nfet_g5v0d10v5",
+     "d": "outp",
+     "g": "vdd1v8",
+     "s": "xdut.xout.yp",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xout.xmon",
+     "model": "nfet_01v8",
+     "d": "xdut.xout.yn",
+     "g": "xdut.gn",
+     "s": "xdut.xout.tn",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xout.xmtn",
+     "model": "nfet_01v8",
+     "d": "xdut.xout.tn",
+     "g": "vbias",
+     "s": "vss",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xout.xmcn",
+     "model": "nfet_g5v0d10v5",
+     "d": "outn",
+     "g": "vdd1v8",
+     "s": "xdut.xout.yn",
+     "b": "vss"
+    },
+    {
+     "name": "xbias.xmref",
+     "model": "nfet_01v8",
+     "d": "vbias",
+     "g": "vbias",
+     "s": "vss",
+     "b": "vss"
+    }
+   ],
+   "requests": {
+    "active": "1ac731cf64417dd02ff8e2515554c665b893725816d335e88aaab01ae65ec18e",
+    "disabled": "393665e03ae93f3186539db7fbbd7533ade081eff3fd0df62e7cbc954ebdc91c"
+   },
+   "inputs": {
+    "sim/tmds-outstage-study/candidates/cascoded/tmds_lane.sch": "4d86460ed19e5de54fb29ca2b85af6e20473f0df944147aecb2b00bb87ede340",
+    "sim/tmds-outstage-study/candidates/cascoded/tmds_out.sch": "8e8b158830044d5c70b47cffe50964f645a99461db72f7a4338966e15a898426",
+    "sim/tmds-outstage-study/candidates/cascoded/tmds_out.sym": "d6b004d253bb603102abb3039e4e211bc246a1a8be68f635926cf1f67ee82a44",
+    "sim/tmds-outstage-study/candidates/cascoded/bias_tail.sch": "a69d37f809797e70ffeba27f5d47499f659af6f5aad08089ce7438a9bb244002",
+    "sim/tmds-outstage-study/candidates/cascoded/xschemrc": "2a70281073ba6aea93a75e1de5caa97789f2882354f9dceb043bb00585441444"
+   }
+  },
+  "flipped": {
+   "devices": [
+    {
+     "name": "xdut.xmp_enb",
+     "model": "pfet_01v8",
+     "d": "xdut.enb",
+     "g": "en",
+     "s": "vdd1v8",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmn_enb",
+     "model": "nfet_01v8",
+     "d": "xdut.enb",
+     "g": "en",
+     "s": "vss",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxp.xmn_t1",
+     "model": "nfet_01v8",
+     "d": "d0b",
+     "g": "clk",
+     "s": "xdut.xmuxp.m",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxp.xmp_t1",
+     "model": "pfet_01v8",
+     "d": "xdut.xmuxp.m",
+     "g": "clkb",
+     "s": "d0b",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxp.xmn_t2",
+     "model": "nfet_01v8",
+     "d": "d1b",
+     "g": "clkb",
+     "s": "xdut.xmuxp.m",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxp.xmp_t2",
+     "model": "pfet_01v8",
+     "d": "xdut.xmuxp.m",
+     "g": "clk",
+     "s": "d1b",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxp.xmn_t3",
+     "model": "nfet_01v8",
+     "d": "xdut.xmuxp.m",
+     "g": "en",
+     "s": "xdut.gp",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxp.xmp_t3",
+     "model": "pfet_01v8",
+     "d": "xdut.gp",
+     "g": "xdut.enb",
+     "s": "xdut.xmuxp.m",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxp.xmn_pd",
+     "model": "nfet_01v8",
+     "d": "xdut.gp",
+     "g": "xdut.enb",
+     "s": "vss",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxn.xmn_t1",
+     "model": "nfet_01v8",
+     "d": "d0",
+     "g": "clk",
+     "s": "xdut.xmuxn.m",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxn.xmp_t1",
+     "model": "pfet_01v8",
+     "d": "xdut.xmuxn.m",
+     "g": "clkb",
+     "s": "d0",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxn.xmn_t2",
+     "model": "nfet_01v8",
+     "d": "d1",
+     "g": "clkb",
+     "s": "xdut.xmuxn.m",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxn.xmp_t2",
+     "model": "pfet_01v8",
+     "d": "xdut.xmuxn.m",
+     "g": "clk",
+     "s": "d1",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxn.xmn_t3",
+     "model": "nfet_01v8",
+     "d": "xdut.xmuxn.m",
+     "g": "en",
+     "s": "xdut.gn",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xmuxn.xmp_t3",
+     "model": "pfet_01v8",
+     "d": "xdut.gn",
+     "g": "xdut.enb",
+     "s": "xdut.xmuxn.m",
+     "b": "vdd1v8"
+    },
+    {
+     "name": "xdut.xmuxn.xmn_pd",
+     "model": "nfet_01v8",
+     "d": "xdut.gn",
+     "g": "xdut.enb",
+     "s": "vss",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xout.xmop",
+     "model": "nfet_g5v0d10v5",
+     "d": "xdut.xout.tp",
+     "g": "xdut.gp",
+     "s": "vss",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xout.xmtp",
+     "model": "nfet_g5v0d10v5",
+     "d": "outp",
+     "g": "vbias",
+     "s": "xdut.xout.tp",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xout.xmon",
+     "model": "nfet_g5v0d10v5",
+     "d": "xdut.xout.tn",
+     "g": "xdut.gn",
+     "s": "vss",
+     "b": "vss"
+    },
+    {
+     "name": "xdut.xout.xmtn",
+     "model": "nfet_g5v0d10v5",
+     "d": "outn",
+     "g": "vbias",
+     "s": "xdut.xout.tn",
+     "b": "vss"
+    },
+    {
+     "name": "xbias.xmref",
+     "model": "nfet_g5v0d10v5",
+     "d": "vbias",
+     "g": "vbias",
+     "s": "vss",
+     "b": "vss"
+    }
+   ],
+   "requests": {
+    "active": "458d04edb589c433a0da8a384215d3d8e0ed502093100cc991ea3b48652238d8",
+    "disabled": "e68bc48d584711421cc4d2aada4c858faca985a360d4a36d139d506c5f20f20c"
+   },
+   "inputs": {
+    "sim/tmds-outstage-study/candidates/flipped/tmds_lane.sch": "56887dec2f6202e300b6a7d89cd5c17d2e33f04516f003b791c4aaa1fc223aee",
+    "sim/tmds-outstage-study/candidates/flipped/tmds_out.sch": "1f6145fe68a943a0a820158d2666708d0fd7b534c3140a96f1f38d867c5017ec",
+    "sim/tmds-outstage-study/candidates/flipped/tmds_out.sym": "12f36bb403db3c8b84118997590b5ed3dad0aa2a095a017727c11101901e0453",
+    "sim/tmds-outstage-study/candidates/flipped/bias_tail.sch": "ccb01b3142b37abda296b704d59fb545ac7106e3e66e1defe85add871bd3c463",
+    "sim/tmds-outstage-study/candidates/flipped/xschemrc": "2a70281073ba6aea93a75e1de5caa97789f2882354f9dceb043bb00585441444"
+   }
+  }
+ },
+ "sets": [
+  {
+   "dir": "batch",
+   "klt_exit": 4,
+   "members": [],
+   "stderr": "klt-stderr-batch.txt",
+   "max_in_flight": 4
+  },
+  {
+   "dir": "batch-1",
+   "klt_exit": 3,
+   "members": [],
+   "stderr": "klt-stderr-batch-1.txt",
+   "max_in_flight": null
+  },
+  {
+   "dir": "batch-2",
+   "klt_exit": 4,
+   "members": [
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/current.disabled.request.json",
+     "status": "collected",
+     "job_id": "klt-sim-76beb5abd98f",
+     "job_ids": null
+    }
+   ],
+   "stderr": "klt-stderr-batch-2.txt",
+   "max_in_flight": 2
+  },
+  {
+   "dir": "batch-3",
+   "klt_exit": 3,
+   "members": [],
+   "stderr": "klt-stderr-batch-3.txt",
+   "max_in_flight": null
+  },
+  {
+   "dir": "batch-4",
+   "klt_exit": 4,
+   "members": [],
+   "stderr": "klt-stderr-batch-4.txt",
+   "max_in_flight": 1
+  },
+  {
+   "dir": "batch-5",
+   "klt_exit": null,
+   "members": [
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/current.active.request.json",
+     "status": "running",
+     "job_id": "klt-sim-0dcc06f5cd7f",
+     "job_ids": [
+      "klt-sim-0dcc06f5cd7f"
+     ],
+     "error_code": null
+    },
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/cascoded.active.request.json",
+     "status": "pending",
+     "job_id": null,
+     "job_ids": [],
+     "error_code": null
+    },
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/iso5v.active.request.json",
+     "status": "pending",
+     "job_id": null,
+     "job_ids": [],
+     "error_code": null
+    },
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/flipped.active.request.json",
+     "status": "pending",
+     "job_id": null,
+     "job_ids": [],
+     "error_code": null
+    },
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/iso20v.active.request.json",
+     "status": "pending",
+     "job_id": null,
+     "job_ids": [],
+     "error_code": null
+    },
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/cascoded.disabled.request.json",
+     "status": "pending",
+     "job_id": null,
+     "job_ids": [],
+     "error_code": null
+    },
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/iso5v.disabled.request.json",
+     "status": "pending",
+     "job_id": null,
+     "job_ids": [],
+     "error_code": null
+    },
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/flipped.disabled.request.json",
+     "status": "pending",
+     "job_id": null,
+     "job_ids": [],
+     "error_code": null
+    },
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/iso20v.disabled.request.json",
+     "status": "pending",
+     "job_id": null,
+     "job_ids": [],
+     "error_code": null
+    }
+   ],
+   "stderr": null,
+   "max_in_flight": null
+  },
+  {
+   "dir": "batch-6",
+   "klt_exit": null,
+   "members": [
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/current.active.request.json",
+     "status": "running",
+     "job_id": "klt-sim-7be0ec3a6cda",
+     "job_ids": [
+      "klt-sim-7be0ec3a6cda"
+     ],
+     "error_code": null
+    },
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/cascoded.active.request.json",
+     "status": "pending",
+     "job_id": null,
+     "job_ids": [],
+     "error_code": null
+    },
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/iso5v.active.request.json",
+     "status": "pending",
+     "job_id": null,
+     "job_ids": [],
+     "error_code": null
+    },
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/flipped.active.request.json",
+     "status": "pending",
+     "job_id": null,
+     "job_ids": [],
+     "error_code": null
+    },
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/iso20v.active.request.json",
+     "status": "pending",
+     "job_id": null,
+     "job_ids": [],
+     "error_code": null
+    },
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/cascoded.disabled.request.json",
+     "status": "pending",
+     "job_id": null,
+     "job_ids": [],
+     "error_code": null
+    },
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/iso5v.disabled.request.json",
+     "status": "pending",
+     "job_id": null,
+     "job_ids": [],
+     "error_code": null
+    },
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/flipped.disabled.request.json",
+     "status": "pending",
+     "job_id": null,
+     "job_ids": [],
+     "error_code": null
+    },
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/iso20v.disabled.request.json",
+     "status": "pending",
+     "job_id": null,
+     "job_ids": [],
+     "error_code": null
+    }
+   ],
+   "stderr": null,
+   "max_in_flight": null
+  },
+  {
+   "dir": "batch-7",
+   "klt_exit": null,
+   "members": [
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/current.active.request.json",
+     "status": "running",
+     "job_id": "klt-sim-bb7444130f22",
+     "job_ids": [
+      "klt-sim-bb7444130f22"
+     ],
+     "error_code": null
+    },
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/cascoded.active.request.json",
+     "status": "pending",
+     "job_id": null,
+     "job_ids": [],
+     "error_code": null
+    },
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/iso5v.active.request.json",
+     "status": "pending",
+     "job_id": null,
+     "job_ids": [],
+     "error_code": null
+    },
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/flipped.active.request.json",
+     "status": "pending",
+     "job_id": null,
+     "job_ids": [],
+     "error_code": null
+    },
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/iso20v.active.request.json",
+     "status": "pending",
+     "job_id": null,
+     "job_ids": [],
+     "error_code": null
+    },
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/cascoded.disabled.request.json",
+     "status": "pending",
+     "job_id": null,
+     "job_ids": [],
+     "error_code": null
+    },
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/iso5v.disabled.request.json",
+     "status": "pending",
+     "job_id": null,
+     "job_ids": [],
+     "error_code": null
+    },
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/flipped.disabled.request.json",
+     "status": "pending",
+     "job_id": null,
+     "job_ids": [],
+     "error_code": null
+    },
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/iso20v.disabled.request.json",
+     "status": "pending",
+     "job_id": null,
+     "job_ids": [],
+     "error_code": null
+    }
+   ],
+   "stderr": null,
+   "max_in_flight": null
+  },
+  {
+   "dir": "batch-8",
+   "klt_exit": 3,
+   "members": [
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/current.active.request.json",
+     "status": "collected",
+     "job_id": "klt-sim-7be0ec3a6cda",
+     "job_ids": null
+    }
+   ],
+   "stderr": "klt-stderr-batch-8.txt",
+   "max_in_flight": null
+  },
+  {
+   "dir": "batch-9",
+   "klt_exit": 3,
+   "members": [
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/cascoded.active.request.json",
+     "status": "collected",
+     "job_id": "klt-sim-4b3b88082b09",
+     "job_ids": null
+    }
+   ],
+   "stderr": "klt-stderr-batch-9.txt",
+   "max_in_flight": null
+  },
+  {
+   "dir": "batch-10",
+   "klt_exit": 3,
+   "members": [
+    {
+     "request": "/home/ubuntu/GitHub/sky130-tmds-tx/.loom/worktrees/issue-3/sim/tmds-outstage-study/iso5v.active.request.json",
+     "status": "collected",
+     "job_id": "klt-sim-2d80cd228efa",
+     "job_ids": null
+    }
+   ],
+   "stderr": "klt-stderr-batch-10.txt",
+   "max_in_flight": null
+  }
+ ]
+}

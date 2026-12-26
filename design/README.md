@@ -117,7 +117,10 @@ qualifies the excursion screen and documents the settled-level shortfall.
 The original 28 source-bulk flags came from applying a 0.5 V ceiling to the
 absolute voltage. At the largest flagged value the source is above its body.
 The corrected signed VBS results establish excursions beyond the published
-upper bound. Those peaks and their physical significance need assessment.
+upper bound (+17.5 mV: the tail node rings that far below ground when the
+output device switches off). The [output-stage comparison study](../sim/tmds-outstage-study/README.md)
+simulated the 28 corners for an isolated-well what-if and three other
+topologies without changing anything here; its ranked decision is on #3.
 
 The settled swing, nominal-current shortfall, skew, thin-oxide stress and
 signed body-bias violations remain open on #3. The full-grid simulations are
