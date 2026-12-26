@@ -5,12 +5,14 @@ ratified.** Agents do not ratify their own spec. When a draft is ready, the
 status flips to `Status: RATIFIED` and is pushed in the ratifying pull request
 **before** the separate EE review and the separate market review are recorded
 against that head; the operator then ratifies the reviewed head and it is
-merged. Until then every figure under `spec/` is a target.
+merged. Until then every figure under `spec/` is a target. A decision record
+carries its own status line.
 
 | File | What it is |
 |---|---|
 | [`target-spec.md`](target-spec.md) | every parameter as a row with its verification method, the PVT set it is graded over, and its provenance: the `README.md` target table, or proposed with its derivation. Also the operating conditions (the 45-point analog grid and the digital timing corners), the measurement definitions every testbench follows, the clock-interface comparison against `sky130-pll`, and the findings awaiting ratification |
 | [`decision-records/0001-architecture-and-voltage-domains.md`](decision-records/0001-architecture-and-voltage-domains.md) | `DR-0001`: the two voltage domains and the partition between them; thin-oxide multiplexer and thick-oxide output stage; the safe-operating-area ceilings; the clock contract; the paired supply axis of the analog grid |
+| [`decision-records/0003-grid-completeness-check.md`](decision-records/0003-grid-completeness-check.md) | `DR-0003`: what checks completeness of the analog grid today; wording only, no row or bound |
 | [`../REUSE.md`](../REUSE.md) | what is pinned from the source block and at which commit, what was read and not imported, and what is rebuilt for sky130; the digests themselves are in `reuse.lock.json` |
 
 ## Convention

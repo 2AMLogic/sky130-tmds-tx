@@ -534,6 +534,7 @@ excluded. Until a layout exists the figure is "not yet measured".
 | Record | Decision |
 |---|---|
 | [`DR-0001`](decision-records/0001-architecture-and-voltage-domains.md) | two voltage domains and the partition between them; thick-oxide output stage and tail, thin-oxide multiplexer with no level shifter in the data path; the safe-operating-area ceilings; the clock contract; the 45-point grid with its paired supply axis |
+| [`DR-0003`](decision-records/0003-grid-completeness-check.md) | wording only: what checks completeness of that grid today; no row or bound |
 
 ## 5. Stretch evaluation
 
@@ -570,12 +571,22 @@ designed now.
 3. **Timing corners (section 1.3).** 125 °C is not published for
    `sky130_fd_sc_hd`, and neither rail edge has a library. A 125 °C timing
    claim needs SPICE or a stated derate.
-4. **Harness conformance.** The scaffolded `sim/harness` assumes one supply
-   axis at ± 10 % when it decides whether a run is the full matrix. G45, with
-   `AVCC` at ± 5 % paired with `VDD1V8`, reads as a subset to that check. The
-   block's harness extension registers this grid as the mandated matrix before
-   the first recorded analog run; a G45 run is not to be recorded as a
-   justified subset.
+4. **Harness conformance.** A run of G45, with `AVCC` at ± 5 % paired with
+   `VDD1V8`, is to count as the full matrix and is not to be recorded as a
+   justified subset. Today the lane workflow's `grid_errors`
+   (`sim/tmds_lane_pvt.py`) checks this: when a record is written, the active
+   and the disabled run must each hold every paired G45 point exactly once
+   and no other point. It checks only process, temperature, the paired supply
+   point and the enable state. Its gaps include these, and the list is not
+   exhaustive. It does not check the added G45+ pairs. It has no rate axis: the
+   lane stimulus is fixed at 742.5 Mb/s, so a record passes this check with no
+   250 Mb/s result, which section 1.2 also requires for rows E4 to E8, W1 and
+   W2. It has no load case: the lane testbench fixes a 1.5 pF capacitor on each
+   pad, so a record passes with no light-load run, where row E4's 75 ps floor
+   is graded (section 3.1). And it runs only when the workflow writes a record,
+   so a record written by hand is not checked.
+   Whether this check settles the item is for ratification
+   ([`DR-0003`](decision-records/0003-grid-completeness-check.md)).
 5. **Standard text.** The DVI 1.0 electrical clauses are to be checked
    against the public text at ratification, in particular the rise and fall
    floor of 75 ps and the intra-pair skew figure.
