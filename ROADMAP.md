@@ -68,6 +68,13 @@ today. The work in front of each hold:
   by the original absolute source-to-bulk voltage screen (>0.5 V). State the
   requested transient allowance of up to 72 mV above the 1.98 V thin-oxide
   rating. The operator will rule after Curator publishes the ranked comparison.
+  The [comparison study](sim/tmds-outstage-study/README.md) has run: the PDK
+  has no isolated-well 5 V NFET, and the record under
+  [`sim/tmds-outstage-study/records/`](sim/tmds-outstage-study/records/)
+  compares the isolated-well what-if, `nfet_20v0_iso`, a cascoded
+  thin-oxide switch and a grounded-switch stack against the adopted design at
+  the 28 corners. The ranked decision is on #3; the operator's ruling is the
+  next step.
   [Operator ruling](https://github.com/2AMLogic/sky130-tmds-tx/issues/3#issuecomment-7900706780)
   · [Original screen and signed VBS correction](sim/tmds-lane-pvt/records/20261220-093153-13e9520.md)
 - **#5, digital timing.** The operator chooses how the divider's feedback register meets the removal time on its reset: a later earliest release of `rst` in the clock contract, or a divider outside the standard-cell domain.
@@ -103,7 +110,9 @@ aligned to them, not as a committed order (see the questions below).
   item 3).
 - Enforce the open_pdks revision in the digital implementation flow. The flow
   pins klt, and its routing and STA reports record the PDK revision used.
-  The generic simulation harness already pins open_pdks `f6eeac7d`.
+  For simulation, `sim/toolchain.json` declares open_pdks `f6eeac7d`; no code
+  compares the installed PDK against it (batch runs pass `--require-pdk-match`,
+  which compares the worker's PDK with the submitting host's).
   [Digital flow provenance](flow/README.md#the-verdict-of-this-record) ·
   [Simulation pin](sim/toolchain.json)
 
@@ -111,7 +120,7 @@ aligned to them, not as a committed order (see the questions below).
 
 | Item | Blocker |
 |---|---|
-| #3 remainder (SOA, swing, edges) | Operator ruling on the output-stage device or topology and on a spec statement for the transient SOA allowance; waiting on the Curator's decision block |
+| #3 remainder (SOA, swing, edges) | Operator ruling on the output-stage device or topology and on a spec statement for the transient SOA allowance; the comparison study's ranked decision is published on #3 |
 | #5 remainder (feedback-register reset removal) | The operator hold: a later earliest release of `rst`, or a divider outside the standard-cell domain. [Local timing issue](https://github.com/2AMLogic/sky130-tmds-tx/issues/5) |
 | #2 (digital partition parent) | #5 |
 | Spec ratification | EE review, market review and operator ratification of a head with `Status: RATIFIED` ([`CLAUDE.md`](CLAUDE.md)); no pull request is open for it |

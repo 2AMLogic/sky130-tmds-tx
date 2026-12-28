@@ -10,6 +10,23 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-26
+
+- **PR #44**: sim(study): output-stage comparison for #3 (PDK finding, candidates, 28-corner evidence partial on fleet capacity)
+- **PR #40**: docs(spec): update wording that describes the removed sim/harness modules
+- **Issue #36** (closed): Update spec, roadmap, REUSE and #3 wording that still describes the removed sim/harness modules
+
+### 2026-12-25
+
+- **PR #42**: Remove the uncalled record_exists() helper from sim/harness/report.py
+- **PR #34**: refactor(sim): remove unused waveform metric module and its tests
+- **Issue #39** (closed): Remove the uncalled record_exists() helper from sim/harness/report.py
+- **Issue #29** (closed): Remove sim/metrics.py and its tests: no caller outside its own test file
+- **PR #37**: test(verification): run the top-level bench on the as-built gate netlist
+- **PR #38**: refactor(sim): remove the caller-less scaffold modules from sim/harness
+- **Issue #32** (closed): Run the top-level digital test suite on the as-built gate netlist
+- **Issue #23** (closed): Remove the caller-less scaffold modules from sim/harness (2,691 of 3,108 lines)
+
 ### 2026-12-23
 
 - **PR #25**: feat(flow): re-route on klt 0.10.10 and measure every path into the dividers

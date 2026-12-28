@@ -1,10 +1,8 @@
 # sim
 
 Analog testbenches and PVT corner results. `harness/` carries the generic
-sim-harness-core library (see `harness/README.md`): PDK discovery, corner and
-deck-composition helpers, and append-only evidence reservation and records.
-`metrics.py` is the pure-Python waveform metric extraction with its unit tests in
-`tests/`.
+sim-harness-core library (see `harness/README.md`): PDK discovery and
+append-only evidence reservation.
 
 **Simulator entry point: `klt sim`.** Every grid is a `klt sim` request driven
 by an experiment script such as `tmds_lane_pvt.py` below; the scaffold's local
@@ -91,18 +89,30 @@ undershoot. The archived 20/80 % and 50 % timing results use these references.
 - eye: `klt sim`'s phase fold of `v(outp) - v(outn)` over 123 PRBS7 UIs, height at
   the best sampling phase and width at the decision level.
 
-`metrics.py` re-derives the same figures in pure Python from (time, voltage)
-samples, for cross-checking a dumped waveform; `tests/test_metrics.py` runs them on
-synthetic waveforms, including a closed-eye negative case:
+The unit tests under `tests/` run with:
 
 ```console
 python3 -m unittest discover -s sim/tests
 ```
 
+## `tmds-outstage-study` -- output-stage comparison (issue #3)
+
+Evidence for the operator's output-stage decision, and nothing else: no
+candidate is adopted and no limit changes. Four candidate output stages (an
+isolated-well what-if on the 5 V NFET, the PDK's `nfet_20v0_iso`, a thin-oxide
+switch under a 5 V cascode, and a grounded 5 V switch under a 5 V current
+source) and the adopted design run the 28 comparison corners in both states
+with the lane workflow's testbench, stimulus and measurement definitions.
+The study states the PDK's support for an isolated-well 5 V device with
+citations, the thin-oxide allowance each candidate would need above 1.98 V
+with its duration, and a verdict count against the existing limits.
+See [`tmds-outstage-study/README.md`](tmds-outstage-study/README.md) and the
+record under `tmds-outstage-study/records/`.
+
 ### Config
 
 `pdk.json` names the PDK (`sky130A`, `libs.tech/combined/sky130.lib.spice`, whose
 `tt`/`ff`/`ss`/`fs`/`sf` sections are the five process corners) and `toolchain.json`
-pins the open_pdks revision for the generic harness. The five sections all load the
+declares the open_pdks revision; no code compares the installed PDK against it. The five sections all load the
 typical resistor and capacitor parameters, so passive spread is not covered by the
 plain matrix; this block uses no resistors or capacitors on chip.

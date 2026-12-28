@@ -822,6 +822,21 @@ class StaGate(unittest.TestCase):
                         self.assertIn(f"{instance} {side}", checks.failures[0][1])
                         self.assertNotIn(f"{tag}/timing", [name for name, _, _ in checks.rows])
 
+    def test_pulse_width_violation_is_named_as_not_met(self) -> None:
+        row = f"sta/{check_reports.CORNERS[0]}/electrical"
+        template = corner()
+        checks, _ = self.run_sta(sta_report(template))
+        self.assertNotIn("NOT MET", {name: text for name, _, text in checks.rows}[row])
+        template["electrical_checks"]["min_pulse_width"].update(
+            violation_count=1,
+            worst_pin="u_ser_1/_66_/CLK",
+            worst_slack_ns=-0.12,
+            unit="ns",
+        )
+        checks, _ = self.run_sta(sta_report(template))
+        detail = {name: text for name, _, text in checks.rows}[row]
+        self.assertIn("NOT MET: spec row D6 requires min_pulse_width", detail)
+
     def test_electrical_checks_are_reported_and_never_gated(self) -> None:
         template = corner()
         for name, metric, value, unit in (

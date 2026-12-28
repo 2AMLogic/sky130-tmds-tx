@@ -657,6 +657,16 @@ def electrical_detail(name: str, finding: dict) -> str:
     return detail
 
 
+def electrical_exemption(electrical: dict) -> str:
+    """What the electrical row's PASS does not say when pulse width is violated."""
+    if not field(electrical, "min_pulse_width", "violation_count", default=None):
+        return ""
+    return (
+        "; NOT MET: spec row D6 requires min_pulse_width, which this row and the "
+        "timing gate do not enforce (#27); PASS here means coverage was checked"
+    )
+
+
 def check_sta(rep: dict, checks: Checks) -> None:
     for name in ("clock_uncertainty", "timing_derate", "clock_transition"):
         setting = field(rep, name, default=None)
@@ -753,7 +763,8 @@ def check_sta(rep: dict, checks: Checks) -> None:
                 electrical_detail(name, electrical[name])
                 for name in ("max_transition", "max_capacitance", "min_pulse_width", "min_period")
             )
-            + " against the library limits",
+            + " against the library limits"
+            + electrical_exemption(electrical),
         )
         # The request carries no timing exception, so every check klt reports
         # is at its default relationship. (The previous record selected these

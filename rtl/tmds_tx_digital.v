@@ -26,7 +26,7 @@
 // Ports
 // -----------------------------------------------------------------------
 //   clk_bit      in    bit-rate clock: 742.5 MHz at 720p60. Clocks only the
-//                      four divide-by-two flip-flops inside the serializers.
+//                      eight divider flip-flops inside the serializers.
 //   clk_pix      in    pixel clock: clk_bit / 10, so 74.25 MHz at 720p60.
 //                      Its rising edges coincide with clk_bit rising edges.
 //                      Clocks the three encoders and is the character
@@ -56,7 +56,7 @@
 // Two clocks come in and each serializer makes a third:
 //
 //   clock       rate at 720p60   made by                        clocks
-//   clk_bit     742.5 MHz        external                       the 4 divider flops
+//   clk_bit     742.5 MHz        external                       the 8 divider flops
 //   clk_pix     74.25 MHz        external, clk_bit / 10         the 3 encoders
 //   clk_half_x  371.25 MHz       clk_bit / 2, inside the top    the ser registers
 //   serial bit  742.5 Mb/s       the final 2:1 multiplexer      (not in this module)
@@ -68,10 +68,10 @@
 // exact and the two are edge aligned, so a pixel period always holds exactly
 // five half-rate cycles.
 //
-// Each serializer derives its own clk_half with one rising-edge toggle
-// flip-flop, so each is 50 % duty by construction whatever clk_bit's duty,
-// and all four are the same waveform at their flip-flops: same clk_bit, same
-// rst, same cell. Whatever skew separates the four clk_half_x at the
+// Each serializer derives its own clk_half with two rising-edge flip-flops (a
+// toggle register and the register that drives clk_half), so each is 50 % duty
+// by construction whatever clk_bit's duty, and all four are the same waveform
+// at their flip-flops: same clk_bit, same rst, same cells. Whatever skew separates the four clk_half_x at the
 // flip-flops they clock is clock-tree routing, for the physical flow to
 // bound. clk_half_x stops -- is held low -- while rst is asserted.
 //
@@ -124,8 +124,9 @@
 //     to 0 on the first clk_pix edge that samples rst high; every pipeline
 //     register clears on that same edge, so no symbol in flight emerges
 //     after it. Within one pixel period the characters are control 00.
-//   dividers (clk_bit, synchronous): clk_half_x goes low on the first clk_bit
-//     edge that samples rst high, and stays low: the half-rate domain stops.
+//   dividers (clk_bit): the toggle register clears at once (asynchronous
+//     assertion); the clk_half_x register clears synchronously, so clk_half_x
+//     goes low on the first clk_bit edge that samples rst high, and stays low.
 //   half-rate registers (asynchronous assertion): ser_x goes to 00 at once,
 //     without waiting for any clock edge -- which it has to, since their own
 //     clock is the one rst stops.

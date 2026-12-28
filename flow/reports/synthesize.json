@@ -212,14 +212,11 @@
       "name": "sky130A",
       "source": "PDK_ROOT environment variable",
       "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
-      "ambiguous_sources": [
-        "search root: ~/.volare"
-      ],
       "install": {
         "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
         "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
         "via": "artifact-broker",
-        "synced": "2026-11-23T07:17:36Z"
+        "synced": "2026-12-26T06:19:48Z"
       },
       "store_layout": "manager_family"
     },
@@ -229,7 +226,7 @@
       "released": false
     },
     "input": {
-      "content_hash": "sha256:bc4c7154c07781eb2b4c737df509ce54c86cd371ddf6c54b24805c2b7cdca649",
+      "content_hash": "sha256:7cf3498d8f7979d4a1a89c36e3459a6ec38020cd5efef1ff09b2a598b1951715",
       "role": "source"
     },
     "parameters": {},

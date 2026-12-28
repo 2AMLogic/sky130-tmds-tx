@@ -1,0 +1,18 @@
+{
+  "sources": [
+    "../../../layout/tmds_tx_digital.asbuilt.v"
+  ],
+  "hdl_toplevel": "tmds_tx_digital",
+  "pdk": {
+    "variant": "sky130A",
+    "cell_library": "sky130_fd_sc_hd"
+  },
+  "testbench": {
+    "module": "test_tmds_tx_digital",
+    "search_path": ".."
+  },
+  "options": {
+    "timescale": ["1ns", "100fs"],
+    "build_args": ["-g2012"]
+  }
+}

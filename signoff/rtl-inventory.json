@@ -16,7 +16,7 @@
         "sources": {
           "rtl/tmds_encoder.v": "ff658e3dbadbd865f2a2c1cd45b0445835ba6306596d2efffb4d453ab144bff7",
           "rtl/tmds_serializer.v": "0fb12282d1ca1b7c8e187ed3ffe47aef315df3884aa08633741f437a8e2b4522",
-          "rtl/tmds_tx_digital.v": "2e2eebdaca2ac0214d5ba945f52dc42df2382a5671815b03fb80325a3f9ee8e0"
+          "rtl/tmds_tx_digital.v": "6c0f85c4e6d70aedd95c2e951f556d1d935f9d1e8278f69f705b75cf1c8516f7"
         }
       }
     }

@@ -79,6 +79,13 @@ serializer's ports, the reduction and the reset contract are unchanged.
 Three forms were synthesized and routed while preparing this record. The
 numbers are setup slack of the four loops at `ss_n40C_1v60`, the worst corner.
 
+Only the third row is backed by committed reports. The first two rows come from
+runs whose requests, netlists and reports are not committed and cannot be
+reproduced from this repository, so their cell count and slacks are **not
+evidence**. What rules those forms out without them is structural: cells with
+identical inputs may be merged, and complementary D inputs leave a mapper free
+to share a gate.
+
 | Form | What the synthesizer built | Loops 0 / 1 / 2 / clk |
 |---|---|---|
 | Two registers, the same D, both reset synchronously (the option as ranked) | One register. Yosys merges cells with identical inputs, and the pinned `klt synthesize` has no setting that preserves a named register | not a route: 1013 cells, `assign div_q = div_fb_q` in the netlist |
@@ -188,8 +195,8 @@ under the block's stated reset arrival, 0.5 ns after the `clk_pix` edge.
 - **Two registers with the same D.** The option as ranked. Not buildable
   through the pinned flow: see the table above.
 - **Both registers reset synchronously, with complementary D.** Built and
-  routed; the loop is one gate and one inverter and misses setup on all four
-  lanes at `ss_n40C_1v60`. Kept as the measured reason for `RESET_B`.
+  routed in an uncommitted run (not evidence): the loop was one gate and one
+  inverter and missed setup on all four lanes at `ss_n40C_1v60`.
 - **A stronger divider (`dfxtp_2`) alone.** Leaves the worst lane at about
   zero, with the tree root still in the loop.
 - **Retime the release of `rst` onto `clk_bit` inside the block.** This moves
@@ -231,6 +238,24 @@ under the block's stated reset arrival, 0.5 ns after the `clk_pix` edge.
   Closing it is a change to the reset contract or to the partition, and is
   the operator's ([issue #5](https://github.com/2AMLogic/sky130-tmds-tx/issues/5)).
   Until then row D6 is not met and the timing gate of issue #5 does not pass.
+- **The removal clause is timed at one arrival, not over the release rule.**
+  [`rtl/README.md`](../../rtl/README.md) lets `rst` fall anywhere after `R_0`
+  and settle by `R_0 + T`, so the earliest release it permits is `R_0` itself,
+  an arrival of 0 ns. The constraints of record time 0.5 ns, so -0.020 and
+  -0.021 ns are one point of that window, not its worst. Re-timed with `rst`'s
+  earliest arrival at 0 ns
+  ([`flow/sensitivity/`](../../flow/sensitivity/), `early-release`), removal
+  fails on all four lanes at both slow corners:
+
+  | Removal at 0 ns arrival (ns) | Lane 0 | Lane 1 | Lane 2 | Lane clk |
+  |---|---|---|---|---|
+  | `ss_n40C_1v60` | -0.520 | -0.353 | -0.316 | -0.521 |
+  | `ss_100C_1v60` | -0.496 | -0.315 | -0.233 | -0.497 |
+
+  On the committed route, row D6's removal clause at these two corners needs
+  an earliest arrival of at least 0.522 ns after `R_0`. This record states the
+  gap and does not change the release rule, which is part of the reset
+  contract and the operator's (issue #5).
 - **One more register per lane.** 1025 cells against 1013, 10 657.7 um²
   against 10 527.6 um², before place and route.
 - **The minimum pulse-width finding stays open, on twice the pins.** The
@@ -240,9 +265,11 @@ under the block's stated reset arrival, 0.5 ns after the `clk_pix` edge.
   second reason D6 is not met; the timing gate does not test it. At that corner
   the 0.673 ns half period leaves at most 0.123 ns over the library's low-pulse
   minimum at its first table point (0.550 ns, `dfrtp_1`), not the 0.219 ns of the
-  `ss_100C_1v60` budget, and the routed slack is -0.127 ns. Only the partition
-  alternatives remove
-  it; it is tracked in
+  `ss_100C_1v60` budget, and the routed slack is -0.127 ns. The library's
+  required width grows with the clock transition at the pin, and how much of
+  the miss is that transition and how much is narrowing in the `clk_bit` tree
+  is not analysed, so a clock-tree fix is not ruled out. Of the alternatives in
+  this record, only the partition ones remove it. It is tracked in
   [issue #27](https://github.com/2AMLogic/sky130-tmds-tx/issues/27).
 - **A removal miss on `div_fb_q` is a clock-root hazard, not only a phase
   shift.** The measured miss is removal. A release of `rst` that violates it
@@ -271,5 +298,5 @@ Proposed. Every number above is a reading of a committed report under
 route taken while preparing this record and stated as such. The form with two
 synchronous resets was
 routed on the same pin, floorplan, seed and constraints as this record; its
-reports are not committed, and its numbers are recorded here and in
-[`flow/README.md`](../../flow/README.md).
+reports are not committed, so its numbers, recorded here and in
+[`flow/README.md`](../../flow/README.md), are not evidence.

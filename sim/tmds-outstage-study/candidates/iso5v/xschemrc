@@ -1,0 +1,22 @@
+#### sky130-tmds-tx :: candidate-cell xschemrc (sim/tmds-outstage-study).
+####
+#### Same symbol search order as design/xschemrc, with this candidate's
+#### directory ahead of design/ so its own tmds_out.sym wins over the adopted
+#### one; mux21_en still resolves to design/mux21_en/.
+
+if { [info exists env(PDK_ROOT)] && $env(PDK_ROOT) ne {} } {
+  set PDK_ROOT $env(PDK_ROOT)
+} else {
+  set PDK_ROOT $env(HOME)/.ciel
+}
+if { [info exists env(PDK)] && $env(PDK) ne {} } {
+  set PDK $env(PDK)
+} else {
+  set PDK sky130A
+}
+set XSCHEM_LIBRARY_PATH {}
+append XSCHEM_LIBRARY_PATH :${PDK_ROOT}/${PDK}/libs.tech/xschem/sky130_fd_pr
+append XSCHEM_LIBRARY_PATH :${XSCHEM_SHAREDIR}/xschem_library/devices
+set here [file dirname [file normalize [info script]]]
+append XSCHEM_LIBRARY_PATH :$here
+append XSCHEM_LIBRARY_PATH :[file normalize [file join $here .. .. .. .. design mux21_en]]

@@ -29,8 +29,8 @@ EXTENSION POINT -- ``sim/pdk.json`` (block-authored, not part of this core):
       "default_variant": "gf180mcuD",            // required
       "model_lib": "libs.tech/ngspice/sm141064.ngspice",   // required,
                                                   // relative to the variant
-                                                  // dir -- the file
-                                                  // corners.py's ``.lib``
+                                                  // dir -- the file the
+                                                  // corner ``.lib``
                                                   // sections are read from
       "design_include": "libs.tech/ngspice/design.ngspice", // optional --
                                                   // global switches/params
@@ -119,7 +119,7 @@ class Pdk:
 
     @property
     def model_lib(self) -> Path:
-        """Model ``.lib`` file. ``corners.py`` sections are read from here."""
+        """Model ``.lib`` file. Process-corner sections are read from here."""
         return self.path / self.model_lib_rel
 
     @property

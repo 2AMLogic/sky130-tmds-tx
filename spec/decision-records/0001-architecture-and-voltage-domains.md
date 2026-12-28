@@ -215,10 +215,11 @@ lists every device, with transient overshoot included.
   the lower endpoint and 742.5 MHz at 720p60. Both exceed `sky130-pll`’s
   200 MHz draft ceiling. The integrator must also supply the aligned pixel
   clock on the second input (C2).
-- **The harness needs the paired grid.** The scaffolded `sim/harness` has one
-  supply parameter per point and judges matrix completeness at ± 10 %. A
-  two-rail point and this grid as the mandated matrix are owed before the
-  first recorded analog run.
+- **The paired grid needs its own completeness check.** Each point sets both
+  rails, and the mandated matrix is this grid. The lane workflow's
+  `grid_errors` (`sim/tmds_lane_pvt.py`) checks a run against it when the
+  record is written
+  ([`DR-0003`](0003-grid-completeness-check.md)).
 - **Timing evidence is post-route.** The handoff across the pixel-to-half-rate
   boundary is closed under extracted parasitics with the capture
   relationship the spec's section 3.9 defines (D7), not by the first-order

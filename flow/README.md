@@ -177,8 +177,8 @@ the tree.
 
   | Form | Loops 0 / 1 / 2 / clk | Committed |
   |---|---|---|
-  | Two registers with the same D, both reset synchronously (the option as ranked) | not a route: synthesis merged them into one register, 1013 cells | no |
-  | Both reset synchronously, so the two D inputs are each other's complement | -0.139 / -0.133 / -0.150 / -0.117 | no |
+  | Two registers with the same D, both reset synchronously (the option as ranked) | not a route: synthesis merged them into one register, 1013 cells | no, not evidence |
+  | Both reset synchronously, so the two D inputs are each other's complement | -0.139 / -0.133 / -0.150 / -0.117 | no, not evidence |
   | Feedback register reset on `RESET_B` (**this record**) | +0.212 / +0.189 / +0.141 / +0.175 | yes |
 
   The second form is why the feedback register resets asynchronously. With a
@@ -187,7 +187,8 @@ the tree.
   to 0.34 ns at this corner, against 0.10 to 0.20 ns on the other path out of
   the same gate. `../spec/decision-records/0002-divider-feedback-register.md`
   has the arithmetic. The first two forms were routed while preparing this
-  record; their reports are not committed.
+  record; their requests and reports are not committed, so their cell count and
+  slacks are not evidence and cannot be reproduced from this repository.
 
 **What still fails, and why it is held.** The feedback register is clocked by
 `clk_bit`, which never stops, so its reset is checked against real clock
@@ -218,7 +219,8 @@ its first table point is 0.542 ns (`dfxtp_1`) and 0.550 ns (`dfrtp_1`), which
 leaves at most 0.123 ns for duty distortion and buffer skew (the 0.219 ns of
 `spec/target-spec.md`'s first-order budget is the `ss_100C_1v60` figure). The
 routed block has -0.127 ns. How much of the difference is input transition and
-how much is narrowing in the `clk_bit` tree is not analysed here.
+how much is narrowing in the `clk_bit` tree is not analysed here, so a
+clock-tree fix is not ruled out.
 `max_transition`, `max_capacitance` and `min_period`
 are clean against the library limits at every corner.
 
@@ -358,6 +360,14 @@ three.
   not read it; `spec/decision-records/0002` tabulates it. Re-run with
   `klt sta flow/sensitivity/request-sta-divider-inputs-derate.json --format
   json` on the pinned klt.
+- *Earliest permitted release, not the record.* The constraints of record time
+  `rst` 0.5 ns after the `clk_pix` edge, but the release rule of
+  `rtl/README.md` permits it to fall right after that edge.
+  `sensitivity/request-sta-divider-inputs-early-release.json` re-times the
+  divider paths with `rst`'s earliest arrival at 0 ns (no derate, no
+  `sdc_check`, since it differs from the SDC by design). Removal on the
+  feedback registers then fails on all four lanes at both slow corners, down to
+  -0.521 ns at `ss_n40C_1v60` and -0.497 ns at `ss_100C_1v60`. Re-run as above.
 
 **Endpoint coverage.** Before classifying paths, the checker requires
 `violating_endpoints.status: ok` and untruncated setup and hold lists whose
