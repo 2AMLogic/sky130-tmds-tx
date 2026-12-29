@@ -116,3 +116,7 @@ record under `tmds-outstage-study/records/`.
 declares the open_pdks revision; no code compares the installed PDK against it. The five sections all load the
 typical resistor and capacitor parameters, so passive spread is not covered by the
 plain matrix; this block uses no resistors or capacitors on chip.
+
+## Divider characterization
+
+The [divider bench](divider-pvt/README.md) compares a dynamic divide-by-two and the data-lane library implementation at identical input slews and output load. It measures division, duty, power, frequency and pulse-width limits for the decision on #27.
