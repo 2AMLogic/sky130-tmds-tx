@@ -1,0 +1,104 @@
+{
+  "schema_version": 3,
+  "file": {
+    "path": "layout/tmds_tx_digital.gds",
+    "scope": "repo"
+  },
+  "deck": "$PDK_ROOT/ciel/sky130/versions/f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7/sky130A/libs.tech/klayout/drc/met_min_ca_density.lydrc",
+  "engine": "klayout",
+  "top": "tmds_tx_digital",
+  "environment": {
+    "klayout_binary": "klayout",
+    "klayout_binary_sha256": "1e67b171e2582f584cff1e719244bc14a9f24dda04d3228cab1a1c0af4005395"
+  },
+  "deck_output": {
+    "stdout": "\"polygons\" in: met_min_ca_density.lydrc:35\n    Polygons (raw): 33790 (flat)  1218 (hierarchical)\n    Elapsed: 0.010s  Memory: 421.00M\n\"polygons\" in: met_min_ca_density.lydrc:36\n    Polygons (raw): 38716 (flat)  1081 (hierarchical)\n    Elapsed: 0.010s  Memory: 421.00M\n\"polygons\" in: met_min_ca_density.lydrc:38\n    Polygons (raw): 27914 (flat)  4928 (hierarchical)\n    Elapsed: 0.010s  Memory: 422.00M\n\"polygons\" in: met_min_ca_density.lydrc:39\n    Polygons (raw): 5193 (flat)  7 (hierarchical)\n    Elapsed: 0.000s  Memory: 422.00M\n\"polygons\" in: met_min_ca_density.lydrc:41\n    Polygons (raw): 7483 (flat)  2982 (hierarchical)\n    Elapsed: 0.010s  Memory: 422.00M\n\"polygons\" in: met_min_ca_density.lydrc:42\n    Polygons (raw): 1168 (flat)  5 (hierarchical)\n    Elapsed: 0.000s  Memory: 422.00M\n\"polygons\" in: met_min_ca_density.lydrc:44\n    Polygons (raw): 1042 (flat)  386 (hierarchical)\n    Elapsed: 0.000s  Memory: 422.00M\n\"polygons\" in: met_min_ca_density.lydrc:45\n    Polygons (raw): 1082 (flat)  5 (hierarchical)\n    Elapsed: 0.010s  Memory: 422.00M\n\"polygons\" in: met_min_ca_density.lydrc:47\n    Polygons (raw): 359 (flat)  25 (hierarchical)\n    Elapsed: 0.000s  Memory: 423.00M\n\"polygons\" in: met_min_ca_density.lydrc:48\n    Polygons (raw): 0 (flat)  0 (hierarchical)\n    Elapsed: 0.000s  Memory: 423.00M\n\"polygons\" in: met_min_ca_density.lydrc:49\n    Polygons (raw): 50 (flat)  1 (hierarchical)\n    Elapsed: 0.010s  Memory: 423.00M\n\"polygons\" in: met_min_ca_density.lydrc:51\n    Polygons (raw): 80 (flat)  31 (hierarchical)\n    Elapsed: 0.000s  Memory: 423.00M\n\"input\" in: met_min_ca_density.lydrc:53\n    Polygons (raw): 1 (flat)  1 (hierarchical)\n    Elapsed: 0.000s  Memory: 423.00M\n\"area\" in: met_min_ca_density.lydrc:55\n    Elapsed: 0.000s  Memory: 424.00M\n\"polygons\" in: met_min_ca_density.lydrc:59\n    Polygons (raw): 33790 (flat)  1218 (hierarchical)\n    Elapsed: 0.010s  Memory: 424.00M\n\"area\" in: met_min_ca_density.lydrc:59\n    Elapsed: 0.220s  Memory: 432.00M\nli1_ca_density is 0.7009172711548926\n\"polygons\" in: met_min_ca_density.lydrc:69\n    Polygons (raw): 27914 (flat)  4928 (hierarchical)\n    Elapsed: 0.050s  Memory: 432.00M\n\"area\" in: met_min_ca_density.lydrc:69\n    Elapsed: 0.270s  Memory: 432.00M\nm1_ca_density is 0.7471414939367269\n\"polygons\" in: met_min_ca_density.lydrc:79\n    Polygons (raw): 7483 (flat)  2982 (hierarchical)\n    Elapsed: 0.010s  Memory: 432.00M\n\"area\" in: met_min_ca_density.lydrc:79\n    Elapsed: 0.060s  Memory: 432.00M\nm2_ca_density is 0.9065212483614585\n\"polygons\" in: met_min_ca_density.lydrc:89\n    Polygons (raw): 1042 (flat)  386 (hierarchical)\n    Elapsed: 0.030s  Memory: 432.00M\n\"area\" in: met_min_ca_density.lydrc:89\n    Elapsed: 0.010s  Memory: 432.00M\nm3_ca_density is 0.9868604913612562\n\"polygons\" in: met_min_ca_density.lydrc:99\n    Polygons (raw): 359 (flat)  25 (hierarchical)\n    Elapsed: 0.000s  Memory: 432.00M\n\"area\" in: met_min_ca_density.lydrc:99\n    Elapsed: 0.000s  Memory: 432.00M\nm4_ca_density is 0.9006296324263507\n\"polygons\" in: met_min_ca_density.lydrc:109\n    Polygons (raw): 80 (flat)  31 (hierarchical)\n    Elapsed: 0.000s  Memory: 432.00M\n\"area\" in: met_min_ca_density.lydrc:109\n    Elapsed: 0.000s  Memory: 432.00M\nm5_ca_density is 0.9010969646261066\nWriting report database: <klt-drc-klayout-workdir>/report.lyrdb ..\nTotal elapsed: 0.860s  Memory: 432.00M\n",
+    "truncated": false,
+    "line_count": 79
+  },
+  "dbu_um": 0.001,
+  "status": "coverage_unknown",
+  "violation_count": 0,
+  "rule_counts": {},
+  "coverage": {
+    "deck_layers": [],
+    "layers_checked": [],
+    "rule_categories": [],
+    "rules_checked": [],
+    "layers_in_stream_without_rules": [],
+    "rules_skipped": [],
+    "voltage_domain_warnings": [],
+    "unchecked_rules": [],
+    "deck_scope": [],
+    "unmodeled_rules": [],
+    "isolation_only_rules": [],
+    "schema_version": 1,
+    "known": false,
+    "checked": [],
+    "skipped": [],
+    "inapplicable": [],
+    "unknown": [
+      {
+        "id": "engine_execution:[\"klayout\"]",
+        "reason": "unmeasured_rule_execution"
+      }
+    ],
+    "nothing_checked": false,
+    "nothing_checked_reasons": []
+  },
+  "violations": [],
+  "provenance": {
+    "klt_version": "0.10.10",
+    "klt_git_commit": "a798840becfaaf58afc60767ee10e6721539611d",
+    "klt_reinstall_spec": "klayout-tools==0.10.10",
+    "klayout_version": "0.30.12",
+    "pdk": {
+      "name": "sky130A",
+      "source": "PDK_ROOT environment variable",
+      "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+      "ambiguous_sources": [
+        "search root: ~/.volare"
+      ],
+      "install": {
+        "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
+        "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+        "via": "artifact-broker",
+        "synced": "2026-11-23T06:50:02Z"
+      },
+      "store_layout": "manager_family"
+    },
+    "deck": {
+      "name": "met_min_ca_density.lydrc",
+      "content_hash": "sha256:4e4a63809f597bdf9bbf69901fe0df1e8edaf67ad39d659637db7c953e0289b6",
+      "released": false,
+      "options": {
+        "top_cell": "tmds_tx_digital"
+      }
+    },
+    "input": {
+      "content_hash": "sha256:b4ebcbf36b3cefb938d08f188fe6a8812625a79a40e73290c20988e57003a8dc",
+      "role": "layout"
+    },
+    "klayout_version_mismatch": true,
+    "klayout_module_version": "0.30.14",
+    "klayout_binary_source": "path"
+  },
+  "deck_artifacts": {
+    "dir": "layout/pdk-drc/records/20261229-180206-0d7b293/density",
+    "files": {
+      "deck-stdout.log": {
+        "sha256": "sha256:deef607af7073468d45378ffcf8cf0b72bea45646cf537093dc6a8814347806b",
+        "bytes": 3373
+      },
+      "report.lyrdb": {
+        "sha256": "sha256:43e206d8d0ab7af4c5041305fa585e047cab5cd81c44fac48d0207aa88714ce9",
+        "bytes": 487
+      },
+      "deck-stderr.log": {
+        "sha256": "sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      }
+    }
+  },
+  "portable_paths": true
+}
