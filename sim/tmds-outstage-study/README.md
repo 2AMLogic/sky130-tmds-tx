@@ -127,8 +127,9 @@ python3 sim/tmds_outstage_study.py record 20261226-171041-51aa5ac --supersede "t
   and the disabled state.
 * **Deck**: the lane workflow's testbench (`sim/tmds-lane-pvt/body.spice`),
   stimulus and measurement definitions, verbatim; only the lane and bias
-  includes differ. The lane's per-device SOA entries are re-derived under the
-  study's oxide classes so `nfet_20v0_iso` is graded as a 5 V-gate device.
+  includes differ. The lane's request builder generates the per-device SOA
+  entries once, using the study's oxide classes so `nfet_20v0_iso` is graded
+  as a 5 V-gate device.
 * **Added measurements**: the settled differential level of each bit polarity
   (the fixed-one preamble at 2-8 ns, and the last three UIs of the PRBS7's
   longest zero run, UIs 18 to 21), and the time every thin-oxide terminal

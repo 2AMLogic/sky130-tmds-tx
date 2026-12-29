@@ -9,6 +9,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import sys
 import tempfile
 import unittest
@@ -17,6 +18,8 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import tmds_lane_pvt as lane
 import tmds_outstage_study as study
+
+_SOA_RE = re.compile(r"^(active|disabled)_(ds|gd|gs|bs_min|bs_max)_")
 
 
 def _crossed():
@@ -132,8 +135,8 @@ class RequestTests(unittest.TestCase):
                 names = [m["name"] for m in req["measurements"]]
                 self.assertEqual(len(names), len(set(names)))
                 lane_names = [m["name"] for m in lane.build_request(state, devs)["measurements"]
-                              if not study._SOA_RE.match(m["name"])]
-                self.assertEqual([n for n in names if not study._SOA_RE.match(n) and "_over_" not in n
+                              if not _SOA_RE.match(m["name"])]
+                self.assertEqual([n for n in names if not _SOA_RE.match(n) and "_over_" not in n
                                   and not n.startswith("vdiff_settled") and not n.startswith("vout")],
                                  lane_names)
                 for d in devs:
