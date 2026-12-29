@@ -74,8 +74,7 @@ ZERO_RUN_UI, ZERO_RUN_LEN = 15, 6     # longest run of zeros in the PRBS7
 SETTLED_ZERO_S = ((ZERO_RUN_UI + ZERO_RUN_LEN - 3) * lane.UI, (ZERO_RUN_UI + ZERO_RUN_LEN) * lane.UI)
 # A terminal parked at the 1.98 V rail compares against the 1.98 V rating with
 # numerical noise only; the time-beyond measurement ignores the first milli-
-# volt above the rating so it counts real excursions (the recorded ones are
-# 72-74 mV), never a rail-following terminal.
+# volt above the rating to exclude numerical noise on a rail-following terminal.
 OVER_DEADBAND_V = 1e-3
 
 SCHEMATIC_HEAD = """v {xschem version=3.4.7 file_version=1.2
@@ -611,6 +610,9 @@ def submit(members: list[tuple[str, str]] | None = None, bundle_id: str | None =
     run_path.write_text(json.dumps(run, indent=1) + "\n")
     out = bundle / (f"batch-{n}" if n else "batch")
     out.mkdir()
+    # A validation failure can precede the client manifest. Keep the attempted
+    # members and reserve this attempt number across a fresh checkout.
+    (out / "requests.txt").write_text("".join(f"{portable_request(path)}\n" for path in requests))
     cmd = ["klt", "sim", "--batch-set", *requests, "--max-in-flight", str(in_flight), "--backend", "batch",
            "--wait-for-capacity", CAPACITY_WAIT_S, "--format", "json", "-o", str(out)]
     print(" ".join(cmd), flush=True)
@@ -655,13 +657,18 @@ def reconcile_sets(bundle: Path, recorded: list[dict]) -> list[dict]:
         if not members:
             for path in sorted(out.glob("*/report.json")):
                 remote = (json.loads(path.read_text()).get("environment") or {}).get("remote") or {}
-                members.append({"request": portable_request(f"{path.parent.name}.request.json"),
+                name = path.parent.name.removesuffix(".request")
+                members.append({"request": portable_request(f"{name}.request.json"),
                                 "status": "collected", "job_id": remote.get("job_id"),
                                 "job_ids": remote.get("job_ids")})
+        request_list = out / "requests.txt"
+        if not members and request_list.is_file():
+            members = [{"request": path, "status": "requested", "job_id": None}
+                       for path in request_list.read_text().splitlines()]
         statuses = {m.get("status") for m in members}
         klt_exit = next((r.get("klt_exit") for r in recorded if r.get("dir") == out.name), None)
         if klt_exit is None:
-            klt_exit = None if statuses & {"running", "pending"} else (4 if "error" in statuses else 3)
+            klt_exit = None if statuses & {"running", "pending", "requested"} else (4 if "error" in statuses else 3)
         stderr = f"klt-stderr-{out.name}.txt" if (bundle / f"klt-stderr-{out.name}.txt").is_file() else None
         sets.append({"dir": out.name, "klt_exit": klt_exit, "members": members, "stderr": stderr,
                      "max_in_flight": next((r.get("max_in_flight") for r in recorded
@@ -691,7 +698,7 @@ def _member_name(request: str | None) -> str:
 
 REFUSED, UNLAUNCHED, UNSUBMITTED, PENDING = (
     "launch refused (`batch_no_capacity`)", "submitted, not launched, no refusal in the retained log",
-    "never submitted (no job id)", "pending when the client stopped (no job id)")
+    "client error before a fleet job ID was recorded", "pending when the client stopped (no job id)")
 
 
 def member_history(bundle: Path, sets: list[dict], name: str) -> list[tuple[str, str, str | None]]:
@@ -709,6 +716,8 @@ def member_history(bundle: Path, sets: list[dict], name: str) -> list[tuple[str,
                 for line in log.read_text().splitlines())
             if refused:
                 outcome = REFUSED
+            elif status == "requested":
+                outcome = "listed in the batch request, no member result"
             elif status == "pending" and not job:
                 outcome = PENDING
             elif status == "error":
@@ -733,6 +742,8 @@ def slim_envelope(bundle: Path, out: Path) -> dict:
     for member in envelope.get("requests", []):
         kept = {k: member.get(k) for k in ("index", "request", "status", "job_id", "job_ids",
                                            "report", "error_code") if k in member}
+        if member.get("error"):
+            kept["error"] = member["error"]
         if "request" in kept:
             kept["request"] = portable_request(kept["request"])
         summary["members"].append(kept)
@@ -748,13 +759,14 @@ def _reports(bundle: Path) -> dict[tuple[str, str], Path]:
     """report.json of every (candidate, state) under the bundle's batch sets,
     newest set first (a re-run of members a set could not launch wins)."""
     found = {}
+    members = {f"{c}.{s}": (c, s) for c in CANDIDATES for s in STATES}
     for out in sorted((d for d in bundle.iterdir() if d.is_dir() and d.name.startswith("batch")),
-                      key=lambda d: d.name, reverse=True):
-        for candidate in CANDIDATES:
-            for state in STATES:
-                path = out / f"{candidate}.{state}" / "report.json"
-                if path.is_file():
-                    found.setdefault((candidate, state), path)
+                      key=_batch_order, reverse=True):
+        for path in sorted(out.glob("*/report.json")):
+            # Older batch clients strip only .json from the request filename.
+            member = members.get(path.parent.name.removesuffix(".request"))
+            if member and path.is_file():
+                found.setdefault(member, path)
     return found
 
 
@@ -906,7 +918,7 @@ def _header_lines(run, points, histories=None) -> list[str]:
             elif any(job for _, _, job in history):
                 why = "submitted but never launched, with no refusal in the retained logs"
             else:
-                why = "never submitted to the fleet (no job id in any attempt), so never refused by it"
+                why = "no fleet job ID recorded in any attempt"
             groups.setdefault(why, []).append(f"`{name}`")
         partial = (f"- **Completeness**: PARTIAL. {len(histories)} of {len(CANDIDATES) * len(STATES)} members did "
                    "not run. " + " ".join(f"{', '.join(names)}: {why}." for why, names in groups.items())
@@ -916,14 +928,15 @@ def _header_lines(run, points, histories=None) -> list[str]:
     return [
         f"- **Record ID**: {run['record_id']}",
         "- **Status**: STUDY (evidence and a ranked recommendation; no candidate adopted, no limit changed)",
-        "- **Ranked recommendation**: not part of this record; it is published on issue #3 (comment "
-        "\"Output-stage comparison study\", 2026-12-26) and is provisional while members are missing.",
+        "- **Ranked recommendation**: see the study decision on "
+        "[issue #3](https://github.com/2AMLogic/sky130-tmds-tx/issues/3)."
+        + (" The ranking is provisional while members are missing." if histories else ""),
         partial,
         "- **Scope**: output-stage comparison at the 28 comparison corners, both states, per the operator "
         "ruling of 2026-12-26 on #3. The adopted design (`design/`) and `spec/` are unchanged.",
         "- **Comparison set**: the 28 corners of the adopted design's active report with output-NFET "
         "`|V_BS|` > 0.5 V under the original screen "
-        "([20261220-095727-a4cb028](../tmds-lane-pvt/records/20261220-095727-a4cb028.md)); "
+        "([20261220-095727-a4cb028](../../tmds-lane-pvt/records/20261220-095727-a4cb028.md)); "
         "they include all 15 `VDD1V8` = 1.98 V points (5 processes x 3 temperatures).",
         f"- **Timestamp / author**: {run['started_utc']} / {run['author']}",
         "", "Comparison set (process / temperature / `VDD1V8` with `AVCC` zipped by index): "
@@ -1129,10 +1142,12 @@ def _attempt_line(bundle: Path, s: dict) -> str:
     manifest = bundle / s["dir"] / "set-manifest.json"
     if manifest.is_file():
         kind = f"set of {len(json.loads(manifest.read_text())['requests'])}"
-        if s.get("max_in_flight"):
-            kind += f", max in flight {s['max_in_flight']}"
+    elif s.get("max_in_flight"):
+        kind = f"set of {len(s['members'])}, no client manifest"
     else:
         kind = "single request"
+    if s.get("max_in_flight"):
+        kind += f", max in flight {s['max_in_flight']}"
     end = (f"client stopped, members left {_status_counts(s['members'])}" if s["klt_exit"] is None
            else f"klt exit {s['klt_exit']}")
     return f"`{s['dir']}` ({kind}, {end})"

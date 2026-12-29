@@ -12,14 +12,13 @@ Script: [`../tmds_outstage_study.py`](../tmds_outstage_study.py). Records:
 
 The adopted lane (`design/tmds_out`) switches the pad with a `nfet_g5v0d10v5`
 whose body is the substrate (VSS) and whose source is the tail node. Its
-signed `V_BS` (body minus source) reaches +17.5 mV in the active state at the
-28 corners the operator named (the tail node rings 17.5 mV below ground when
-the output device switches off), beyond proposed row S2's upper bound of 0 V.
-The 0.815 V negative side of the same quantity is inside the rule. The study
-compares, at those 28 corners in both states, what an isolated well would
-change and what a different topology does instead, and measures the
-thin-oxide overshoot of the mux and enable path that no output-stage change
-is expected to move.
+signed `V_BS` (body minus source) reaches +13.87 mV across the 28 active
+comparison corners and +17.5 mV across the original 45. The tail node rings
+below ground when the output device switches off, taking `V_BS` above
+proposed row S2's upper bound of 0 V. The negative excursion to −0.815 V
+is inside the rule. At those 28 corners, the study compares isolated-well
+devices and alternative topologies in both states. It measures thin-oxide
+overshoot on the shared mux and enable path for each output load.
 
 ## Candidates
 
@@ -34,9 +33,9 @@ is expected to move.
 Each candidate is a complete lane cell: the adopted `mux21_en` pair and `ENB`
 inverter are unchanged (regression-checked by
 [`test_tmds_outstage_study.py`](../tests/test_tmds_outstage_study.py)), so the
-only variables are the output stage and, where stated, the bias. The mux and
-enable devices keep their thin-oxide overshoot in every candidate by
-construction; the study measures it per candidate rather than assuming it.
+only variables are the output stage and, where stated, the bias. The different
+loads on the mux can change transient peaks even with the same front-end
+netlist.
 
 Sizing notes. `cascoded` keeps the adopted 360 um device as the cascode; its
 gate at `VDD1V8` holds the switch's drain below `VDD1V8 - V_th`, so no
@@ -66,37 +65,57 @@ diode in the model.
 
 ## Status of the evidence (record `20261226-171041-51aa5ac`)
 
-**Partial: 4 of the 10 members ran at all 28 corners.** Of the other six,
-`iso5v.disabled` was refused at launch for capacity (`batch_no_capacity`).
-`iso20v.active`, `iso20v.disabled`, `cascoded.disabled`, `flipped.active` and
-`flipped.disabled` were never submitted to the fleet (no job id in any
-attempt): each set ended, or its client was stopped, before reaching them.
-Members that did run also met capacity refusals on the way (friction recorded
-under `batch_no_capacity`). Per the host rule nothing was run locally as a
-grid. The current record is
-[`20261226-171041-51aa5ac.r2`](records/20261226-171041-51aa5ac.r2.md); it
-supersedes the first record, whose account of the missing members was wrong.
-Its numbers describe only the members that ran:
+**Four of the ten candidate/state combinations have a fleet report covering all
+28 corners.** The 2026-12-29 retry produced zero new reports. The ranking on
+issue #3 remains provisional. [Current record (r3)](records/20261226-171041-51aa5ac.r3.md)
 
-| Member | Result at the 28 corners |
-|---|---|
-| `current` active and disabled | the adopted design's regression: output NFET `V_BS` -0.815 to +0.0139 V active, +0.00013 V disabled (S2's upper bound of 0 V missed at 28/28 active corners on the positive side); thin-oxide peak 2.052 V active / 2.054 V disabled on the mux and enable devices, 22.4 ns of the 282 ns active run beyond 1.981 V at ss/125C/1.98 V |
-| `cascoded` active | cascode `V_BS` -1.840 to -0.401 V: within S2 at 28/28; settled swing 0.806-0.849 Vpp; sink current 8.05-8.50 mA; differential edges 51-89 ps, **below the 75 ps floor in 24 of 28 corners**; skew within +-33 ps; thin-oxide switch drain peaks at 1.836 V |
-| `iso5v` active | `V_BS` 0 at 28/28 (model-level what-if); swing 0.836-0.878 Vpp; current 8.33-8.76 mA; edges 83-168 ps; skew within +-111 ps; mux overshoot unchanged at 2.055 V |
-| `iso20v`, `flipped` (both states), `iso5v` and `cascoded` disabled | not run; single-corner development probes only (`corners/<id>/probes/`) |
+| Candidate | Active (28 corners) | Disabled (28 corners) |
+|---|---|---|
+| `current` | Pad `V_BS` −0.8152 to +0.01387 V. Settled swing 0.823–0.864 Vpp, sink current 8.20–8.62 mA. Edges and skew meet the study bounds at 28/28. | Pad `V_BS` reaches +0.1352 mV. All 28 exceed the 0 V upper bound. |
+| `cascoded` | Pad `V_BS` −1.840 to −0.401 V. Settled swing 0.806–0.849 Vpp, sink current 8.05–8.50 mA. Skew stays within ±34 ps. Edges fall below 75 ps at 24/28. | Missing |
+| `iso5v` (model only) | Pad `V_BS` is zero. Settled swing 0.836–0.878 Vpp, sink current 8.33–8.76 mA. Edges and skew meet the study bounds at 28/28. | Missing |
+| `iso20v` | Missing | Missing |
+| `flipped` | Missing | Missing |
 
-To finish the set once the fleet has capacity, from the repository root with
-`PDK_ROOT` set:
+The measured active excesses above 1.98 V are **72.15 mV** for `current`,
+**79.86 mV** for `cascoded` and **75.10 mV** for `iso5v`, all on
+`xdut.xmp_enb` DS. At each peak corner, that terminal spends 22.394 ns,
+16.280 ns and 21.529 ns above 1.981 V, respectively. For `current.disabled`
+the excess is **74.43 mV** on `xdut.xmuxp.xmn_t3` DS, with 0.675 ns above
+1.981 V. The required allowances for the missing states are unknown.
+
+The first retry (`batch-11`) stopped during validation because the batch
+provision script was unset. With the script supplied, `batch-12` recorded an
+error and a null fleet job ID for each of the six requests. The AWS CLI
+reported that the `batch-runner-submit` profile was missing. The earlier
+capacity refusal belongs to `iso5v.disabled` on December 26 (job
+`klt-sim-1287c9e1669c`). [Preflight diagnostic](corners/20261226-171041-51aa5ac/klt-stderr-batch-11.txt)
+· [Retry manifest](corners/20261226-171041-51aa5ac/batch-12/set-manifest.json)
+· [Submit profile check](corners/20261226-171041-51aa5ac/batch-12/submit-profile.txt)
+
+Resume from the repository root on a host runtime with the fleet submit
+profile and `KLT_BATCH_PROVISION_SCRIPT` configured. Select the members still
+missing from the bundle and run two at a time with `--wait-for-capacity 600`.
+[Fleet runtime decision](https://github.com/2AMLogic/2am/issues/9410)
 
 ```console
-python3 sim/tmds_outstage_study.py rerun 20261226-171041-51aa5ac $(python3 -c "import sys; sys.path.insert(0,'sim'); import tmds_outstage_study as S; print(','.join(f'{c}.{s}' for c,s in S.missing_members(S.EXP_DIR/'corners'/'20261226-171041-51aa5ac')))") 2
+export PDK_ROOT=$HOME/.ciel PDK=sky130A
+study_id=20261226-171041-51aa5ac
+members=$(PYTHONPATH=sim python3 -c '
+import sys
+import tmds_outstage_study as study
+bundle = study.EXP_DIR / "corners" / sys.argv[1]
+print(",".join(f"{c}.{s}" for c, s in study.missing_members(bundle)))
+' "$study_id")
+if [ -n "$members" ]; then
+    python3 sim/tmds_outstage_study.py rerun "$study_id" "$members" 2
+fi
 ```
 
-A finished bundle needs a new record: the PARTIAL ones are append-only and are
-superseded, never edited:
+Once the six reports exist, grade the completed bundle and append its record:
 
 ```console
-python3 sim/tmds_outstage_study.py record 20261226-171041-51aa5ac --supersede "the missing members have now run"
+python3 sim/tmds_outstage_study.py record 20261226-171041-51aa5ac --supersede "the six missing members have now run"
 ```
 
 ## Method
@@ -115,9 +134,10 @@ python3 sim/tmds_outstage_study.py record 20261226-171041-51aa5ac --supersede "t
   longest zero run, UIs 18 to 21), and the time every thin-oxide terminal
   pair spends beyond 1.98 V over the run. The time count ignores the first
   millivolt above the rating so a terminal parked at the 1.98 V rail is not
-  counted; the recorded excursions are 72-74 mV.
-* **Host rule**: one `klt sim --batch-set` of the ten requests with
-  `--wait-for-capacity 600`; netlists derived with `klt netlist --block --erc`.
+  counted.
+* **Execution**: the fleet runs `klt sim` with `--wait-for-capacity 600`.
+  The initial set names all ten requests. A resume submits the missing
+  members. Netlists are derived with `klt netlist --block --erc`.
 
 ```console
 export PDK_ROOT=$HOME/.ciel PDK=sky130A

@@ -1,0 +1,54 @@
+{
+ "members": [
+  {
+   "index": 0,
+   "request": "sim/tmds-outstage-study/iso5v.disabled.request.json",
+   "status": "error",
+   "job_id": null,
+   "job_ids": [],
+   "report": null
+  },
+  {
+   "index": 1,
+   "request": "sim/tmds-outstage-study/iso20v.active.request.json",
+   "status": "error",
+   "job_id": null,
+   "job_ids": [],
+   "report": null
+  },
+  {
+   "index": 2,
+   "request": "sim/tmds-outstage-study/iso20v.disabled.request.json",
+   "status": "error",
+   "job_id": null,
+   "job_ids": [],
+   "report": null
+  },
+  {
+   "index": 3,
+   "request": "sim/tmds-outstage-study/cascoded.disabled.request.json",
+   "status": "error",
+   "job_id": null,
+   "job_ids": [],
+   "report": null
+  },
+  {
+   "index": 4,
+   "request": "sim/tmds-outstage-study/flipped.active.request.json",
+   "status": "error",
+   "job_id": null,
+   "job_ids": [],
+   "report": null
+  },
+  {
+   "index": 5,
+   "request": "sim/tmds-outstage-study/flipped.disabled.request.json",
+   "status": "error",
+   "job_id": null,
+   "job_ids": [],
+   "report": null
+  }
+ ],
+ "status": "error",
+ "refused_codes": []
+}
