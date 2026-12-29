@@ -1,0 +1,18 @@
+#!/bin/sh
+# Workaround for klayout-tools#12080, used by the SDF leg only (runner.py puts
+# this directory first on PATH). klt's generated timing-check monitors log
+# through static tasks; calls made in one time step share the argument storage,
+# so evaluations are recorded under another check's id. Make the two tasks
+# automatic, then run the real compiler.
+for arg in "$@"; do
+    case $arg in
+    */klt_sdf_timing_checks.v)
+        sed -i 's/^  task \(viol\|eval\)(/  task automatic \1(/' "$arg" || exit 1
+        [ "$(grep -c '^  task automatic \(viol\|eval\)(' "$arg")" = 2 ] || {
+            echo "shim/iverilog: $arg no longer has the two tasks to patch" >&2
+            exit 1
+        }
+        ;;
+    esac
+done
+exec "${KLT_REAL_IVERILOG:?set by runner.py}" "$@"

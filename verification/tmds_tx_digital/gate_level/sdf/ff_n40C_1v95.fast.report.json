@@ -1,0 +1,921 @@
+{
+  "schema_version": 4,
+  "engine": "icarus",
+  "hdl_toplevel": "tmds_tx_digital",
+  "testbench": "test_tmds_tx_digital",
+  "status": "fail",
+  "test_count": 7,
+  "passed_count": 3,
+  "failed_count": 4,
+  "skipped_count": 0,
+  "tests": [
+    {
+      "name": "test_timebase_is_720p60",
+      "status": "passed",
+      "sim_time_ns": 53.0001,
+      "real_time_s": 0.980443000793457
+    },
+    {
+      "name": "test_reset_holds_the_handoff_quiescent",
+      "status": "passed",
+      "sim_time_ns": 29.699999999999996,
+      "real_time_s": 0.08269166946411133
+    },
+    {
+      "name": "test_four_lane_handoff_bit_exact",
+      "status": "failed",
+      "sim_time_ns": 1244.3,
+      "real_time_s": 23.109965562820435,
+      "error_type": "AssertionError",
+      "error_message": "lane 0, frame 0\n  expected character 0b1101010100 (0x354), pairs [(0, 0), (1, 0), (1, 0), (1, 0), (1, 1)]\n  reconstructed         0b0001010100 (0x054), pairs [(0, 0), (1, 0), (1, 0), (1, 0), (0, 0)]\n  first differing pair 4 (bits 8, 9): got (0, 0), expected (1, 1); it is on ser from 5200.0 ps to 6000.0 ps after the release edge"
+    },
+    {
+      "name": "test_forwarded_clock_lane",
+      "status": "passed",
+      "sim_time_ns": 1288.3000000000002,
+      "real_time_s": 20.35957980155945
+    },
+    {
+      "name": "test_half_rate_clock_on_every_lane",
+      "status": "failed",
+      "sim_time_ns": 26.15000000000009,
+      "real_time_s": 0.11543893814086914,
+      "error_type": "AssertionError",
+      "error_message": "clk_half changed within a bit period: {'0': 1, '1': 1, '2': 1, 'clk': 1} -> {'0': 0, '1': 1, '2': 1, 'clk': 0}"
+    },
+    {
+      "name": "test_mid_stream_reset_and_recovery",
+      "status": "failed",
+      "sim_time_ns": 284.2999999999997,
+      "real_time_s": 4.918238878250122,
+      "error_type": "AssertionError",
+      "error_message": "lane 0, frame 0\n  expected character 0b1101010100 (0x354), pairs [(0, 0), (1, 0), (1, 0), (1, 0), (1, 1)]\n  reconstructed         0b0001010100 (0x054), pairs [(0, 0), (1, 0), (1, 0), (1, 0), (0, 0)]\n  first differing pair 4 (bits 8, 9): got (0, 0), expected (1, 1); it is on ser from 5200.0 ps to 6000.0 ps after the release edge"
+    },
+    {
+      "name": "sdf_timing_checks",
+      "status": "failed",
+      "sim_time_ns": null,
+      "real_time_s": null,
+      "error_type": "SdfTimingCheckViolation",
+      "error_message": "672 SDF timing check violation(s), see environment.sdf.timing_checks: setup u_ser_1\\/_48_ posedge D/posedge CLK limit 0.034 ns observed 0.024 ns at 111.8653 ns; setup u_ser_1\\/_48_ posedge D/posedge CLK limit 0.034 ns observed 0.024 ns at 115.8653 ns; setup u_ser_1\\/_48_ posedge D/posedge CLK limit 0.034 ns observed 0.024 ns at 119.8653 ns; and 669 more"
+    }
+  ],
+  "coverage": null,
+  "trace": null,
+  "environment": {
+    "engine": "icarus",
+    "engine_version": "13.0",
+    "tools": [],
+    "cocotb_version": "2.0.1",
+    "results_xml": {
+      "path": "verification/tmds_tx_digital/sim_build/sdf/ff_n40C_1v95.fast/results_icarus.xml",
+      "scope": "repo",
+      "sha256": "sha256:67c1dd1b6a8277a22255c237c9bfade78dfb5424ccc35169d98495c4a0f3c9cc"
+    },
+    "test_log": {
+      "path": "verification/tmds_tx_digital/sim_build/sdf/ff_n40C_1v95.fast/test_icarus.log",
+      "scope": "repo",
+      "sha256": "sha256:f27f08ef9abc3e5b0fdb48641d22a36057176343582fc6929df66adfb01c4eb1"
+    },
+    "build_log": {
+      "path": "verification/tmds_tx_digital/sim_build/sdf/ff_n40C_1v95.fast/build_icarus.log",
+      "scope": "repo",
+      "sha256": "sha256:32d6de3225d3f08f0c91005c16e7243ed9d30ca69a886896b912472a4d51e5fb"
+    },
+    "random_seed": 1798570931,
+    "source_defines": [],
+    "env": {},
+    "parameters": {},
+    "plusargs": [
+      "+t_bit=4000",
+      "+sample_delay=4000",
+      "+clk_lag=4500",
+      "+quiet=50000",
+      "+clear_delay=4000"
+    ],
+    "public": "all",
+    "initial_state": null,
+    "runs": null,
+    "sdf": {
+      "file": {
+        "path": null,
+        "scope": "external",
+        "sha256": "sha256:91b781643c5e1ffc2f8562816fe2e89eaf7756724a97aa8620f57a60ef9e3d9e"
+      },
+      "corner": "typ",
+      "entries": "all",
+      "annotated": true,
+      "partial": true,
+      "dropped": {
+        "timingcheck": {
+          "count": 276,
+          "reason": "Icarus Verilog implements SDF delay annotation (IOPATH/INTERCONNECT) but not SDF TIMINGCHECK -- every TIMINGCHECK section in the SDF is dropped, so $setup/$hold/$width checks run against the cell library's own placeholder timing, not the characterised limits in the SDF"
+        },
+        "zero_delay_bus_port_source_interconnect": {
+          "count": 87,
+          "reason": "Icarus Verilog can fail to insert an intermodpath for an INTERCONNECT entry whose source is a bit-selected top-level input port -- such an entry fails with 'Could not find intermodpath!'. Entries whose every min:typ:max delay value is zero model no delay at any corner, so they are removed before annotation and counted here instead of failing the run -- a non-zero-delay entry on the same source is left in place and still fails loudly"
+        },
+        "zero_delay_internal_bus_net_interconnect": {
+          "count": 366,
+          "reason": "Icarus Verilog fails to insert an intermodpath for EVERY INTERCONNECT entry that runs across a bit-select of an internal wire -- both endpoints are ordinary instance pins, and the entry's text is byte-identical to an entry on a scalar net that annotates cleanly, so the decision is made from the netlist the run already compiles (measured live on Icarus 13.0, issue #6075: 0-of-N entries applied at any fanout, unlike a top-level port bit's last-declared-survivor rule). Entries whose every min:typ:max delay value is zero model no delay at any corner, so they are removed before annotation and counted here instead of failing the run -- a non-zero-delay entry on the same net is left in place and still fails loudly"
+        }
+      },
+      "interconnect_delays": {
+        "total": 2208,
+        "non_zero": 0,
+        "unclassified": 0
+      },
+      "model_path_delays_in_force": null,
+      "timescale": "1ns",
+      "time_unit": "1ns",
+      "timing_checks": {
+        "declared": 1824,
+        "evaluated": 1824,
+        "violation_count": 672,
+        "violations": [
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 111.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 115.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 119.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 123.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 127.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 131.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 135.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 139.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 143.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 147.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 151.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 155.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 159.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 163.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 167.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 171.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 175.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 179.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 183.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 187.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 191.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 195.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 199.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 203.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 207.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 211.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 215.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 219.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 223.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 227.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 231.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 235.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 239.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 243.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 247.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 251.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 255.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 259.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 263.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 267.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 271.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 275.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 279.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 283.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 287.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 291.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 295.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 299.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 303.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "SETUP",
+            "instance": "u_ser_1\\/_48_",
+            "pins": [
+              "posedge D",
+              "posedge CLK"
+            ],
+            "violation": "setup",
+            "limit_ns": 0.034,
+            "observed_ns": 0.024,
+            "time_ns": 307.8653,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          }
+        ],
+        "violations_truncated": true,
+        "unevaluated": {},
+        "log": {
+          "path": "verification/tmds_tx_digital/sim_build/sdf/ff_n40C_1v95.fast/klt_sdf_timing_checks.log",
+          "scope": "repo",
+          "sha256": "sha256:67ae0dbbdf1f4b55e9e0f6101faee60f52f32e70bacbab4f2664483ca4fa4cf3"
+        }
+      },
+      "input_race": {
+        "monitored": 276,
+        "count": 4,
+        "pins": [
+          {
+            "instance": "u_ser_0\\/_47_",
+            "data_pin": "D",
+            "clock_pin": "CLK",
+            "clock_port": "clk_bit"
+          },
+          {
+            "instance": "u_ser_1\\/_47_",
+            "data_pin": "D",
+            "clock_pin": "CLK",
+            "clock_port": "clk_bit"
+          },
+          {
+            "instance": "u_ser_2\\/_47_",
+            "data_pin": "D",
+            "clock_pin": "CLK",
+            "clock_port": "clk_bit"
+          },
+          {
+            "instance": "u_ser_clk\\/_47_",
+            "data_pin": "D",
+            "clock_pin": "CLK",
+            "clock_port": "clk_bit"
+          }
+        ],
+        "pins_truncated": false,
+        "reason": "A data input changed after a clock edge at its port, and these sequential cells' data pins changed before the annotated clock tree delivered that edge to them, so each sampled a newer value than it held at the port edge. A stimulus that drives inputs too early does this. Inputs are not traced to pins, so this does not by itself rule out a timing problem. Drive inputs after the clock has reached every cell (for example on the inactive edge) and run again."
+      }
+    },
+    "sources": [
+      {
+        "path": null,
+        "scope": "external",
+        "sha256": "7d4b1441d06b0f2b9662befa675a0484d77149e04eb42a5f1fa2d4cfded7b2ce"
+      },
+      {
+        "path": null,
+        "scope": "external",
+        "sha256": "4a183a476baef9abb68d82808d24d8f2907ed7b6cdebff8d03002f45b12e7833"
+      },
+      {
+        "path": "layout/tmds_tx_digital.asbuilt.v",
+        "scope": "repo",
+        "sha256": "348fc3120539de0f91ce474466b1c18b2eb0becedfbb227bd1b5cf75af94be1a"
+      }
+    ]
+  },
+  "provenance": {
+    "klt_version": "0.10.16.dev346+g0863f12a16ff",
+    "klt_git_commit": "0863f12a16ffa2a868009f77573d295606d6cfaf",
+    "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@0863f12a16ffa2a868009f77573d295606d6cfaf",
+    "klayout_version": "0.30.14",
+    "pdk": {
+      "name": "sky130A",
+      "source": "--pdk-root flag",
+      "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+      "install": {
+        "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
+        "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+        "via": "artifact-broker",
+        "synced": "2026-12-26T06:19:48Z"
+      },
+      "store_layout": "manager_family"
+    },
+    "deck": null,
+    "input": {
+      "role": "source",
+      "content_hash": "sha256:8909fba52efd6820b3675489f8165abee2b5be20dbd610cafbead62b9e6b4333"
+    },
+    "request_sha256": "63b53a8a53dc1ad0ebed1cccb5de7a118e70f3646b53c707b4f60adeb44ad696",
+    "sdf_sha256": "91b781643c5e1ffc2f8562816fe2e89eaf7756724a97aa8620f57a60ef9e3d9e"
+  }
+}

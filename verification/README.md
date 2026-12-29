@@ -22,6 +22,7 @@ verification/
   requirements.txt               pinned Python-side toolchain (cocotb)
   _bench_runner.py               shared three-leg runner skeleton (all benches)
   tmds_tx_digital/gate_level/    the top bench on the as-built netlist (below)
+    sdf/                         the same with SDF delays (sdf/README.md)
   <bench-name>/
     <dut_model>.py                independent Python model(s)
     test_<bench-name>.py          cocotb testbench (the test cases)
@@ -190,11 +191,12 @@ the route wrote and LVS compares with the layout, through
 `klt functional-verification` with the PDK's `sky130_fd_sc_hd` Verilog
 models.
 
-**It covers function, not timing.** Gates and flops have zero delay, no SDF
-is annotated, and the clock periods are only labels on the waveform. A pass
-says the netlist computes what the RTL bench checks; it says nothing about
-whether the routed block does so at 720p60. That is STA's question
-(`flow/README.md`).
+**This run covers function, not timing.** Gates and flops have zero delay, no
+SDF is annotated, and the clock periods are only labels on the waveform. A
+pass says the netlist computes what the RTL bench checks; it says nothing
+about whether the routed block does so at 720p60. The run with back-annotated
+delays is [`tmds_tx_digital/gate_level/sdf/`](tmds_tx_digital/gate_level/sdf/README.md),
+and timing closure is STA's question (`flow/README.md`).
 
 ```bash
 python3 verification/tmds_tx_digital/gate_level/runner.py --pdk-root <root>
@@ -377,3 +379,16 @@ earlier one only by saying why.
   above.
 - **RTL runners**, unchanged, same host: all three passed with their negative
   controls failing.
+
+### 2026-12-29 -- bench periods and sample points made selectable; SDF leg added
+
+- **This repository:** the change that introduced `gate_level/sdf/` (issue
+  #52), on top of `7abc239`. It supersedes the reports of the 2026-12-25
+  gate-level record only because the test module changed; without the new
+  plusargs it drives and samples as before.
+- **RTL runners:** all three passed with their negative controls failing
+  (Icarus 13.0, cocotb 2.0.1).
+- **Zero-delay gate level:** same netlist and klt pin as 2026-12-25, 6/6
+  passed; negative control 4/6, as before.
+- **With SDF delays:** 6/6 at four corners, with `ss_n40C_1v60` slower than
+  720p60. Full record in `tmds_tx_digital/gate_level/sdf/README.md`.

@@ -1,0 +1,14 @@
+{
+  "_comment": [
+    "klt pin of the SDF leg only (klt sta for the SDFs, klt functional-verification",
+    "for the runs). The flow and the zero-delay leg stay on layout/toolchain.json.",
+    "",
+    "Issue #52 (2026-12-29): 0863f12a16ff, an untagged development build.",
+    "options.sdf.timing_checks first appears in v0.10.14, but in v0.10.14 and",
+    "v0.10.15 the monitor root makes Icarus simulate interconnect delays in the",
+    "wrong unit (klayout-tools#11859); this commit has that fix. It still needs",
+    "shim/iverilog for klayout-tools#12080."
+  ],
+  "klt_install": "git+https://github.com/2AMLogic/klayout-tools@0863f12a16ffa2a868009f77573d295606d6cfaf",
+  "klt_git_commit": "0863f12a16ffa2a868009f77573d295606d6cfaf"
+}

@@ -1,0 +1,871 @@
+{
+  "schema_version": 4,
+  "engine": "icarus",
+  "hdl_toplevel": "tmds_tx_digital",
+  "testbench": "test_tmds_tx_digital",
+  "status": "fail",
+  "test_count": 7,
+  "passed_count": 3,
+  "failed_count": 4,
+  "skipped_count": 0,
+  "tests": [
+    {
+      "name": "test_timebase_is_720p60",
+      "status": "passed",
+      "sim_time_ns": 125.0001,
+      "real_time_s": 0.805384635925293
+    },
+    {
+      "name": "test_reset_holds_the_handoff_quiescent",
+      "status": "passed",
+      "sim_time_ns": 66.75,
+      "real_time_s": 0.15054631233215332
+    },
+    {
+      "name": "test_four_lane_handoff_bit_exact",
+      "status": "failed",
+      "sim_time_ns": 3103.25,
+      "real_time_s": 21.531341075897217,
+      "error_type": "AssertionError",
+      "error_message": "lane clk, frame 0\n  expected character 0b1111100000 (0x3e0), pairs [(0, 0), (0, 0), (0, 1), (1, 1), (1, 1)]\n  reconstructed         0b0011100000 (0x0e0), pairs [(0, 0), (0, 0), (0, 1), (1, 1), (0, 0)]\n  first differing pair 4 (bits 8, 9): got (0, 0), expected (1, 1); it is on ser from 13000.0 ps to 15000.0 ps after the release edge"
+    },
+    {
+      "name": "test_forwarded_clock_lane",
+      "status": "failed",
+      "sim_time_ns": 3213.25,
+      "real_time_s": 24.96402931213379,
+      "error_type": "AssertionError",
+      "error_message": "lane clk, frame 0\n  expected character 0b1111100000 (0x3e0), pairs [(0, 0), (0, 0), (0, 1), (1, 1), (1, 1)]\n  reconstructed         0b0011100000 (0x0e0), pairs [(0, 0), (0, 0), (0, 1), (1, 1), (0, 0)]\n  first differing pair 4 (bits 8, 9): got (0, 0), expected (1, 1); it is on ser from 13000.0 ps to 15000.0 ps after the release edge"
+    },
+    {
+      "name": "test_half_rate_clock_on_every_lane",
+      "status": "passed",
+      "sim_time_ns": 98.0,
+      "real_time_s": 0.33109402656555176
+    },
+    {
+      "name": "test_mid_stream_reset_and_recovery",
+      "status": "failed",
+      "sim_time_ns": 703.25,
+      "real_time_s": 4.915922164916992,
+      "error_type": "AssertionError",
+      "error_message": "lane clk, frame 0\n  expected character 0b1111100000 (0x3e0), pairs [(0, 0), (0, 0), (0, 1), (1, 1), (1, 1)]\n  reconstructed         0b0011100000 (0x0e0), pairs [(0, 0), (0, 0), (0, 1), (1, 1), (0, 0)]\n  first differing pair 4 (bits 8, 9): got (0, 0), expected (1, 1); it is on ser from 13000.0 ps to 15000.0 ps after the release edge"
+    },
+    {
+      "name": "sdf_timing_checks",
+      "status": "failed",
+      "sim_time_ns": null,
+      "real_time_s": null,
+      "error_type": "SdfTimingCheckViolation",
+      "error_message": "39305 SDF timing check violation(s), see environment.sdf.timing_checks: width u_ser_clk\\/_47_ negedge CLK limit 0.524 ns observed 0.405 ns at 6.3641 ns; width u_ser_0\\/_47_ negedge CLK limit 0.524 ns observed 0.405 ns at 6.3641 ns; width u_ser_2\\/_47_ negedge CLK limit 0.539 ns observed 0.41 ns at 6.3791 ns; and 39302 more"
+    }
+  ],
+  "coverage": null,
+  "trace": null,
+  "environment": {
+    "engine": "icarus",
+    "engine_version": "13.0",
+    "tools": [],
+    "cocotb_version": "2.0.1",
+    "results_xml": {
+      "path": "verification/tmds_tx_digital/sim_build/sdf/ss_100C_1v60.fast/results_icarus.xml",
+      "scope": "repo",
+      "sha256": "sha256:b37b6380f8b14d84130801ec5652d2e53195d1666629d35ee39a9b79b0e4b53a"
+    },
+    "test_log": {
+      "path": "verification/tmds_tx_digital/sim_build/sdf/ss_100C_1v60.fast/test_icarus.log",
+      "scope": "repo",
+      "sha256": "sha256:0b6487602d627a178c5c377605e50d5369db48aa3cfb83d7a2b1dd28e47645cc"
+    },
+    "build_log": {
+      "path": "verification/tmds_tx_digital/sim_build/sdf/ss_100C_1v60.fast/build_icarus.log",
+      "scope": "repo",
+      "sha256": "sha256:32d6de3225d3f08f0c91005c16e7243ed9d30ca69a886896b912472a4d51e5fb"
+    },
+    "random_seed": 1798569667,
+    "source_defines": [],
+    "env": {},
+    "parameters": {},
+    "plusargs": [
+      "+t_bit=10000",
+      "+sample_delay=12500",
+      "+clk_lag=12500",
+      "+quiet=50000",
+      "+clear_delay=10000"
+    ],
+    "public": "all",
+    "initial_state": null,
+    "runs": null,
+    "sdf": {
+      "file": {
+        "path": null,
+        "scope": "external",
+        "sha256": "sha256:f9ad159349a63a17a373dd0a4470f845656a5ab84a204159791514221e67061a"
+      },
+      "corner": "typ",
+      "entries": "all",
+      "annotated": true,
+      "partial": true,
+      "dropped": {
+        "timingcheck": {
+          "count": 276,
+          "reason": "Icarus Verilog implements SDF delay annotation (IOPATH/INTERCONNECT) but not SDF TIMINGCHECK -- every TIMINGCHECK section in the SDF is dropped, so $setup/$hold/$width checks run against the cell library's own placeholder timing, not the characterised limits in the SDF"
+        },
+        "zero_delay_bus_port_source_interconnect": {
+          "count": 87,
+          "reason": "Icarus Verilog can fail to insert an intermodpath for an INTERCONNECT entry whose source is a bit-selected top-level input port -- such an entry fails with 'Could not find intermodpath!'. Entries whose every min:typ:max delay value is zero model no delay at any corner, so they are removed before annotation and counted here instead of failing the run -- a non-zero-delay entry on the same source is left in place and still fails loudly"
+        },
+        "zero_delay_internal_bus_net_interconnect": {
+          "count": 366,
+          "reason": "Icarus Verilog fails to insert an intermodpath for EVERY INTERCONNECT entry that runs across a bit-select of an internal wire -- both endpoints are ordinary instance pins, and the entry's text is byte-identical to an entry on a scalar net that annotates cleanly, so the decision is made from the netlist the run already compiles (measured live on Icarus 13.0, issue #6075: 0-of-N entries applied at any fanout, unlike a top-level port bit's last-declared-survivor rule). Entries whose every min:typ:max delay value is zero model no delay at any corner, so they are removed before annotation and counted here instead of failing the run -- a non-zero-delay entry on the same net is left in place and still fails loudly"
+        }
+      },
+      "interconnect_delays": {
+        "total": 2208,
+        "non_zero": 0,
+        "unclassified": 0
+      },
+      "model_path_delays_in_force": null,
+      "timescale": "1ns",
+      "time_unit": "1ns",
+      "timing_checks": {
+        "declared": 1824,
+        "evaluated": 1824,
+        "violation_count": 39305,
+        "violations": [
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_clk\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.524,
+            "observed_ns": 0.405,
+            "time_ns": 6.3641,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_0\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.524,
+            "observed_ns": 0.405,
+            "time_ns": 6.3641,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_2\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.539,
+            "observed_ns": 0.41,
+            "time_ns": 6.3791,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_1\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.539,
+            "observed_ns": 0.41,
+            "time_ns": 6.3791,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_clk\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.524,
+            "observed_ns": 0.405,
+            "time_ns": 7.3641,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_0\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.524,
+            "observed_ns": 0.405,
+            "time_ns": 7.3641,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_2\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.539,
+            "observed_ns": 0.41,
+            "time_ns": 7.3791,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_1\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.539,
+            "observed_ns": 0.41,
+            "time_ns": 7.3791,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_clk\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.524,
+            "observed_ns": 0.405,
+            "time_ns": 8.3641,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_0\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.524,
+            "observed_ns": 0.405,
+            "time_ns": 8.3641,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_2\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.539,
+            "observed_ns": 0.41,
+            "time_ns": 8.3791,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_1\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.539,
+            "observed_ns": 0.41,
+            "time_ns": 8.3791,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_clk\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.524,
+            "observed_ns": 0.405,
+            "time_ns": 9.3641,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_0\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.524,
+            "observed_ns": 0.405,
+            "time_ns": 9.3641,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_2\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.539,
+            "observed_ns": 0.41,
+            "time_ns": 9.3791,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_1\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.539,
+            "observed_ns": 0.41,
+            "time_ns": 9.3791,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_clk\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.524,
+            "observed_ns": 0.405,
+            "time_ns": 10.3641,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_0\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.524,
+            "observed_ns": 0.405,
+            "time_ns": 10.3641,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_2\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.539,
+            "observed_ns": 0.41,
+            "time_ns": 10.3791,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_1\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.539,
+            "observed_ns": 0.41,
+            "time_ns": 10.3791,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_clk\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.524,
+            "observed_ns": 0.405,
+            "time_ns": 11.3641,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_0\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.524,
+            "observed_ns": 0.405,
+            "time_ns": 11.3641,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_2\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.539,
+            "observed_ns": 0.41,
+            "time_ns": 11.3791,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_1\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.539,
+            "observed_ns": 0.41,
+            "time_ns": 11.3791,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_clk\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.524,
+            "observed_ns": 0.405,
+            "time_ns": 12.3641,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_0\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.524,
+            "observed_ns": 0.405,
+            "time_ns": 12.3641,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_2\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.539,
+            "observed_ns": 0.41,
+            "time_ns": 12.3791,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_1\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.539,
+            "observed_ns": 0.41,
+            "time_ns": 12.3791,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_clk\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.524,
+            "observed_ns": 0.405,
+            "time_ns": 13.3641,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_0\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.524,
+            "observed_ns": 0.405,
+            "time_ns": 13.3641,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_2\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.539,
+            "observed_ns": 0.41,
+            "time_ns": 13.3791,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_1\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.539,
+            "observed_ns": 0.41,
+            "time_ns": 13.3791,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_clk\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.524,
+            "observed_ns": 0.405,
+            "time_ns": 14.3641,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_0\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.524,
+            "observed_ns": 0.405,
+            "time_ns": 14.3641,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_2\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.539,
+            "observed_ns": 0.41,
+            "time_ns": 14.3791,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_1\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.539,
+            "observed_ns": 0.41,
+            "time_ns": 14.3791,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_clk\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.524,
+            "observed_ns": 0.405,
+            "time_ns": 15.3641,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_0\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.524,
+            "observed_ns": 0.405,
+            "time_ns": 15.3641,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_2\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.539,
+            "observed_ns": 0.41,
+            "time_ns": 15.3791,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_1\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.539,
+            "observed_ns": 0.41,
+            "time_ns": 15.3791,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_clk\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.524,
+            "observed_ns": 0.405,
+            "time_ns": 16.3641,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_0\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.524,
+            "observed_ns": 0.405,
+            "time_ns": 16.3641,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_2\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.539,
+            "observed_ns": 0.41,
+            "time_ns": 16.3791,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_1\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.539,
+            "observed_ns": 0.41,
+            "time_ns": 16.3791,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_clk\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.524,
+            "observed_ns": 0.405,
+            "time_ns": 17.3641,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_0\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.524,
+            "observed_ns": 0.405,
+            "time_ns": 17.3641,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_2\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.539,
+            "observed_ns": 0.41,
+            "time_ns": 17.3791,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_1\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.539,
+            "observed_ns": 0.41,
+            "time_ns": 17.3791,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_clk\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.524,
+            "observed_ns": 0.405,
+            "time_ns": 18.3641,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          },
+          {
+            "check": "WIDTH",
+            "instance": "u_ser_0\\/_47_",
+            "pins": [
+              "negedge CLK"
+            ],
+            "violation": "width",
+            "limit_ns": 0.524,
+            "observed_ns": 0.405,
+            "time_ns": 18.3641,
+            "seed": null,
+            "test": "test_tmds_tx_digital"
+          }
+        ],
+        "violations_truncated": true,
+        "unevaluated": {},
+        "log": {
+          "path": "verification/tmds_tx_digital/sim_build/sdf/ss_100C_1v60.fast/klt_sdf_timing_checks.log",
+          "scope": "repo",
+          "sha256": "sha256:88ee03eb9401e702e426c70e9294f6e7a6e60788329bb6866c0cd309139d87be"
+        }
+      },
+      "input_race": {
+        "monitored": 276,
+        "count": 4,
+        "pins": [
+          {
+            "instance": "u_ser_0\\/_47_",
+            "data_pin": "D",
+            "clock_pin": "CLK",
+            "clock_port": "clk_bit"
+          },
+          {
+            "instance": "u_ser_1\\/_47_",
+            "data_pin": "D",
+            "clock_pin": "CLK",
+            "clock_port": "clk_bit"
+          },
+          {
+            "instance": "u_ser_2\\/_47_",
+            "data_pin": "D",
+            "clock_pin": "CLK",
+            "clock_port": "clk_bit"
+          },
+          {
+            "instance": "u_ser_clk\\/_47_",
+            "data_pin": "D",
+            "clock_pin": "CLK",
+            "clock_port": "clk_bit"
+          }
+        ],
+        "pins_truncated": false,
+        "reason": "A data input changed after a clock edge at its port, and these sequential cells' data pins changed before the annotated clock tree delivered that edge to them, so each sampled a newer value than it held at the port edge. A stimulus that drives inputs too early does this. Inputs are not traced to pins, so this does not by itself rule out a timing problem. Drive inputs after the clock has reached every cell (for example on the inactive edge) and run again."
+      }
+    },
+    "sources": [
+      {
+        "path": null,
+        "scope": "external",
+        "sha256": "7d4b1441d06b0f2b9662befa675a0484d77149e04eb42a5f1fa2d4cfded7b2ce"
+      },
+      {
+        "path": null,
+        "scope": "external",
+        "sha256": "4a183a476baef9abb68d82808d24d8f2907ed7b6cdebff8d03002f45b12e7833"
+      },
+      {
+        "path": "layout/tmds_tx_digital.asbuilt.v",
+        "scope": "repo",
+        "sha256": "348fc3120539de0f91ce474466b1c18b2eb0becedfbb227bd1b5cf75af94be1a"
+      }
+    ]
+  },
+  "provenance": {
+    "klt_version": "0.10.16.dev346+g0863f12a16ff",
+    "klt_git_commit": "0863f12a16ffa2a868009f77573d295606d6cfaf",
+    "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@0863f12a16ffa2a868009f77573d295606d6cfaf",
+    "klayout_version": "0.30.14",
+    "pdk": {
+      "name": "sky130A",
+      "source": "--pdk-root flag",
+      "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+      "install": {
+        "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
+        "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+        "via": "artifact-broker",
+        "synced": "2026-12-26T06:19:48Z"
+      },
+      "store_layout": "manager_family"
+    },
+    "deck": null,
+    "input": {
+      "role": "source",
+      "content_hash": "sha256:8909fba52efd6820b3675489f8165abee2b5be20dbd610cafbead62b9e6b4333"
+    },
+    "request_sha256": "bc6d5972ad036ce31671365df1a54ac0c83d9c8cd8374f6a5129d5503a13d9c0",
+    "sdf_sha256": "f9ad159349a63a17a373dd0a4470f845656a5ab84a204159791514221e67061a"
+  }
+}

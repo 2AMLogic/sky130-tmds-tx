@@ -78,6 +78,8 @@ jobs:
       # changed without a re-run. Simulates nothing (verification/README.md).
       - name: Gate-level reports match the as-built netlist (stdlib only)
         run: python3 -I verification/tmds_tx_digital/gate_level/check_report.py
+      - name: Check the SDF-annotated gate-level evidence
+        run: python3 -I verification/tmds_tx_digital/gate_level/sdf/check_report.py
 
       - name: Install the grader from the layout toolchain pin
         run: python3 -m pip install "$(jq -er .klt_install layout/toolchain.json)"
