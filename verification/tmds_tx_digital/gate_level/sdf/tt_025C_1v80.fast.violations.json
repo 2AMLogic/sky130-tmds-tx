@@ -1,0 +1,13 @@
+{
+ "log_sha256": "sha256:2a3c605778e259b0bf1eea7dbac5352d74ddf6905ac8c7668eb7c64a12e9e24b",
+ "by_check": {
+  "SETUP": 13488,
+  "WIDTH": 28948
+ },
+ "setup_by_instance": {
+  "u_ser_0/_47_": 6742,
+  "u_ser_clk/_47_": 6742,
+  "u_ser_clk/_49_": 1,
+  "u_ser_clk/_50_": 3
+ }
+}

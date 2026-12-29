@@ -1,0 +1,18 @@
+{
+ "log_sha256": "sha256:88ee03eb9401e702e426c70e9294f6e7a6e60788329bb6866c0cd309139d87be",
+ "by_check": {
+  "SETUP": 10201,
+  "WIDTH": 29104
+ },
+ "setup_by_instance": {
+  "u_ser_0/_47_": 6781,
+  "u_ser_0/_50_": 4,
+  "u_ser_0/_51_": 4,
+  "u_ser_1/_50_": 4,
+  "u_ser_1/_51_": 4,
+  "u_ser_2/_50_": 4,
+  "u_ser_clk/_47_": 3392,
+  "u_ser_clk/_50_": 4,
+  "u_ser_clk/_51_": 4
+ }
+}

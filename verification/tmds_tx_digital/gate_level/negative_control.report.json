@@ -13,19 +13,19 @@
       "name": "test_timebase_is_720p60",
       "status": "passed",
       "sim_time_ns": 161.6161,
-      "real_time_s": 0.010058403015136719
+      "real_time_s": 0.015937089920043945
     },
     {
       "name": "test_reset_holds_the_handoff_quiescent",
       "status": "passed",
       "sim_time_ns": 81.81810000000002,
-      "real_time_s": 0.012537002563476562
+      "real_time_s": 0.0542149543762207
     },
     {
       "name": "test_four_lane_handoff_bit_exact",
       "status": "failed",
       "sim_time_ns": 4170.0295,
-      "real_time_s": 0.7746315002441406,
+      "real_time_s": 2.648029088973999,
       "error_type": "AssertionError",
       "error_message": "lane 0, frame 4; symbol sampled at clk_pix edge 1: blanking, ctrl=0b10, data=0xd4\n  expected character 0b0101010100 (0x154), pairs [(0, 0), (1, 0), (1, 0), (1, 0), (1, 0)]\n  reconstructed         0b1101010100 (0x354), pairs [(0, 0), (1, 0), (1, 0), (1, 0), (1, 1)]\n  first differing pair 4 (bits 8, 9): got (1, 1), expected (1, 0); it is on ser from 71380.4 ps to 74074.0 ps after the release edge"
     },
@@ -33,19 +33,19 @@
       "name": "test_forwarded_clock_lane",
       "status": "passed",
       "sim_time_ns": 4318.1775,
-      "real_time_s": 0.7741587162017822
+      "real_time_s": 2.810899257659912
     },
     {
       "name": "test_half_rate_clock_on_every_lane",
       "status": "passed",
       "sim_time_ns": 123.5688999999984,
-      "real_time_s": 0.00802159309387207
+      "real_time_s": 0.06987190246582031
     },
     {
       "name": "test_mid_stream_reset_and_recovery",
       "status": "failed",
       "sim_time_ns": 937.709499999999,
-      "real_time_s": 0.13302063941955566,
+      "real_time_s": 0.5976452827453613,
       "error_type": "AssertionError",
       "error_message": "lane 0, frame 4; symbol sampled at clk_pix edge 1: blanking, ctrl=0b00, data=0x8c\n  expected character 0b1101010100 (0x354), pairs [(0, 0), (1, 0), (1, 0), (1, 0), (1, 1)]\n  reconstructed         0b0101010100 (0x154), pairs [(0, 0), (1, 0), (1, 0), (1, 0), (1, 0)]\n  first differing pair 4 (bits 8, 9): got (1, 0), expected (1, 1); it is on ser from 71380.4 ps to 74074.0 ps after the release edge"
     }
@@ -60,19 +60,19 @@
     "results_xml": {
       "path": "verification/tmds_tx_digital/sim_build/gate_level/negative_control/results_icarus.xml",
       "scope": "repo",
-      "sha256": "sha256:d46a336781801694af2b3ba054b115a15c2fe0990b1b508d1b87bcc14375d4f7"
+      "sha256": "sha256:840228a0122f91094933a8e083c77f59eb2b93cf35b12cdb64febee088bc811e"
     },
     "test_log": {
       "path": "verification/tmds_tx_digital/sim_build/gate_level/negative_control/test_icarus.log",
       "scope": "repo",
-      "sha256": "sha256:6082ec18ef4f878c273093ad6055c7be0354da3ab2f0f9529262d83a4dd87085"
+      "sha256": "sha256:c4289b2db909e4b9233fe007c76350e79b84d9e9dc1922532dc9b16fa553aa5d"
     },
     "build_log": {
       "path": "verification/tmds_tx_digital/sim_build/gate_level/negative_control/build_icarus.log",
       "scope": "repo",
       "sha256": "sha256:96ce4438c8ed49a552018649f32e30662d9cbbe96549f2d41a13c66f263f58bb"
     },
-    "random_seed": 1798193950,
+    "random_seed": 1798569046,
     "source_defines": [],
     "env": {},
     "parameters": {},
@@ -110,7 +110,7 @@
         "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
         "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
         "via": "artifact-broker",
-        "synced": "2026-11-23T06:48:26Z"
+        "synced": "2026-12-26T06:19:48Z"
       },
       "store_layout": "manager_family"
     },

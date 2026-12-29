@@ -1,0 +1,15 @@
+{
+  "_comment": [
+    "Per-corner settings of the SDF-annotated gate-level leg, in ticks of 100 fs",
+    "(the bench's plusargs). README.md here says which delay requires each one.",
+    "t_bit must match the clk_bit period request-sta.json times at that corner.",
+    "fast_t_bit is the negative control's clock, below the STA minimum period."
+  ],
+  "quiet": 50000,
+  "corners": {
+    "ss_n40C_1v60": {"t_bit": 16000, "sample_delay": 13350, "clk_lag": 13500, "clear_delay": 22000, "fast_t_bit": 11000},
+    "ss_100C_1v60": {"t_bit": 13468, "sample_delay": 12500, "clk_lag": 12500, "clear_delay": 21000, "fast_t_bit": 10000},
+    "tt_025C_1v80": {"t_bit": 13468, "sample_delay": 6300, "clk_lag": 6500, "clear_delay": 14000, "fast_t_bit": 5000},
+    "ff_n40C_1v95": {"t_bit": 13468, "sample_delay": 4000, "clk_lag": 4500, "clear_delay": 10000, "fast_t_bit": 4000}
+  }
+}

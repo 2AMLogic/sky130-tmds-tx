@@ -43,6 +43,30 @@ lane-to-lane misalignment this bench exists to catch.
 Absolute frequency is still only a label on the waveform: this shows
 function at the 720p60 periods, not that the logic closes timing there.
 
+Running with back-annotated delays
+---------------------------------
+Five plusargs, all in ticks of 100 fs, exist for the SDF leg
+(``gate_level/sdf/``). Left out, as every other leg leaves them, the bench
+drives and samples exactly as described above.
+
+``+t_bit=``
+    The ``clk_bit`` period; every other period follows from it.
+``+sample_delay=``
+    Added to both sample points of the modelled multiplexer. The DUT's ``ser``
+    settles later, relative to its own ``clk_half`` output, than the middle of
+    the half cycle.
+``+clk_lag=``
+    The most a ``clk_half`` output may lag the ideal ``clk_bit`` edge. Reads of
+    ``clk_half`` move later by this much, and the edge times are bounded by it.
+``+clear_delay=``
+    How long ``rst`` takes to reach ``ser`` in the mid-stream reset test.
+``+quiet=``
+    How long the clocks are held low, with reset asserted and inputs idle,
+    before they start in each test. Without it a test's first inputs move on
+    its first clock edge, and the restarted clocks can cut a pulse short.
+
+Expected values and pair order do not depend on any of them.
+
 Negative control (Leg 3) is not in this file: runner.py runs this same test
 module, unmodified, against negative_control/tmds_tx_digital_broken.v, whose
 lane 1 encoder reads lane 0's data bus, and asserts it fails.
@@ -72,7 +96,7 @@ TICK_FS = 100
 # 720p60 in ticks of 100 fs: the 742.5 MHz bit period is 1346.8013 ps, so
 # 1346.8 ps = 13468 ticks to 100 fs; the pixel period is exactly ten of
 # them, and the half-rate pair cadence is two.
-T_BIT = 13468
+T_BIT = int(cocotb.plusargs.get("t_bit", 13468))
 T_PIX = 10 * T_BIT
 T_HALF = 2 * T_BIT
 
@@ -83,6 +107,12 @@ RELEASE_DELAY = T_BIT // 4
 #: Reading a register right after its clock edge can return the pre-edge
 #: value on Icarus; every read is moved this far past the edge instead.
 SETTLE = T_BIT // 4
+
+# Delay allowances, all zero-delay values unless a plusarg says otherwise.
+SAMPLE_DELAY = int(cocotb.plusargs.get("sample_delay", 0))
+CLK_LAG = int(cocotb.plusargs.get("clk_lag", 0))
+CLEAR_DELAY = int(cocotb.plusargs.get("clear_delay", 1))
+QUIET = int(cocotb.plusargs.get("quiet", 0))
 
 DATA_LANES = (0, 1, 2)
 CLOCK_LANE = "clk"
@@ -158,6 +188,19 @@ class Top:
         # Both go high at the same instant, so every clk_pix rising edge
         # coincides with a clk_bit rising edge: the 10:1, edge-aligned
         # relationship the top's contract assumes.
+        if QUIET:
+            self.dut.rst.value = 1
+            self.drive(((0, 0, 0),) * len(DATA_LANES))
+            cocotb.start_soon(self._start_after_quiet())
+            return
+        self._bit.start()
+        self._pix.start()
+
+    async def _start_after_quiet(self) -> None:
+        await _wait(QUIET // 2)
+        self.dut.clk_bit.value = 0
+        self.dut.clk_pix.value = 0
+        await _wait(QUIET - QUIET // 2)
         self._bit.start()
         self._pix.start()
 
@@ -181,7 +224,7 @@ class Top:
         """Asynchronous assertion, with the pixel side idle."""
         self.dut.rst.value = 1
         self.drive(((0, 0, 0),) * len(DATA_LANES))
-        await _wait(SETTLE)
+        await _wait(QUIET + SETTLE + CLK_LAG)
 
     async def release_reset(self) -> int:
         """Release per the contract and return the sim time of R0.
@@ -221,13 +264,19 @@ class Top:
 
     async def _mux_model(self, lane: str, samples: list[model.Pair], need: int) -> None:
         ser, clk = self.ser(lane), self.clk_half(lane)
-        while len(samples) < need:
-            await RisingEdge(clk)
-            await _wait(T_BIT // 2)  # middle of the high half
+
+        async def sample_cycle() -> None:
+            await _wait(T_BIT // 2 + SAMPLE_DELAY)  # middle of the high half
             lo = int(ser.value) & 1
             await _wait(T_BIT)  # middle of the low half
             hi = (int(ser.value) >> 1) & 1
             samples.append((lo, hi))
+
+        # One sampler per cycle: with +sample_delay the second sample of a
+        # cycle can fall after the next rising edge.
+        for _ in range(need):
+            await RisingEdge(clk)
+            cocotb.start_soon(sample_cycle())
 
     def start_edge_log(self, lane: str, n: int) -> list[tuple[int, int]]:
         """Record ``(time, level)`` of the next ``n`` changes of clk_half_x."""
@@ -239,6 +288,12 @@ class Top:
         while len(log) < n:
             await signal.value_change
             log.append((_now(), int(signal.value)))
+
+
+async def _first_rise(signal) -> int:
+    """The time of the next rising edge of ``signal``."""
+    await RisingEdge(signal)
+    return _now()
 
 
 async def _collect(samples: dict[str, list[model.Pair]], need: int) -> dict[str, list[model.Pair]]:
@@ -352,6 +407,8 @@ def check_all_lanes(pairs: dict[str, list[model.Pair]], symbols: list[tuple[mode
 @cocotb.test()
 async def test_timebase_is_720p60(dut):
     """The clocks really run at 742.5 / 74.25 / 371.25 MHz, to 100 fs.
+
+    (At the default ``+t_bit``; otherwise at the periods that follow from it.)
 
     The exactness of every other test's timing rests on two facts, and both
     are measured here rather than assumed: the simulator advances in steps
@@ -592,9 +649,11 @@ async def test_half_rate_clock_on_every_lane(dut):
         half_edges = top.start_edge_log("0", 21)
         t0 = await top.release_reset()
         levels: list[int] = []
-        for _ in range(41):
-            await RisingEdge(dut.clk_bit)
-            await _wait(SETTLE)
+        await RisingEdge(dut.clk_bit)
+        await _wait(SETTLE + CLK_LAG)
+        for n in range(41):
+            if n:
+                await _wait(T_BIT - T_BIT // 2)
             early = {lane: int(top.clk_half(lane).value) for lane in ALL_LANES}
             await _wait(T_BIT // 2)
             late = {lane: int(top.clk_half(lane).value) for lane in ALL_LANES}
@@ -607,11 +666,17 @@ async def test_half_rate_clock_on_every_lane(dut):
 
         assert len(half_edges) == 21, f"only {len(half_edges)} clk_half edges logged"
         for n, (t, level) in enumerate(half_edges):
-            assert t == t0 + (n + 1) * T_BIT, (
-                f"clk_half edge {n} at {t}, expected {t0 + (n + 1) * T_BIT} "
+            ideal = t0 + (n + 1) * T_BIT
+            assert ideal <= t <= ideal + CLK_LAG, (
+                f"clk_half edge {n} at {t}, expected {ideal} to {ideal + CLK_LAG} "
                 f"(one bit period after the release edge, then after each previous edge)"
             )
             assert level == (n + 1) % 2, f"clk_half edge {n} went to {level}"
+        # Whatever the lag, rising edges and falling edges each repeat exactly.
+        for n, ((a, _), (b, _)) in enumerate(zip(half_edges, half_edges[2:])):
+            assert b - a == T_HALF, f"clk_half edges {n} and {n + 2} are {b - a} ticks apart"
+        lags = [t - (t0 + (n + 1) * T_BIT) for n, (t, _) in enumerate(half_edges)]
+        dut._log.info("clk_half_0 lag behind the ideal edge: %s to %s.", _ps(min(lags)), _ps(max(lags)))
         dut._log.info(
             "clk_half on all 4 lanes: period %s (%.2f MHz), high %s, low %s, first rise one bit "
             "period after the release edge, every change one bit period after the previous.",
@@ -650,17 +715,24 @@ async def test_mid_stream_reset_and_recovery(dut):
         before = {lane: int(top.ser(lane).value) for lane in ALL_LANES}
         assert any(before.values()), f"no lane carried a non-zero pair before reset: {before}"
         dut.rst.value = 1
+        next_bit_edge = cocotb.start_soon(_first_rise(dut.clk_bit))
         await _wait(1)
+        assert all(int(top.clk_half(lane).value) == 1 for lane in ALL_LANES), (
+            "clk_half was not high a quarter period into its cycle -- the no-edge check is void"
+        )
+        # The next rising clk_half edge is 2 T_BIT - SETTLE away, so the read
+        # below still precedes it.
+        assert SETTLE + CLEAR_DELAY < T_HALF, f"+clear_delay={CLEAR_DELAY} is too long"
+        if CLEAR_DELAY > 1:
+            await _wait(CLEAR_DELAY - 1)
         after = {lane: int(top.ser(lane).value) for lane in ALL_LANES}
         assert all(value == 0 for value in after.values()), (
             f"pairs did not clear on reset assertion: {before} -> {after}"
         )
-        assert all(int(top.clk_half(lane).value) == 1 for lane in ALL_LANES), (
-            "clk_half was not high a quarter period into its cycle -- the no-edge check is void"
-        )
 
-        await RisingEdge(dut.clk_bit)
-        await _wait(SETTLE)
+        edge = await next_bit_edge
+        assert edge + SETTLE + CLK_LAG > _now(), "+clear_delay runs past the divider check"
+        await _wait(edge + SETTLE + CLK_LAG - _now())
         dividers = {lane: int(top.clk_half(lane).value) for lane in ALL_LANES}
         assert all(value == 0 for value in dividers.values()), (
             f"dividers did not clear on the first clk_bit edge after reset: {dividers}"

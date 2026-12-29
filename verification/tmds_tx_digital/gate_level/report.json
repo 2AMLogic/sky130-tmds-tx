@@ -13,37 +13,37 @@
       "name": "test_timebase_is_720p60",
       "status": "passed",
       "sim_time_ns": 161.6161,
-      "real_time_s": 0.01334238052368164
+      "real_time_s": 0.03791689872741699
     },
     {
       "name": "test_reset_holds_the_handoff_quiescent",
       "status": "passed",
       "sim_time_ns": 81.81810000000002,
-      "real_time_s": 0.014246702194213867
+      "real_time_s": 0.014313697814941406
     },
     {
       "name": "test_four_lane_handoff_bit_exact",
       "status": "passed",
       "sim_time_ns": 4170.0295,
-      "real_time_s": 0.7669365406036377
+      "real_time_s": 2.6351943016052246
     },
     {
       "name": "test_forwarded_clock_lane",
       "status": "passed",
       "sim_time_ns": 4318.1775,
-      "real_time_s": 0.7593364715576172
+      "real_time_s": 3.1922664642333984
     },
     {
       "name": "test_half_rate_clock_on_every_lane",
       "status": "passed",
       "sim_time_ns": 123.5688999999984,
-      "real_time_s": 0.012419462203979492
+      "real_time_s": 0.03866434097290039
     },
     {
       "name": "test_mid_stream_reset_and_recovery",
       "status": "passed",
       "sim_time_ns": 1934.3415000000005,
-      "real_time_s": 0.3156745433807373
+      "real_time_s": 1.308262586593628
     }
   ],
   "coverage": null,
@@ -56,19 +56,19 @@
     "results_xml": {
       "path": "verification/tmds_tx_digital/sim_build/gate_level/as_built/results_icarus.xml",
       "scope": "repo",
-      "sha256": "sha256:3ad5b26a8f413de9704db7f99edfdb5e797d1b11fecb0b0bae325e9e9998ec1c"
+      "sha256": "sha256:5a8b427cc60a92820ea313eceafaa61b25c9152b98802ce277f5f4a3ef06fcb4"
     },
     "test_log": {
       "path": "verification/tmds_tx_digital/sim_build/gate_level/as_built/test_icarus.log",
       "scope": "repo",
-      "sha256": "sha256:430beaf95c6321de58c57dc4cce744a0c42210f3313aaaebfbea0cd669f3d616"
+      "sha256": "sha256:dcab8f53fd854aeebba3a914f609010aa3a7826ca93358a7f20f5463d587a620"
     },
     "build_log": {
       "path": "verification/tmds_tx_digital/sim_build/gate_level/as_built/build_icarus.log",
       "scope": "repo",
       "sha256": "sha256:96ce4438c8ed49a552018649f32e30662d9cbbe96549f2d41a13c66f263f58bb"
     },
-    "random_seed": 1798193946,
+    "random_seed": 1798569032,
     "source_defines": [],
     "env": {},
     "parameters": {},
@@ -106,7 +106,7 @@
         "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
         "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
         "via": "artifact-broker",
-        "synced": "2026-11-23T06:48:26Z"
+        "synced": "2026-12-26T06:19:48Z"
       },
       "store_layout": "manager_family"
     },

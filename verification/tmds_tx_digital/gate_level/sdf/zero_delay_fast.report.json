@@ -1,0 +1,124 @@
+{
+  "schema_version": 4,
+  "engine": "icarus",
+  "hdl_toplevel": "tmds_tx_digital",
+  "testbench": "test_tmds_tx_digital",
+  "status": "pass",
+  "test_count": 6,
+  "passed_count": 6,
+  "failed_count": 0,
+  "skipped_count": 0,
+  "tests": [
+    {
+      "name": "test_timebase_is_720p60",
+      "status": "passed",
+      "sim_time_ns": 48.0001,
+      "real_time_s": 0.009240865707397461
+    },
+    {
+      "name": "test_reset_holds_the_handoff_quiescent",
+      "status": "passed",
+      "sim_time_ns": 24.300000000000004,
+      "real_time_s": 0.015573978424072266
+    },
+    {
+      "name": "test_four_lane_handoff_bit_exact",
+      "status": "passed",
+      "sim_time_ns": 1238.5,
+      "real_time_s": 1.1383862495422363
+    },
+    {
+      "name": "test_forwarded_clock_lane",
+      "status": "passed",
+      "sim_time_ns": 1282.5,
+      "real_time_s": 1.2449712753295898
+    },
+    {
+      "name": "test_half_rate_clock_on_every_lane",
+      "status": "passed",
+      "sim_time_ns": 36.70000000000027,
+      "real_time_s": 0.011119842529296875
+    },
+    {
+      "name": "test_mid_stream_reset_and_recovery",
+      "status": "passed",
+      "sim_time_ns": 574.5,
+      "real_time_s": 0.45196104049682617
+    }
+  ],
+  "coverage": null,
+  "trace": null,
+  "environment": {
+    "engine": "icarus",
+    "engine_version": "13.0",
+    "tools": [],
+    "cocotb_version": "2.0.1",
+    "results_xml": {
+      "path": "verification/tmds_tx_digital/sim_build/sdf/zero_delay_fast/results_icarus.xml",
+      "scope": "repo",
+      "sha256": "sha256:ee76632af091800f6f8cc2551baf568d9d7f5ea176c9f8d00361fee00a1f9351"
+    },
+    "test_log": {
+      "path": "verification/tmds_tx_digital/sim_build/sdf/zero_delay_fast/test_icarus.log",
+      "scope": "repo",
+      "sha256": "sha256:12a389ee9399c631424b8908284709d3fab2377f154b5539aefe9d7e9f96da6a"
+    },
+    "build_log": {
+      "path": "verification/tmds_tx_digital/sim_build/sdf/zero_delay_fast/build_icarus.log",
+      "scope": "repo",
+      "sha256": "sha256:96ce4438c8ed49a552018649f32e30662d9cbbe96549f2d41a13c66f263f58bb"
+    },
+    "random_seed": 1798570986,
+    "source_defines": [],
+    "env": {},
+    "parameters": {},
+    "plusargs": [
+      "+t_bit=4000"
+    ],
+    "public": "all",
+    "initial_state": null,
+    "runs": null,
+    "sdf": null,
+    "sources": [
+      {
+        "path": null,
+        "scope": "external",
+        "sha256": "7d4b1441d06b0f2b9662befa675a0484d77149e04eb42a5f1fa2d4cfded7b2ce"
+      },
+      {
+        "path": null,
+        "scope": "external",
+        "sha256": "4a183a476baef9abb68d82808d24d8f2907ed7b6cdebff8d03002f45b12e7833"
+      },
+      {
+        "path": "layout/tmds_tx_digital.asbuilt.v",
+        "scope": "repo",
+        "sha256": "348fc3120539de0f91ce474466b1c18b2eb0becedfbb227bd1b5cf75af94be1a"
+      }
+    ]
+  },
+  "provenance": {
+    "klt_version": "0.10.16.dev346+g0863f12a16ff",
+    "klt_git_commit": "0863f12a16ffa2a868009f77573d295606d6cfaf",
+    "klt_reinstall_spec": "klayout-tools @ git+https://github.com/2AMLogic/klayout-tools@0863f12a16ffa2a868009f77573d295606d6cfaf",
+    "klayout_version": "0.30.14",
+    "pdk": {
+      "name": "sky130A",
+      "source": "--pdk-root flag",
+      "version": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+      "install": {
+        "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
+        "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+        "via": "artifact-broker",
+        "synced": "2026-12-26T06:19:48Z"
+      },
+      "store_layout": "manager_family"
+    },
+    "deck": null,
+    "input": {
+      "role": "source",
+      "content_hash": "sha256:8909fba52efd6820b3675489f8165abee2b5be20dbd610cafbead62b9e6b4333"
+    },
+    "request_sha256": "988a37d9cc5ab11562950fadf74992510842ecc3896e9171483dcd7686d61821"
+  }
+}
