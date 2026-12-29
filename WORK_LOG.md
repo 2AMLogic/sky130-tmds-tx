@@ -10,6 +10,10 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-29
+
+- **PR #49**: Record blocked output-stage retries and correct provisional SOA comparison
+
 ### 2026-12-26
 
 - **PR #44**: sim(study): output-stage comparison for #3 (PDK finding, candidates, 28-corner evidence partial on fleet capacity)
