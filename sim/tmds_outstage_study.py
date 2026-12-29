@@ -49,7 +49,6 @@ import hashlib
 import json
 import math
 import os
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -317,65 +316,7 @@ def exclusions(points) -> list[dict]:
 
 
 # ---- devices and requests ----------------------------------------------------
-# The lane workflow's parser knows four-terminal devices only; the isolated
-# NMOS has a fifth (`sub`). Same hierarchical naming, so measurement names
-# match the lane records.
-_DEVICE_RE = re.compile(r"^(x\w+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)(?:\s+(\S+))?\s+sky130_fd_pr__(\w+)",
-                        re.IGNORECASE)
 THICK_MARKS = ("g5v0d10v5", "g5v0d16v0", "20v0", "10v5")   # 5 V-gate-class devices (same gate oxide)
-EXTERNELS = {"tmds_lane": ("d0", "d0b", "d1", "d1b", "clk", "clkb", "en", "vbias", "outp", "outn",
-                           "vdd1v8", "vss"),
-             "bias_tail": ("vbias", "vss")}
-
-
-def devices(netlist: Path, top: str, prefix: str) -> list[dict]:
-    """Every device under ``top`` in a klt-derived block netlist with the
-    hierarchical node names ngspice gives them below ``prefix``; the same
-    walk as ``tmds_lane_pvt.devices`` for five-terminal devices too."""
-    cards: dict[str, list[list[str]]] = {}
-    ports: dict[str, list[str]] = {}
-    scope = None
-    for raw in netlist.read_text().splitlines():
-        line = raw.strip()
-        if line.startswith("+") and scope:
-            cards[scope][-1].extend(line[1:].split())
-            continue
-        if line.startswith(".subckt"):
-            scope = line.split()[1]
-            ports[scope] = line.split()[2:]
-            cards[scope] = []
-        elif line.startswith(".ends"):
-            scope = None
-        elif scope and line and not line.startswith(("*", ".")):
-            cards[scope].append(line.split())
-
-    out: list[dict] = []
-
-    def walk(cell: str, path: str, local: dict[str, str]) -> None:
-        def node(name: str) -> str:
-            return local.get(name.lower(), f"{path}.{name}".lower())
-
-        for tokens in cards.get(cell, []):
-            match = _DEVICE_RE.match(" ".join(tokens))
-            if match:
-                name, d, g, s, b, sub, model = match.groups()
-                dev = {"name": f"{path}.{name}".lower(), "model": model, "d": node(d), "g": node(g),
-                       "s": node(s), "b": node(b)}
-                if sub is not None:
-                    dev["sub"] = node(sub)
-                out.append(dev)
-        for tokens in cards.get(cell, []):
-            if tokens[0].lower().startswith("x") and not _DEVICE_RE.match(" ".join(tokens)):
-                inst, actuals, child = tokens[0], tokens[1:-1], tokens[-1]
-                walk(child, f"{path}.{inst}".lower(), {f.lower(): node(a) for f, a in zip(ports[child], actuals)})
-
-    header = next(l.split() for l in netlist.read_text().splitlines()
-                  if l.strip().startswith(f".subckt {top} "))
-    externals = EXTERNELS[top]
-    if len(externals) != len(header) - 2:
-        raise SystemExit(f"{netlist}: port list changed; update devices()")
-    walk(top, prefix, {formal.lower(): net for formal, net in zip(header[2:], externals)})
-    return out
 
 
 def oxide(model: str) -> str:
@@ -395,35 +336,13 @@ def candidate_netlists(candidate: str) -> tuple[tuple, tuple]:
 def all_devices(candidate: str) -> list[dict]:
     devs: list[dict] = []
     for netlist, top, prefix in candidate_netlists(candidate):
-        devs += devices(netlist, top, prefix)
+        devs += lane.devices(netlist, top, prefix)
     return devs
 
 
 def output_devices(candidate: str) -> list[dict]:
     """The pad-facing devices of a cell: those whose drain is OUTP or OUTN."""
     return [d for d in all_devices(candidate) if d["d"] in ("outp", "outn")]
-
-
-def soa_measurements(devs: list[dict], state: str, t_from: float, t_to: float) -> list[dict]:
-    """The lane workflow's per-device SOA set, with the study's oxide classes:
-    peak absolute DS, GD, GS per device and, for every 5 V-gate-class NMOS,
-    the signed extrema of V(body) - V(source)."""
-    entries = []
-    for d in devs:
-        thick = oxide(d["model"]) == "thick"
-        drain_max = lane.THICK_DRAIN_MAX_V if thick else lane.THIN_OXIDE_MAX_V
-        gate_max = lane.THICK_GATE_MAX_V if thick else lane.THIN_OXIDE_MAX_V
-        if thick:
-            vbs = f"v({d['b']}) - v({d['s']})"
-            for tag, expr, limits in (("bs_min", "vecmin", {"min": lane.THICK_VBS_MIN_V}),
-                                      ("bs_max", "vecmax", {"max": lane.THICK_VBS_MAX_V})):
-                entries.append({"name": f"{state}_{tag}_{_dev_key(d['name'])}", "unit": "V",
-                                "expr": f"{expr}({vbs})", "limits": limits})
-        for tag, a, b, limit in (("ds", d["d"], d["s"], drain_max), ("gd", d["g"], d["d"], gate_max),
-                                 ("gs", d["g"], d["s"], gate_max)):
-            entries.append({"name": f"{state}_{tag}_{_dev_key(d['name'])}", "unit": "V",
-                            "limits": {"max": limit}, "stress": {"a": a, "b": b, "from": t_from, "to": t_to}})
-    return entries
 
 
 def body(candidate: str) -> str:
@@ -485,20 +404,14 @@ def study_measurements(state: str, devs: list[dict]) -> list[dict]:
     return out
 
 
-_SOA_RE = re.compile(r"^(active|disabled)_(ds|gd|gs|bs_min|bs_max)_")
-
-
 def build_request(candidate: str, state: str) -> dict:
     """The lane workflow's request for this candidate at the comparison set:
-    its measurement definitions verbatim, with the SOA entries re-derived
+    its measurement definitions verbatim, with the SOA entries generated
     under the study's oxide classes and the study's additions appended."""
     devs = all_devices(candidate)
-    req = lane.build_request(state, devs)
+    req = lane.build_request(state, devs, oxide)
     req["netlist"] = f"body-{candidate}.spice"
     req["exclude"] = exclusions(comparison_set())
-    tstop = lane.ACTIVE_STOP if state == "active" else lane.DISABLED_STOP
-    req["measurements"] = [m for m in req["measurements"] if not _SOA_RE.match(m["name"])]
-    req["measurements"] += soa_measurements(devs, state, 0.0, tstop)
     req["measurements"] += study_measurements(state, devs)
     return req
 

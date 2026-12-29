@@ -36,6 +36,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import Callable
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "sim"))
@@ -198,21 +199,22 @@ def write_stimulus(path: Path = STIMULUS) -> Path:
 
 # ---- devices and SOA entries ----------------------------------------------
 _DEVICE_RE = re.compile(
-    r"^(x\w+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)\s+sky130_fd_pr__(\w+)", re.IGNORECASE
+    r"^(x\w+)\s+(\S+)\s+(\S+)\s+(\S+)\s+(\S+)(?:\s+(\S+))?\s+sky130_fd_pr__(\w+)", re.IGNORECASE
 )
 
 
 def devices(netlist: Path, top: str, prefix: str) -> list[dict]:
     """Every device under ``top`` in a klt-derived block netlist, with the
     hierarchical node names ngspice gives them below ``prefix``. Terminals
-    wired to a subcircuit port resolve to the parent's net, as ngspice does."""
-    cards: dict[str, list[tuple[str, list[str]]]] = {}
+    wired to a subcircuit port resolve to the parent's net, as ngspice does.
+    A device with a fifth terminal (the isolated NMOS) also carries ``sub``."""
+    cards: dict[str, list[list[str]]] = {}
     ports: dict[str, list[str]] = {}
     scope = None
     for raw in netlist.read_text().splitlines():
         line = raw.strip()
         if line.startswith("+") and scope:
-            cards[scope][-1][1].extend(line[1:].split())
+            cards[scope][-1].extend(line[1:].split())
             continue
         if line.startswith(".subckt"):
             scope = line.split()[1]
@@ -221,7 +223,7 @@ def devices(netlist: Path, top: str, prefix: str) -> list[dict]:
         elif line.startswith(".ends"):
             scope = None
         elif scope and line and not line.startswith(("*", ".")):
-            cards[scope].append((line, line.split()))
+            cards[scope].append(line.split())
 
     out: list[dict] = []
 
@@ -229,13 +231,16 @@ def devices(netlist: Path, top: str, prefix: str) -> list[dict]:
         def node(name: str) -> str:
             return local.get(name.lower(), f"{path}.{name}".lower())
 
-        for _, tokens in cards.get(cell, []):
+        for tokens in cards.get(cell, []):
             match = _DEVICE_RE.match(" ".join(tokens))
             if match:
-                name, d, g, s, b, model = match.groups()
-                out.append({"name": f"{path}.{name}".lower(), "model": model,
-                            "d": node(d), "g": node(g), "s": node(s), "b": node(b)})
-        for _, tokens in cards.get(cell, []):
+                name, d, g, s, b, sub, model = match.groups()
+                dev = {"name": f"{path}.{name}".lower(), "model": model,
+                       "d": node(d), "g": node(g), "s": node(s), "b": node(b)}
+                if sub is not None:
+                    dev["sub"] = node(sub)
+                out.append(dev)
+        for tokens in cards.get(cell, []):
             if tokens[0].lower().startswith("x") and not _DEVICE_RE.match(" ".join(tokens)):
                 inst, actuals, child = tokens[0], tokens[1:-1], tokens[-1]
                 child_local = {f.lower(): node(a) for f, a in zip(ports[child], actuals)}
@@ -260,12 +265,14 @@ def _key(text: str) -> str:
     return re.sub(r"[^A-Za-z0-9_]", "_", text).strip("_")
 
 
-def soa_measurements(devs: list[dict], state: str, t_from: float, t_to: float) -> list[dict]:
+def soa_measurements(devs: list[dict], state: str, t_from: float, t_to: float,
+                     classify: Callable[[str], str] = oxide) -> list[dict]:
     """One ``stress`` entry per device terminal pair, graded against the
-    device's rating, plus signed body bias extrema for each thick NMOS."""
+    device's rating, plus signed body bias extrema for each thick NMOS.
+    ``classify`` maps a model name to ``"thick"`` or ``"thin"``."""
     entries = []
     for d in devs:
-        thick = oxide(d["model"]) == "thick"
+        thick = classify(d["model"]) == "thick"
         drain_max = THICK_DRAIN_MAX_V if thick else THIN_OXIDE_MAX_V
         gate_max = THICK_GATE_MAX_V if thick else THIN_OXIDE_MAX_V
         pairs = [("ds", d["d"], d["s"], drain_max), ("gd", d["g"], d["d"], gate_max),
@@ -297,7 +304,8 @@ def _mean(expr: str, t1: float, t2: float) -> str:
     return f"mean(({expr})*{w})/mean({w})"
 
 
-def build_request(state: str, devs: list[dict]) -> dict:
+def build_request(state: str, devs: list[dict],
+                  classify: Callable[[str], str] = oxide) -> dict:
     active = state == "active"
     tstop = ACTIVE_STOP if active else DISABLED_STOP
     e1, e2 = EYE_FROM_UI * UI, (EYE_FROM_UI + EYE_UIS) * UI
@@ -373,7 +381,7 @@ def build_request(state: str, devs: list[dict]) -> dict:
          "energy": {"source": "vavcc", "voltage": "v(avcc)", "from": window[0], "to": window[1]}},
         {"name": "i_iref", "unit": "A", "expr": _mean("viref#branch", *window)},
     ]
-    measurements += soa_measurements(devs, state, 0.0, tstop)
+    measurements += soa_measurements(devs, state, 0.0, tstop, classify)
     return {
         "netlist": "body.spice",
         "netlist_source": "schematic",
