@@ -7,9 +7,7 @@ rule every digital bench here follows. Recorded results are append-only
 evidence: a result is never deleted, only superseded by a later record that
 says why (see "Recorded runs").
 
-The two cells under `rtl/` and two of the three benches are reused from the
-fleet's gf180mcu TMDS transmitter at a pinned commit; `REUSE.md` says which
-files are byte-exact copies and which were adapted, and
+The cells under `rtl/` and two of the three benches come from the fleet's gf180mcu TMDS transmitter at a pinned commit; `REUSE.md` says which files are byte-exact copies and which were adapted (the serializer, since `spec/decision-records/0002`), and
 `python3 -I scripts/reuse-check.py` (run by CI) fails if a byte-exact copy
 drifts. Some comments in the benches still cite that upstream repository's
 documents; `REUSE.md` maps the citations.
@@ -359,6 +357,28 @@ earlier one only by saying why.
   edge, 64 frames per lane matched exactly after the second release.
   Negative control: 2/6 failed (the two lane-data tests), as required.
 
+### 2026-12-24 -- the serializer with the divider's feedback register
+
+- **This repository:** the change that gives each divide-by-two a feedback
+  register (`spec/decision-records/0002-divider-feedback-register.md`), on
+  top of `b2b89ea` -- the commit this entry first appears in.
+- **Upstream pin:** `2AMLogic/gf180-tmds-tx@88355642da7f81456837d66e126772418f4397b6`,
+  unchanged. `rtl/tmds_serializer.v` is now an adapted copy:
+  `python3 -I scripts/reuse-check.py`: PASS, 9 pinned files byte-identical, 4
+  adapted.
+- **Tools:** Icarus Verilog 13.0 (stable), cocotb 2.0.1, Python 3.12.3, Yosys
+  0.67 (elaboration smoke check: "Found and reported 0 problems").
+- **Result:** all three benches pass with their negative controls failing as
+  they must. Encoder: real DUT 3 of 3, broken DUT 1 of 3 failing. Serializer:
+  real DUT 5 of 5, broken DUT 3 of 5 failing. Top: real DUT 6 of 6, broken DUT
+  2 of 6 failing. The top bench's reset tests are the ones that see the
+  change: `clk_half_x` still clears on the next `clk_bit` edge and its first
+  edge after a release is still one bit period later.
+- **Why again:** the bench modules, the models and the negative controls are
+  unchanged; only the DUT under the serializer and top benches changed. The
+  entry before this one stands for the encoder and for the benches
+  themselves.
+
 ### 2026-12-25 -- first gate-level run of the top bench on the as-built netlist
 
 - **This repository:** the change that introduced `gate_level/`, on top of
@@ -377,3 +397,16 @@ earlier one only by saying why.
   above.
 - **RTL runners**, unchanged, same host: all three passed with their negative
   controls failing.
+
+### 2026-12-28 -- gate-level run on the feedback-register netlist
+
+- **This repository:** the merge of `main` into the change that adds the
+  divider's feedback register; the netlist of the entry above is superseded
+  because that change reroutes the block.
+- **Netlist:** `layout/tmds_tx_digital.asbuilt.v`, sha256
+  `de2831e601869ad6463b9bf9b96c803725dd334fece7d1bb4b8028fb2d398f8d`.
+- **Tools:** as in the entry above (klt 0.10.10, the pin; same open_pdks).
+- **As-built netlist:** 6/6 passed, zero delay (`report.json`).
+- **Negative control:** 4/6 passed; `test_four_lane_handoff_bit_exact` and
+  `test_mid_stream_reset_and_recovery` failed, as required.
+- **Not re-run:** the unit-delay diagnostic.

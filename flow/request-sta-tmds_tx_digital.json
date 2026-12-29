@@ -32,7 +32,7 @@
     "generated_clocks": [
       {
         "source": "clk_bit",
-        "pin": "u_ser_0/_47_/Q",
+        "pin": "u_ser_0/_51_/Q",
         "edges": [
           3,
           5,
@@ -41,7 +41,7 @@
       },
       {
         "source": "clk_bit",
-        "pin": "u_ser_1/_47_/Q",
+        "pin": "u_ser_1/_51_/Q",
         "edges": [
           3,
           5,
@@ -50,7 +50,7 @@
       },
       {
         "source": "clk_bit",
-        "pin": "u_ser_2/_47_/Q",
+        "pin": "u_ser_2/_51_/Q",
         "edges": [
           3,
           5,
@@ -59,7 +59,7 @@
       },
       {
         "source": "clk_bit",
-        "pin": "u_ser_clk/_47_/Q",
+        "pin": "u_ser_clk/_51_/Q",
         "edges": [
           3,
           5,
@@ -269,14 +269,18 @@
       }
     },
     "report_instances": [
-      "u_ser_0/_47_",
-      "u_ser_1/_47_",
-      "u_ser_2/_47_",
-      "u_ser_clk/_47_",
-      "u_ser_0/_48_",
-      "u_ser_1/_48_",
-      "u_ser_2/_48_",
-      "u_ser_clk/_48_",
+      "u_ser_0/_51_",
+      "u_ser_0/_66_",
+      "u_ser_1/_51_",
+      "u_ser_1/_66_",
+      "u_ser_2/_51_",
+      "u_ser_2/_66_",
+      "u_ser_clk/_51_",
+      "u_ser_clk/_66_",
+      "u_ser_0/_52_",
+      "u_ser_1/_52_",
+      "u_ser_2/_52_",
+      "u_ser_clk/_52_",
       "u_enc_0/_470_",
       "u_enc_0/_471_",
       "u_enc_0/_472_",

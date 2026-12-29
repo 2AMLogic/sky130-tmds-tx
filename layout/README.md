@@ -64,13 +64,8 @@ read with one island per supply and the n-well tap checked. The antenna half
 of ERC is `clean_partial` because `sky130` publishes limits for li1, met1 and
 met2 only; every graded gate passes.
 
-The block is 23 441 um² of die (20 495 um² of core) at the 720p60 operating
-point. That is a measured, DRC-clean, LVS-matched layout, and `README.md`'s
+The block is 23 716 um² of die (21 021 um² of core) at the 720p60 operating point, with the divider's feedback registers of `spec/decision-records/0002`. That is a measured, DRC-clean, LVS-matched layout, and `README.md`'s
 status line is where it gets cited once that line is next updated; this file
 records it so the number has a source.
 
-The routed timing record in `flow/README.md` shows nonnegative required
-slack at five of six corners with zero clock uncertainty and no timing
-derate. Three of the four divide-by-two toggle loops fail at `ss_n40C_1v60`
-under that model, by up to 0.082 ns. The reset release into every divider is
-measured on its own at both slow corners and passes.
+The routed timing record in `flow/README.md` shows nonnegative required setup slack at all six corners with zero clock uncertainty and no timing derate, the four divide-by-two toggle loops included. The one required path that fails is the removal check on the feedback registers' reset: -0.021 ns on two lanes at `ss_n40C_1v60`. Both divider registers of every lane are read from the routed netlist on every evidence check.

@@ -15,7 +15,7 @@
         "check": "stream_readable",
         "role": "layout",
         "passed": true,
-        "content_hash": "sha256:b4ebcbf36b3cefb938d08f188fe6a8812625a79a40e73290c20988e57003a8dc"
+        "content_hash": "sha256:38106a530f756ee38604d66ab7e3d5167b5a635de1ba37505c60e26c854e9da1"
       },
       {
         "check": "top_cell_non_empty",
@@ -45,7 +45,7 @@
         "path": "layout/tmds_tx_digital.gds",
         "scope": "repo"
       },
-      "content_hash": "sha256:b4ebcbf36b3cefb938d08f188fe6a8812625a79a40e73290c20988e57003a8dc"
+      "content_hash": "sha256:38106a530f756ee38604d66ab7e3d5167b5a635de1ba37505c60e26c854e9da1"
     }
   }
 }

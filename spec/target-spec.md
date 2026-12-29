@@ -272,7 +272,7 @@ Three consequences, recorded for ratification in section 6:
 | D3 | Serializer function and latency (**proposed**) | bit 0 first; five ordered 2-bit pairs per pixel period, the first pair on `ser` five bit periods after the launching pixel edge; the encoder's latency is 4 pixel clocks; all four lanes have the same latency | — | bench | n/a | det. |
 | D4 | Encoder timing, pixel clock (**proposed**) | setup and hold slack ≥ 0 at 74.25 MHz (13.468 ns period), post-route with extracted parasitics | 148.5 MHz | `sta` | STA-8 | det. |
 | D5 | Serializer timing, half-rate clock (**proposed**) | setup and hold slack ≥ 0 at 371.25 MHz (2.694 ns period), post-route with extracted parasitics | does not close at 742.5 MHz (below) | analysis now, `sta` when routed | STA-8 | det. |
-| D6 | Divide-by-two, bit-rate clock (**proposed**) | `rtl/tmds_tx_digital.v` keeps the upstream divider, one toggle flip-flop per lane: setup and hold slack ≥ 0 on each at 742.5 MHz (1.347 ns period), post-route with extracted parasitics | does not close at 1.485 GHz (below) | analysis now, `sta` when routed | STA-8 | det. |
+| D6 | Divide-by-two, bit-rate clock (**proposed**) | `rtl/tmds_tx_digital.v` divides by two once per lane, with a toggle loop closed through a feedback register and a second register that repeats it and drives `clk_half` ([DR-0002](decision-records/0002-divider-feedback-register.md)): setup and hold slack ≥ 0 on each lane's divider at 742.5 MHz (1.347 ns period), post-route with extracted parasitics; and recovery and removal slack ≥ 0, against `clk_bit`, on the `RESET_B` of each lane's feedback register; and the library's minimum pulse width met on the `CLK` pins of both divider registers of each lane (**not met** on the routed block at `ss_n40C_1v60`: eight pins, worst −0.127 ns, [#27](https://github.com/2AMLogic/sky130-tmds-tx/issues/27)) | does not close at 1.485 GHz (below) | analysis now, `sta` when routed | STA-8 | det. |
 | D7 | Pixel-to-half-rate handoff (**proposed**) | every path from the pixel-clock domain into the half-rate domain is timed as a related-clock path, with zero unconstrained paths. The half-rate clock is **5×** the pixel clock and the bit-rate clock 10×. After a pixel rising edge the half-rate rising edges fall at 1, 3, 5, 7 and 9 bit periods. (a) **Character load**: the capture is the half-rate edge at 3 bit periods, with setup and hold slack ≥ 0 against that capture and the 1-bit-period edge. (b) **Boundary detector**: the pixel clock is sampled on every half-rate edge; its rising edge is sampled 1 bit period later, and its falling edge, at 5 bit periods for a 50 % pixel clock, **coincides with a sampling edge**. That path is not claimed to have positive slack: it is a stated exception with its functional argument (section 3.9) | — | `sta` | STA-8 | det. |
 
 D1 to D3 restate what the ported benches under `verification/` verify
@@ -312,7 +312,14 @@ point: input transition 0.01 ns, load 0.5 fF.
 Fan-out, clock-tree skew, wire and clock uncertainty are not in these numbers.
 At 742.5 MHz the divider's clock sees a half period of 0.673 ns against a
 minimum pulse width of 0.454 ns, which leaves 0.219 ns for duty distortion and
-buffer skew on that pin. The pixel-clock domain has a 13.468 ns period against
+buffer skew on that pin. That is the `ss_100C_1v60` figure and not the worst
+corner. At `ss_n40C_1v60`, at the same first table point, the low-pulse minimum
+is 0.542 ns for `dfxtp_1` and 0.550 ns for `dfrtp_1` (the divider now has one of
+each, [DR-0002](decision-records/0002-divider-feedback-register.md)), which
+leaves 0.123 ns. On the routed block there is no headroom left at that corner:
+the worst minimum pulse-width slack is **−0.127 ns**
+([`flow/reports/sta.json`](../flow/reports/sta.json), row D6). The pixel-clock
+domain has a 13.468 ns period against
 the same 0.826 ns floor; its four-stage pipeline was cut for a library whose
 floor was 3.12 ns, so no first-order risk is identified there and STA decides.
 The stretch rate needs a split architecture, as the source block found for its

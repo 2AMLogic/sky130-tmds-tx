@@ -1,0 +1,23 @@
+{
+	"timing__setup__ws": -2.46735,
+	"timing__hold__ws": -1.10938,
+	"timing__setup__tns": -21.0933,
+	"timing__hold__tns": -17.4932,
+	"timing__fmax__clock:clk_pix": 1.34049e+08,
+	"timing__fmax__clock:klt_gen_clk_0": 3.80687e+08,
+	"timing__fmax__clock:klt_gen_clk_1": 3.76828e+08,
+	"timing__fmax__clock:klt_gen_clk_2": 3.83104e+08,
+	"timing__fmax__clock:klt_gen_clk_3": 3.73948e+08,
+	"timing__fmax": 3.83104e+08,
+	"power__internal__total": 0.00224406,
+	"power__switching__total": 0.0011693,
+	"power__leakage__total": 1.22527e-09,
+	"power__total": 0.00341336,
+	"clock__skew__setup": 0.0303366,
+	"flow__warnings__count": 88,
+	"flow__errors__count": 29,
+	"flow__warnings__count:ODB-0220": 1,
+	"flow__warnings__count:STA-0101": 58,
+	"flow__warnings__count:STA-0361": 29,
+	"flow__warnings__type_count": 3
+}

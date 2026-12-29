@@ -95,6 +95,7 @@
       "72/5",
       "72/16",
       "81/4",
+      "81/23",
       "83/44",
       "122/16",
       "235/4",
@@ -974,7 +975,7 @@
         "sha256": "655ebdc75356ff8fc848a3238e6216453dfa3bbcbd8caa34ae4f3298156abeb8",
         "version": "f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
         "via": "artifact-broker",
-        "synced": "2026-11-23T07:17:37Z"
+        "synced": "2026-12-11T08:36:34Z"
       },
       "store_layout": "manager_family"
     },
@@ -984,7 +985,7 @@
       "released": true
     },
     "input": {
-      "content_hash": "sha256:b4ebcbf36b3cefb938d08f188fe6a8812625a79a40e73290c20988e57003a8dc",
+      "content_hash": "sha256:38106a530f756ee38604d66ab7e3d5167b5a635de1ba37505c60e26c854e9da1",
       "role": "layout"
     },
     "klayout_version_mismatch": false

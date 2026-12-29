@@ -1,0 +1,367 @@
+{
+  "schema": "klt.sta.request/1",
+  "def": "../../layout/tmds_tx_digital.def",
+  "hdl_toplevel": "tmds_tx_digital",
+  "pdk": {
+    "cell_library": "sky130_fd_sc_hd",
+    "corners": [
+      "ss_n40C_1v60",
+      "ss_100C_1v60"
+    ]
+  },
+  "spef": "../../layout/tmds_tx_digital.spef",
+  "geometry_source": "routed",
+  "constraints": {
+    "clocks": [
+      {
+        "port": "clk_pix",
+        "period_ns": 13.468013468
+      },
+      {
+        "port": "clk_bit",
+        "period_ns": 1.3468013468
+      }
+    ],
+    "generated_clocks": [
+      {
+        "source": "clk_bit",
+        "pin": "u_ser_0/_51_/Q",
+        "edges": [
+          3,
+          5,
+          7
+        ]
+      },
+      {
+        "source": "clk_bit",
+        "pin": "u_ser_1/_51_/Q",
+        "edges": [
+          3,
+          5,
+          7
+        ]
+      },
+      {
+        "source": "clk_bit",
+        "pin": "u_ser_2/_51_/Q",
+        "edges": [
+          3,
+          5,
+          7
+        ]
+      },
+      {
+        "source": "clk_bit",
+        "pin": "u_ser_clk/_51_/Q",
+        "edges": [
+          3,
+          5,
+          7
+        ]
+      }
+    ],
+    "propagated_clock": true,
+    "input_delays": {
+      "data_0[0]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "data_0[1]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "data_0[2]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "data_0[3]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "data_0[4]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "data_0[5]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "data_0[6]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "data_0[7]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "ctrl_0[0]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "ctrl_0[1]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "de_0": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "data_1[0]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "data_1[1]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "data_1[2]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "data_1[3]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "data_1[4]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "data_1[5]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "data_1[6]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "data_1[7]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "ctrl_1[0]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "ctrl_1[1]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "de_1": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "data_2[0]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "data_2[1]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "data_2[2]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "data_2[3]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "data_2[4]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "data_2[5]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "data_2[6]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "data_2[7]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "ctrl_2[0]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "ctrl_2[1]": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "de_2": {
+        "min_ns": 2.0,
+        "max_ns": 2.0
+      },
+      "rst": {
+        "min_ns": 0.5,
+        "max_ns": 0.5
+      }
+    },
+    "output_delays": {
+      "ser_0[0]": {
+        "clock": "clk_pix",
+        "min_ns": 0.0,
+        "max_ns": 1.2121212121
+      },
+      "ser_0[1]": {
+        "clock": "clk_pix",
+        "min_ns": 0.0,
+        "max_ns": 1.2121212121
+      },
+      "ser_1[0]": {
+        "clock": "clk_pix",
+        "min_ns": 0.0,
+        "max_ns": 1.2121212121
+      },
+      "ser_1[1]": {
+        "clock": "clk_pix",
+        "min_ns": 0.0,
+        "max_ns": 1.2121212121
+      },
+      "ser_2[0]": {
+        "clock": "clk_pix",
+        "min_ns": 0.0,
+        "max_ns": 1.2121212121
+      },
+      "ser_2[1]": {
+        "clock": "clk_pix",
+        "min_ns": 0.0,
+        "max_ns": 1.2121212121
+      },
+      "ser_clk[0]": {
+        "clock": "clk_pix",
+        "min_ns": 0.0,
+        "max_ns": 1.2121212121
+      },
+      "ser_clk[1]": {
+        "clock": "clk_pix",
+        "min_ns": 0.0,
+        "max_ns": 1.2121212121
+      },
+      "clk_half_0": {
+        "clock": "clk_pix",
+        "min_ns": 0.0,
+        "max_ns": 0.6734006734
+      },
+      "clk_half_1": {
+        "clock": "clk_pix",
+        "min_ns": 0.0,
+        "max_ns": 0.6734006734
+      },
+      "clk_half_2": {
+        "clock": "clk_pix",
+        "min_ns": 0.0,
+        "max_ns": 0.6734006734
+      },
+      "clk_half_clk": {
+        "clock": "clk_pix",
+        "min_ns": 0.0,
+        "max_ns": 0.6734006734
+      }
+    },
+    "multicycle_paths": [
+      {
+        "from": "u_ser_0/_66_",
+        "to": "u_ser_0/_66_/D",
+        "setup": 1,
+        "hold": 1
+      },
+      {
+        "from_port": "rst",
+        "to": "u_ser_0/_66_/RESET_B",
+        "setup": 1,
+        "hold": 1
+      },
+      {
+        "from": "u_ser_0/_66_",
+        "to": "u_ser_0/_51_/D",
+        "setup": 1,
+        "hold": 1
+      },
+      {
+        "from_port": "rst",
+        "to": "u_ser_0/_51_/D",
+        "setup": 1,
+        "hold": 1
+      },
+      {
+        "from": "u_ser_1/_66_",
+        "to": "u_ser_1/_66_/D",
+        "setup": 1,
+        "hold": 1
+      },
+      {
+        "from_port": "rst",
+        "to": "u_ser_1/_66_/RESET_B",
+        "setup": 1,
+        "hold": 1
+      },
+      {
+        "from": "u_ser_1/_66_",
+        "to": "u_ser_1/_51_/D",
+        "setup": 1,
+        "hold": 1
+      },
+      {
+        "from_port": "rst",
+        "to": "u_ser_1/_51_/D",
+        "setup": 1,
+        "hold": 1
+      },
+      {
+        "from": "u_ser_2/_66_",
+        "to": "u_ser_2/_66_/D",
+        "setup": 1,
+        "hold": 1
+      },
+      {
+        "from_port": "rst",
+        "to": "u_ser_2/_66_/RESET_B",
+        "setup": 1,
+        "hold": 1
+      },
+      {
+        "from": "u_ser_2/_66_",
+        "to": "u_ser_2/_51_/D",
+        "setup": 1,
+        "hold": 1
+      },
+      {
+        "from_port": "rst",
+        "to": "u_ser_2/_51_/D",
+        "setup": 1,
+        "hold": 1
+      },
+      {
+        "from": "u_ser_clk/_66_",
+        "to": "u_ser_clk/_66_/D",
+        "setup": 1,
+        "hold": 1
+      },
+      {
+        "from_port": "rst",
+        "to": "u_ser_clk/_66_/RESET_B",
+        "setup": 1,
+        "hold": 1
+      },
+      {
+        "from": "u_ser_clk/_66_",
+        "to": "u_ser_clk/_51_/D",
+        "setup": 1,
+        "hold": 1
+      },
+      {
+        "from_port": "rst",
+        "to": "u_ser_clk/_51_/D",
+        "setup": 1,
+        "hold": 1
+      }
+    ],
+    "timing_derate": {
+      "early": 0.95,
+      "late": 1.05
+    }
+  }
+}

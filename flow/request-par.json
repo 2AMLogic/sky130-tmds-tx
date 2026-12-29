@@ -10,14 +10,17 @@
     "as the starter shipped it (met1 followpins, met4 and met5 straps);",
     "gate 1 of flow/README.md reads power.pdn from the response.",
     "constraints.generated_clocks declares the four clk_half_x domains,",
-    "each on its divide-by-two register's Q pin, in klt sta's shape and at",
-    "the reset-defined phase of flow/request-sta-tmds_tx_digital.json:",
-    "edges [3, 5, 7] of clk_bit, rising one bit period after the clk_pix",
-    "edge. That makes each divider output a CTS root and brings its",
-    "registers into repair_timing and the in-flow corner sweep",
-    "(klayout-tools#10034), with the divider's own feedback load kept off",
-    "its tree (klayout-tools#10098); the response's generated_clocks[],",
-    "timing_coverage and stages[cts].feedback_paths are the evidence, and",
+    "each on the Q of the register that drives clk_half_x (div_q, u_ser_x/_51_),",
+    "in klt sta's shape and at the reset-defined phase of",
+    "flow/request-sta-tmds_tx_digital.json: edges [3, 5, 7] of clk_bit, rising",
+    "one bit period after the clk_pix edge. That makes each clk_half output a",
+    "CTS root and brings its registers into repair_timing and the in-flow",
+    "corner sweep (klayout-tools#10034). The toggle loop closes through the",
+    "serializer's own feedback register (div_fb_q, u_ser_x/_66_,",
+    "spec/decision-records/0002), not through that root, so no clock tree",
+    "carries a load inside a divide-by-two loop and the response's",
+    "stages[cts].feedback_paths is empty; flow/check_reports.py gates on it,",
+    "on generated_clocks[] and on timing_coverage.",
     "flow/check_reports.py gates on them.",
     "input_delay_ns is the arrival of rst in the STA request, 0.5 ns after",
     "the clk_pix edge, so repair_timing times the reset release into each",
@@ -36,7 +39,8 @@
     "and max_transition bound the nets that are not clocks; 50 %",
     "utilization shortens wires.",
     "The selectors are instance names of this synthesis. flow/run_flow.py",
-    "checks the four pins against the netlist (verify_sta_selectors) and",
+    "checks the four pins against the netlist (verify_sta_selectors), that",
+    "both divider registers are there with the loop through div_fb_q, and",
     "that this request declares exactly the clocks the STA request does.",
     "The in-flow sweep times placement parasitics and is not this block's",
     "timing: the half-rate domains are signed off by",
@@ -111,7 +115,7 @@
     "generated_clocks": [
       {
         "source": "clk_bit",
-        "pin": "u_ser_0/_47_/Q",
+        "pin": "u_ser_0/_51_/Q",
         "edges": [
           3,
           5,
@@ -120,7 +124,7 @@
       },
       {
         "source": "clk_bit",
-        "pin": "u_ser_1/_47_/Q",
+        "pin": "u_ser_1/_51_/Q",
         "edges": [
           3,
           5,
@@ -129,7 +133,7 @@
       },
       {
         "source": "clk_bit",
-        "pin": "u_ser_2/_47_/Q",
+        "pin": "u_ser_2/_51_/Q",
         "edges": [
           3,
           5,
@@ -138,7 +142,7 @@
       },
       {
         "source": "clk_bit",
-        "pin": "u_ser_clk/_47_/Q",
+        "pin": "u_ser_clk/_51_/Q",
         "edges": [
           3,
           5,

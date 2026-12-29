@@ -6,7 +6,10 @@ would constrain whichever registers inherited the names. verify_sta_selectors
 refuses that. verify_clock_declarations refuses a P&R request that declares
 other clocks than the STA request signs off, so no domain is routed without
 the tree it is later timed under. verify_divider_inputs_request refuses a
-divider-input probe that is not the STA request plus its eight path selections.
+divider-input probe that is not the STA request plus its sixteen path selections.
+verify_divider_structure is part of verify_sta_selectors: it refuses a netlist in
+which synthesis merged a divider's two registers, or in which the register that
+drives clk_half is back inside the toggle loop.
 These tests pin all three to the committed requests and netlist, and give them
 netlists and requests that have drifted in each way they must catch. Stdlib
 only; no klt is run.
@@ -27,6 +30,8 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(REPO_ROOT / "flow"))
 import run_flow  # (import after a sys.path insert, on purpose)
+check_reports = run_flow.check_reports
+ROOT, FEEDBACK = check_reports.CLOCK_ROOT, check_reports.FEEDBACK
 
 NETLIST = REPO_ROOT / "layout" / "tmds_tx_digital.synth.v"
 REQUEST = REPO_ROOT / "flow" / "request-sta-tmds_tx_digital.json"
@@ -54,12 +59,15 @@ class CommittedSelectors(unittest.TestCase):
         serializer = roles["tmds_serializer"]
         self.assertEqual(sorted(encoder["tmds[0]"]), ["_470_"])
         self.assertEqual(sorted(encoder["tmds[9]"]), ["_479_"])
-        self.assertEqual(serializer["div_q"], ["_47_"])
-        self.assertEqual(serializer["pix_d"], ["_48_"])
-        self.assertEqual(sorted(serializer["sh[0]"]), ["_50_"])
-        self.assertEqual(sorted(serializer["sh[9]"]), ["_59_"])
-        self.assertIn("_47_", serializer["<clk_bit>"])
-        self.assertNotIn("_48_", serializer["<clk_bit>"])
+        self.assertEqual(serializer["div_q"], [check_reports.CLOCK_ROOT])
+        self.assertEqual(serializer["div_fb_q"], [check_reports.FEEDBACK])
+        self.assertEqual(serializer["pix_d"], [check_reports.SAMPLER])
+        self.assertEqual(sorted(serializer["sh[0]"]), [check_reports.SHIFT[0]])
+        self.assertEqual(sorted(serializer["sh[9]"]), [check_reports.SHIFT[9]])
+        self.assertIn(check_reports.CLOCK_ROOT, serializer["<clk_bit>"])
+        self.assertIn(check_reports.FEEDBACK, serializer["<clk_bit>"])
+        self.assertNotIn(check_reports.SAMPLER, serializer["<clk_bit>"])
+        self.assertNotIn(check_reports.SHIFT[0], serializer["<clk_bit>"])
 
 
 class Scratch(unittest.TestCase):
@@ -86,11 +94,11 @@ class DriftedNetlist(Scratch):
 
     def test_negative_control_renumbered_character_bit_register(self) -> None:
         netlist = self.renumbered("_472_", "_482_")
-        with self.assertRaisesRegex(run_flow.StageError, "tmds_encoder.*_47\\?_"):
+        with self.assertRaisesRegex(run_flow.StageError, "tmds_encoder.*character bit registers"):
             check(json.loads(REQUEST.read_text(encoding="utf-8")), netlist)
 
     def test_negative_control_renumbered_shift_register(self) -> None:
-        netlist = self.renumbered("_53_", "_63_")
+        netlist = self.renumbered(check_reports.SHIFT[0], "_99_")
         with self.assertRaisesRegex(
             run_flow.StageError, "tmds_serializer.*shift registers"
         ):
@@ -99,8 +107,59 @@ class DriftedNetlist(Scratch):
     def test_negative_control_divider_no_longer_under_the_generated_clock_pin(
         self,
     ) -> None:
-        netlist = self.renumbered("_47_", "_46_")
-        with self.assertRaises(run_flow.StageError):
+        netlist = self.renumbered(ROOT, "_98_")
+        with self.assertRaisesRegex(run_flow.StageError, "clk_half register"):
+            check(json.loads(REQUEST.read_text(encoding="utf-8")), netlist)
+
+    def rewritten(self, edit) -> Path:
+        """The committed netlist with one structural edit applied per lane."""
+        text = NETLIST.read_text(encoding="utf-8")
+        head, marker, tail = text.partition("module tmds_serializer")
+        self.assertTrue(marker)
+        new_tail, count = edit(tail)
+        self.assertGreater(count, 0, "the edit did not apply")
+        tmp = self.scratch() / "rewritten.v"
+        tmp.write_text(head + marker + new_tail, encoding="utf-8")
+        return tmp
+
+    def test_negative_control_synthesis_merged_the_two_registers(self) -> None:
+        # one register, its Q on both nets: the upstream divider again
+        pattern = re.compile(
+            r"sky130_fd_sc_hd__dfrtp_1 " + re.escape(FEEDBACK) + r" \(.*?\);",
+            re.DOTALL,
+        )
+
+        def merge(tail):
+            merged = pattern.sub("", tail)
+            return merged.replace(
+                "assign clk_half = div_q;", "assign div_fb_q = div_q;\n  assign clk_half = div_q;"
+            ), len(pattern.findall(tail))
+
+        netlist = self.rewritten(merge)
+        with self.assertRaisesRegex(run_flow.StageError, "feedback register"):
+            check(json.loads(REQUEST.read_text(encoding="utf-8")), netlist)
+
+    def test_negative_control_clock_root_back_inside_the_loop(self) -> None:
+        # both divider gates read the clk_half register instead of the
+        # feedback register: the tree root is a load in the loop again
+        def loop_through_root(tail):
+            new_tail, count = re.subn(r"\.A\(div_fb_q\)", ".A(div_q)", tail)
+            return new_tail + "  sky130_fd_sc_hd__inv_1 _99_ ( .A(div_fb_q), .Y(_98_) );\n", count
+
+        netlist = self.rewritten(loop_through_root)
+        with self.assertRaisesRegex(
+            run_flow.StageError, "clk_half root is back inside the toggle loop"
+        ):
+            check(json.loads(REQUEST.read_text(encoding="utf-8")), netlist)
+
+    def test_negative_control_feedback_register_drives_a_clock_pin(self) -> None:
+        # the feedback register's Q on a half-rate register's clock: a second
+        # clock, not only the loop's own gate
+        def as_clock(tail):
+            return tail.replace(".CLK(div_q)", ".CLK(div_fb_q)"), tail.count(".CLK(div_q)")
+
+        netlist = self.rewritten(as_clock)
+        with self.assertRaisesRegex(run_flow.StageError, "drives a register pin"):
             check(json.loads(REQUEST.read_text(encoding="utf-8")), netlist)
 
     def test_negative_control_netlist_without_the_expected_registers(self) -> None:
@@ -119,13 +178,13 @@ class DriftedRequest(Scratch):
 
     def test_negative_control_generated_clock_on_the_sampler(self) -> None:
         request = self.request()
-        request["constraints"]["generated_clocks"][1]["pin"] = "u_ser_1/_48_/Q"
+        request["constraints"]["generated_clocks"][1]["pin"] = f"u_ser_1/{check_reports.SAMPLER}/Q"
         with self.assertRaisesRegex(run_flow.StageError, "generated_clocks pins"):
             check(request, NETLIST)
 
     def test_negative_control_report_instances_naming_shift_registers(self) -> None:
         request = self.request()
-        request["constraints"]["report_instances"] = ["u_ser_0/_50_"]
+        request["constraints"]["report_instances"] = [f"u_ser_0/{check_reports.SHIFT[0]}"]
         with self.assertRaisesRegex(run_flow.StageError, "report_instances"):
             check(request, NETLIST)
 
@@ -134,7 +193,7 @@ class DriftedRequest(Scratch):
         # very checks report_instances is there to measure
         for entry in (
             {"from": "u_enc_*/_47?_", "to": "u_ser_*/_5?_", "setup": 1, "hold": 1},
-            {"from": "u_ser_*/_47_", "to": "u_ser_*/_47_", "setup": 2, "hold": 0},
+            {"from": "u_ser_*/_66_", "to": "u_ser_*/_66_", "setup": 2, "hold": 0},
         ):
             with self.subTest(entry=entry):
                 request = self.request()
@@ -202,7 +261,8 @@ class ClockDeclarations(unittest.TestCase):
 
     def test_negative_control_generated_clock_on_the_sampler(self) -> None:
         par_request, sta_request = self.committed()
-        par_request["constraints"]["generated_clocks"][1]["pin"] = "u_ser_1/_48_/Q"
+        pin = par_request["constraints"]["generated_clocks"][1]
+        pin["pin"] = f"u_ser_1/{check_reports.SAMPLER}/Q"
         with self.assertRaisesRegex(run_flow.StageError, "generated_clocks"):
             declare(par_request, sta_request)
 

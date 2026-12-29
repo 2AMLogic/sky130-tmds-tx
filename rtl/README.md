@@ -52,7 +52,7 @@ encoders accept all four control tokens on any lane.
 
 | Clock | At 720p60 | Made by | Clocks |
 |---|---|---|---|
-| `clk_bit` | 742.5 MHz (1.347 ns) | the PLL | the 4 divider flip-flops |
+| `clk_bit` | 742.5 MHz (1.347 ns) | the PLL | the 8 divider flip-flops (2 per lane) |
 | `clk_pix` | 74.25 MHz (13.468 ns) | the PLL, `clk_bit` / 10 | the 3 encoders |
 | `clk_half_x` | 371.25 MHz (2.694 ns) | `clk_bit` / 2, inside the top | the `ser` registers |
 | serial bit | 742.5 Mb/s (1.347 ns) | the final 2:1 multiplexer | not in this module |
@@ -66,30 +66,19 @@ half-rate cycles in the same places. The contract has to hold across the
 block's rate range (250 to 742.5 Mb/s per lane in the target specification);
 only the periods change.
 
-**The generated clocks:** each serializer makes its own `clk_half` with one
-rising-edge toggle flip-flop, so it is 50 % duty whatever `clk_bit`'s duty,
-and all four are the same waveform at their flip-flops (same `clk_bit`, same
-`rst`, same cell). For the physical flow they are four separate generated
+**The generated clocks:** each serializer makes its own `clk_half` with a divide-by-two of two flip-flops, a toggle flop and the register that repeats its value for `clk_half` (`spec/decision-records/0002`), so it is 50 % duty whatever `clk_bit`'s duty, and all four are the same waveform at those registers (same `clk_bit`, same `rst`, same cells). For the physical flow they are four separate generated
 clocks from the one source; skew between them at the loads is routing. Each
 is both the clock of its lane's `ser` register and the clock that lane's
 final multiplexer is expected to sample on both edges.
 
 **Half-rate pair cadence:** five 2-bit words per 74.25 MHz pixel period, on
-a 371.25 MHz cycle. The half-rate registers are one 2:1 multiplexer deep
-(the vendored serializer's header says why), and the divider's own toggle
-path is the only logic at the full bit rate.
+a 371.25 MHz cycle. The half-rate registers are one 2:1 multiplexer deep (the serializer's header, inherited from the source block, says why), and the divider's two one-bit-period paths are the only logic at the full bit rate.
 
 **Measured in `flow/`**: the routed `sky130_fd_sc_hd` implementation of this
 top is recorded under `flow/reports/` (issue #5), and `flow/README.md` is the
 record to read — the clocks as constrained, the corners, and every failing
 path with its numbers. With zero clock uncertainty and no timing derate,
-the pixel-to-half-rate handoff, the half-rate register-to-register select
-paths and the one-bit-period reset release into the dividers are nonnegative
-at all six corners. The divider's own toggle loop fails at `ss_n40C_1v60` on
-three of the four lanes, by up to 0.082 ns, and passes at the five other
-corners. The gf180mcu
-numbers in the vendored serializer's header are that library's and do not
-transfer in either direction; the SKY130 numbers come from that record, not
+the pixel-to-half-rate handoff, the half-rate register-to-register select paths and every path into the dividers have nonnegative setup at all six corners, the four toggle loops included. What fails is the removal check on the feedback flip-flops' reset, by 0.021 ns on two lanes at `ss_n40C_1v60`. The gf180mcu numbers in the serializer's header are that library's and do not transfer in either direction; the SKY130 numbers come from that record, not
 from here.
 
 ### Handoff timing
@@ -121,9 +110,7 @@ three data lanes driven independently.
 
 ### Reset
 
-`rst` may be asserted at any time, asynchronously to both clocks. The
-half-rate registers clear at once, without a clock edge; the dividers clear
-on the next `clk_bit` edge, which stops `clk_half_x` low until release; the
+`rst` may be asserted at any time, asynchronously to both clocks. The half-rate registers and the dividers' toggle flip-flops clear at once, without a clock edge; the `clk_half_x` registers clear on the next `clk_bit` edge, which stops `clk_half_x` low until release; the
 encoders clear on the next `clk_pix` edge, flushing their pipelines. So at
 once every `ser` is `00`, within one bit period every `clk_half_x` is low,
 and within one pixel period every encoder holds the control character.
@@ -137,9 +124,7 @@ from its edges. Released in the other phase, `clk_half_x` rises on the
 `clk_pix` edges themselves and the detector's sample lands on the instant
 `clk_pix` changes, decided by clock-network skew rather than by the design.
 That phase is outside the contract and is not verified. The timing budget
-of the release path is the one from that `clk_pix` register to the four
-divider flip-flops: one bit period, the same as the divider's own toggle
-path.
+of the release path is the one from that `clk_pix` register to the divider flip-flops: one bit period of setup, and on the toggle flip-flops' `RESET_B` a recovery and a removal time against `clk_bit` (`flow/README.md` has the numbers).
 
 `flow/request-par.json` constrains both input clocks with ratio-exact periods
 (`clk_bit` 1.3468013468 ns, `clk_pix` ten times that); the four `clk_half_x`

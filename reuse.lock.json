@@ -15,13 +15,6 @@
           "bytes": 16563
         },
         {
-          "path": "rtl/tmds_serializer.v",
-          "upstream": "rtl/tmds_serializer.v",
-          "git_blob_sha1": "99eff68e9630203e5070949825211c0394a2bd2e",
-          "sha256": "c02a76dbaec3a27089233eb2d933f112de37ec5a5d46e0bd0380adbb51c9324c",
-          "bytes": 10319
-        },
-        {
           "path": "verification/_bench_runner.py",
           "upstream": "verification/_bench_runner.py",
           "git_blob_sha1": "d950dbe33465755a0b5f8e39f6a18ddf9763f948",
@@ -98,6 +91,12 @@
       "upstream": "verification/tmds_serializer/tmds_tx_chain.v",
       "upstream_sha256": "ea936e198220292f1cd7d068ae9700fe32c3b8d996fd99be73b4b48fc57b2d05",
       "note": "wraps tmds_encoder + tmds_serializer directly instead of the upstream tmds_tx_lane.v character-source select"
+    },
+    {
+      "path": "rtl/tmds_serializer.v",
+      "upstream": "rtl/tmds_serializer.v",
+      "upstream_sha256": "c02a76dbaec3a27089233eb2d933f112de37ec5a5d46e0bd0380adbb51c9324c",
+      "note": "divider: the toggle loop closes through a second register div_fb_q, so the register that drives clk_half is no longer a load inside it (spec/decision-records/0002); encoder, reduction, interface and reset contract unchanged"
     }
   ]
 }
