@@ -27,6 +27,7 @@ value to get there.
 | `tmds_tx_digital.sdc` | (compared by `klt sta`) | The constraints of record; `sdc_check` compares every line but the generated-clock and propagated-clock commands |
 | `request-lvs-tmds_tx_digital.json` | `klt lvs` | Gate-level LVS against the as-built netlist, with the power/ground half of the compare |
 | `request-drc-tmds_tx_digital.json` | `klt drc` | klt's curated sky130 rule deck on the routed GDS |
+| `run_pdk_drc.py`, `plant_drc_error.py`, `drc-pdk-*-categories.txt` | `klt drc --engine klayout` | The sky130A PDK's own DRC and density decks on the routed GDS, with planted-error controls. Run by hand, not by `run_flow.py`; records are under `../layout/pdk-drc/records/` |
 | `reports/erc-supply-spec.json` | `klt erc` | Supply spec generated from the P&R report by `klt erc --pnr-response` |
 | `run_flow.py` | driver | Runs the stages in order, writes `reports/`, refuses to run on the wrong klt, stale selectors, a P&R request that declares other clocks or another reset arrival than the STA request, or a divider-input probe that is not the STA request plus its selections |
 | `check_reports.py` | gate | Reads the committed reports and asserts each gate; stdlib, no klt, no PDK (runs in CI) |

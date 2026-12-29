@@ -64,6 +64,15 @@ read with one island per supply and the n-well tap checked. The antenna half
 of ERC is `clean_partial` because `sky130` publishes limits for li1, met1 and
 met2 only; every graded gate passes.
 
+The PDK's `sky130A_mr.drc` and `met_min_ca_density.lydrc` both report
+`clean` on the routed GDS. The manufacturing deck found zero violations
+across 261 categories with front-end, back-end, off-grid, seal-ring and
+floating-metal checks enabled. For density, the deck measured clear area
+on li1 and M1–M5, and an isolated control fired all six maximum-density
+rules. Minimum density and metal fill remain open for chip assembly.
+Rerun `flow/run_pdk_drc.py` when the GDS changes.
+[PDK deck record and controls](pdk-drc/records/20261229-184201-a0e9570/README.md)
+
 The block is 23 441 um² of die (20 495 um² of core) at the 720p60 operating
 point. That is a measured, DRC-clean, LVS-matched layout, and `README.md`'s
 status line is where it gets cited once that line is next updated; this file
