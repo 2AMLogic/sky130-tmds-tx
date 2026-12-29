@@ -229,12 +229,14 @@ under the block's stated reset arrival, 0.5 ns after the `clk_pix` edge.
 - **One more reset check per lane, and it is the open one.** `div_fb_q` is
   clocked by `clk_bit`, which never stops, so the recovery and removal of its
   `RESET_B` are real checks against `clk_bit`. On the routed block the release
-  of `rst` clears recovery by 0.849 ns or more and misses removal by 0.020
+  of `rst` clears recovery by 0.841 ns or more (the least is lane 2 at
+  `ss_100C_1v60`; 0.849 ns at `ss_n40C_1v60`) and misses removal by 0.020
   and 0.021 ns on two lanes at `ss_n40C_1v60`, under the block's stated reset
   arrival of 0.5 ns after the `clk_pix` edge; it clears removal by 0.003 and
   0.004 ns on the same lanes at `ss_100C_1v60`. The source block's `div_q`
   needed `rst` stable for a setup and a hold time around each `clk_bit` edge;
-  this record's register needs it to stay low for a removal time after one.
+  this record's register needs it to stay high (the cell's `RESET_B` low)
+  for a removal time after a rising one.
   Closing it is a change to the reset contract or to the partition, and is
   the operator's ([issue #5](https://github.com/2AMLogic/sky130-tmds-tx/issues/5)).
   Until then row D6 is not met and the timing gate of issue #5 does not pass.

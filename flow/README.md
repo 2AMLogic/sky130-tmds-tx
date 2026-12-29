@@ -192,7 +192,7 @@ the tree.
 
 **What still fails, and why it is held.** The feedback register is clocked by
 `clk_bit`, which never stops, so its reset is checked against real clock
-edges: recovery, which has +0.849 ns or more, and removal. Under the block's
+edges: recovery, which has +0.841 ns or more, and removal. Under the block's
 stated reset arrival, 0.5 ns after the `clk_pix` edge, and with `clk_bit`'s
 edges aligned to `clk_pix`'s, `RESET_B` rises 0.5 ns and one inverter after a
 `clk_bit` edge. On lanes 0 and clk at `ss_n40C_1v60` that is 0.020 and
@@ -201,7 +201,7 @@ it by 0.147 and 0.184 ns, on the clock latency each lane's `clk_bit` leaf
 happens to add. The check is real: a feedback register that left reset at
 that earlier edge would put the first `clk_half` edge one bit period late.
 Fixing it is not another run of this flow. Either the block states a later
-earliest release for `rst` (the path has +0.849 ns of recovery to spend),
+earliest release for `rst` (the path has +0.841 ns of recovery to spend),
 which is a change to the reset contract and the integrator's to make, or the
 divider leaves the standard-cell domain, which also removes the minimum
 pulse-width finding below. The P&R request's `hold_margin_ns` does not reach

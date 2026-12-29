@@ -162,6 +162,34 @@ class DriftedNetlist(Scratch):
         with self.assertRaisesRegex(run_flow.StageError, "drives a register pin"):
             check(json.loads(REQUEST.read_text(encoding="utf-8")), netlist)
 
+    def test_negative_control_feedback_register_drives_clk_half(self) -> None:
+        def forwarded(tail):
+            old = "assign clk_half = div_q;"
+            return tail.replace(old, "assign clk_half = div_fb_q;"), tail.count(old)
+
+        netlist = self.rewritten(forwarded)
+        with self.assertRaisesRegex(run_flow.StageError, "reaches an output port"):
+            check(json.loads(REQUEST.read_text(encoding="utf-8")), netlist)
+
+    def test_negative_control_feedback_register_drives_the_routed_clock_tree(self) -> None:
+        asbuilt = REPO_ROOT / "layout" / "tmds_tx_digital.asbuilt.v"
+        text = asbuilt.read_text(encoding="utf-8")
+        instances = check_reports.serializer_instances(text)
+        feedback_q = instances[f"u_ser_0/{check_reports.FEEDBACK}"][1]["Q"]
+        old = "clkbuf_0_clk_half_0 (.A(clk_half_0),"
+        self.assertEqual(text.count(old), 1)
+        rewired = text.replace(old, f"clkbuf_0_clk_half_0 (.A({feedback_q}),")
+        for source, expected in ((text, True), (rewired, False)):
+            problems, _ = check_reports.divider_structure(
+                check_reports.serializer_instances(source),
+                "0",
+                check_reports.serializer_wiring(source),
+            )
+            if expected:
+                self.assertEqual(problems, [])
+            else:
+                self.assertIn("drives a register pin", "; ".join(problems))
+
     def test_negative_control_netlist_without_the_expected_registers(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             empty = Path(tmp) / "empty.v"

@@ -306,11 +306,14 @@ _REGISTER_PREFIXES = (
 )
 _INSTANCE = re.compile(r"(sky130_fd_sc_hd__\w+)\s+(\\\S+|\S+)\s*\((.*?)\);", re.DOTALL)
 #: Pins a cell drives its net from; every other pin is a load.
-_DRIVER_PINS = ("Q", "X", "Y")
+_DRIVER_PINS = ("Q", "Q_N", "X", "Y", "SUM", "COUT", "COUT_N", "GCLK")
 
 
 def is_register(cell: str) -> bool:
-    return cell.startswith(_REGISTER_PREFIXES)
+    # dlygate*/dlymetal* are delay buffers, not latches.
+    return cell.startswith(_REGISTER_PREFIXES) and not cell.startswith(
+        "sky130_fd_sc_hd__dly"
+    )
 
 
 def serializer_instances(text: str) -> dict[str, tuple[str, dict[str, str]]]:
@@ -366,7 +369,79 @@ def _logic_cone(instances: dict, net: str | None) -> set[str]:
     return inputs
 
 
-def divider_structure(instances: dict, lane: str) -> tuple[list[str], str]:
+def serializer_wiring(text: str) -> tuple[set[str], dict[str, list[str]]]:
+    """The output port names and the `assign` edges (source net -> driven nets)
+    of the scope serializer_instances reads."""
+    bodies = dict(
+        re.findall(r"^module\s+(\w+)\b(.*?)^endmodule", text, re.DOTALL | re.MULTILINE)
+    )
+    body = bodies.get("tmds_serializer", text)
+    outputs = set(
+        re.findall(r"^\s*output\s+(?:\[[^\]]*\]\s*)?(\w+)\s*;", body, re.MULTILINE)
+    )
+    assigns: dict[str, list[str]] = {}
+    for target, source in re.findall(
+        r"^\s*assign\s+([^=;]+?)\s*=\s*([^;]+?)\s*;", body, re.MULTILINE
+    ):
+        for net in re.split(r"[{},\s]+", source):
+            if net:
+                assigns.setdefault(net, []).append(target)
+    return outputs, assigns
+
+
+def _fanout(instances: dict, assigns: dict, net: str) -> tuple[set[str], set[str]]:
+    """Every net `net` reaches through `assign`s and combinational cells (clock
+    buffers included), and every register pin it reaches, as instance/pin."""
+    loads: dict[str, list[tuple[str, str]]] = {}
+    for name, (_, pins) in instances.items():
+        for pin, loaded in pins.items():
+            if pin not in _DRIVER_PINS:
+                loads.setdefault(loaded, []).append((name, pin))
+    nets: set[str] = set()
+    register_pins: set[str] = set()
+    stack = [net]
+    while stack:
+        current = stack.pop()
+        if current in nets:
+            continue
+        nets.add(current)
+        stack.extend(assigns.get(current, []))
+        for name, pin in loads.get(current, []):
+            cell, pins = instances[name]
+            if is_register(cell):
+                register_pins.add(f"{name}/{pin}")
+            else:
+                stack.extend(pins[out] for out in _DRIVER_PINS if out in pins)
+    return nets, register_pins
+
+
+def _port_source(instances: dict, assigns: dict, port: str) -> str:
+    """The net an output port is driven from, looking back through `assign`s and
+    one-input cells (buffers and inverters)."""
+    drivers: dict[str, str] = {}
+    for source, targets in assigns.items():
+        for target in targets:
+            drivers[target] = source
+    for cell, pins in instances.values():
+        inputs = [
+            net
+            for pin, net in pins.items()
+            if pin not in _DRIVER_PINS and not pin.startswith("V")
+        ]
+        if not is_register(cell) and len(inputs) == 1:
+            for out in _DRIVER_PINS:
+                if out in pins:
+                    drivers[pins[out]] = inputs[0]
+    seen: set[str] = set()
+    while port in drivers and port not in seen:
+        seen.add(port)
+        port = drivers[port]
+    return port
+
+
+def divider_structure(
+    instances: dict, lane: str, wiring: tuple[set[str], dict[str, list[str]]]
+) -> tuple[list[str], str]:
     """What is wrong with one lane's divide-by-two, and what was read."""
     root = instances.get(f"u_ser_{lane}/{CLOCK_ROOT}")
     feedback = instances.get(f"u_ser_{lane}/{FEEDBACK}")
@@ -414,15 +489,28 @@ def divider_structure(instances: dict, lane: str) -> tuple[list[str], str]:
                 f"u_ser_{lane}/{name}/D is reached from {CLOCK_ROOT}/Q: the clk_half "
                 "root is back inside the toggle loop"
             )
-    if any(
-        is_register(instances[name][0])
-        for name, (_, pins) in instances.items()
-        for pin, net in pins.items()
-        if net == feedback_q and pin not in _DRIVER_PINS
-    ):
+    outputs, assigns = wiring
+    # A flat netlist has one clk_half port per lane; a hierarchical one has the
+    # serializer's own, and repeats its net names in every lane.
+    port = f"clk_half_{lane}"
+    scope = instances
+    if port not in outputs:
+        port = "clk_half"
+        scope = {k: v for k, v in instances.items() if k.startswith(f"u_ser_{lane}/")}
+    nets, register_pins = _fanout(scope, assigns, feedback_q)
+    allowed = {f"u_ser_{lane}/{name}/D" for name in (CLOCK_ROOT, FEEDBACK)}
+    if register_pins - allowed:
         problems.append(
-            f"u_ser_{lane}: {FEEDBACK}/Q drives a register pin ({', '.join(loads)})"
+            f"u_ser_{lane}: {FEEDBACK}/Q drives a register pin outside the divider's "
+            f"D inputs ({', '.join(sorted(register_pins - allowed))})"
         )
+    reached = sorted({net.split("[")[0] for net in nets} & outputs)
+    if reached:
+        problems.append(
+            f"u_ser_{lane}: {FEEDBACK}/Q reaches an output port ({', '.join(reached)})"
+        )
+    if port not in outputs or _port_source(scope, assigns, port) != root_q:
+        problems.append(f"u_ser_{lane}: output {port} is not driven from {CLOCK_ROOT}/Q")
     return problems, detail
 
 
@@ -433,9 +521,12 @@ def check_divider_registers(tag: str, netlist: Path, checks: Checks) -> None:
     if not netlist.is_file():
         checks.expect(name, False, f"{netlist.relative_to(REPO_ROOT)} is missing")
         return
-    instances = serializer_instances(netlist.read_text(encoding="utf-8"))
-    problems = [problem for lane in LANES for problem in divider_structure(instances, lane)[0]]
-    details = [divider_structure(instances, lane)[1] for lane in LANES]
+    text = netlist.read_text(encoding="utf-8")
+    instances = serializer_instances(text)
+    wiring = serializer_wiring(text)
+    results = [divider_structure(instances, lane, wiring) for lane in LANES]
+    problems = [problem for found, _ in results for problem in found]
+    details = [detail for _, detail in results]
     checks.expect(name, not problems, "; ".join(details) if not problems else "; ".join(problems))
 
 
@@ -661,6 +752,17 @@ def electrical_exemption(electrical: dict) -> str:
     """What the electrical row's PASS does not say when pulse width is violated."""
     if not field(electrical, "min_pulse_width", "violation_count", default=None):
         return ""
+    # The report names only the worst pin, and D6 covers the divider clock pins.
+    worst = field(electrical, "min_pulse_width", "worst_pin", default=None)
+    if worst not in {
+        f"u_ser_{lane}/{name}/CLK" for lane in LANES for name in (CLOCK_ROOT, FEEDBACK)
+    }:
+        return (
+            "; NOT MET: min_pulse_width, which this row and the timing gate do not "
+            "enforce (#27); the worst pin is not a divider clock pin and the other "
+            "violating pins are not reported, so whether spec row D6 is met is not "
+            "established; PASS here means coverage was checked"
+        )
     return (
         "; NOT MET: spec row D6 requires min_pulse_width, which this row and the "
         "timing gate do not enforce (#27); PASS here means coverage was checked"

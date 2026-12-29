@@ -13,6 +13,7 @@ sim/build/
 flow/build/
 # klt's retained engine logs and scripts, written beside the flow/ requests
 flow/.klt/
+flow/sensitivity/.klt/
 # cocotb runner outputs (verification/*/runner.py): rebuilt on every run, never evidence
 verification/*/sim_build/
 verification/*/results.xml

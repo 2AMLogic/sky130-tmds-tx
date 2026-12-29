@@ -309,9 +309,11 @@ def verify_sta_selectors(request: dict, netlist: Path) -> None:
             problems.append(
                 f"tmds_serializer: the {what} {found} is not clocked by clk_bit"
             )
-    instances = check_reports.serializer_instances(netlist.read_text(encoding="utf-8"))
+    text = netlist.read_text(encoding="utf-8")
+    instances = check_reports.serializer_instances(text)
+    wiring = check_reports.serializer_wiring(text)
     for lane in lanes:
-        structure, _ = check_reports.divider_structure(instances, lane)
+        structure, _ = check_reports.divider_structure(instances, lane, wiring)
         problems.extend(structure)
     constraints = request["constraints"]
     expected_pins = sorted(
