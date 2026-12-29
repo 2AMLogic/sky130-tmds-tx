@@ -1,0 +1,29 @@
+{
+ "git": {
+  "commit": "535c731dc6e8843d3be14e0e39cca398699c8007",
+  "short": "535c731",
+  "branch": "feature/issue-54",
+  "dirty": false
+ },
+ "pdk": "open_pdks f6eeac7dad085ffcc829ccfd721f7b4ce39edcf7",
+ "cell_lib_sha256": "6dec6626decd1ee15afacafab9925b1a336ab344b7b5e1bec9d7483f2a6badc3",
+ "backend": "local",
+ "groups": {
+  "probe": [
+   [
+    "ss"
+   ],
+   [
+    -40
+   ],
+   [
+    1.6
+   ]
+  ]
+ },
+ "inputs": {
+  "body.spice": "1c077e215a8f24d86d0a7bcc3d0c7c763900441ff0f19895bd3d906a4ec131d6",
+  "stimulus.spice": "1d7e74a627848640d8c4e1b35011535212661324cf1189ef1a02ae5e8606a9e2",
+  "probe.json": "a1f30156e59eef6d65d9c25d1544956f19aee9b8da080ab635e2608ad7225069"
+ }
+}

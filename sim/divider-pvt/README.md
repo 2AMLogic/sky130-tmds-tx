@@ -2,6 +2,8 @@
 
 Issue [#54](https://github.com/2AMLogic/sky130-tmds-tx/issues/54) compares a positive-edge dynamic divide-by-two with the data-lane library divider at 742.5 MHz. The results feed the [clock pulse-width decision](https://github.com/2AMLogic/sky130-tmds-tx/issues/27).
 
+The [single-corner debug record](records/20261229-182642-535c731.md) covers SS, −40 °C and 1.60 V. Both circuits divide at 742.5 MHz. At 50% input duty the dynamic output measures 50.88% duty and the library output 43.44%. The G45 fleet run is pending.
+
 ## Bench conditions
 
 - **Reference circuit.** In data lane 1, `u_ser_1/_47_` is a `dfxtp_1` with a `nor2_2` driving D. NOR input A is reset and B is Q. Both the reference and the custom divider instantiate the PDK's NOR cell with that pin order. The clock lane uses a different NOR. The SPICE definitions come from `libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice` in the pinned sky130A install. [As-built Verilog](../../layout/tmds_tx_digital.asbuilt.v) · [PDK pin](../toolchain.json)

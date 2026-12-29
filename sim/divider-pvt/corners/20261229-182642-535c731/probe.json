@@ -1,0 +1,141 @@
+{
+ "netlist": "body.spice",
+ "netlist_source": "schematic",
+ "backend": "batch",
+ "engine": "ngspice",
+ "models": {
+  "pdk": "sky130A",
+  "lib": "libs.tech/combined/sky130.lib.spice",
+  "param_file": "libs.ref/sky130_fd_sc_hd/spice/sky130_fd_sc_hd.spice"
+ },
+ "corners": {
+  "process": [
+   "ss"
+  ],
+  "temperature_c": [
+   -40
+  ],
+  "params": {
+   "vdd": [
+    1.6
+   ]
+  }
+ },
+ "analysis": {
+  "kind": "tran",
+  "args": "10p 1139153.7689089p 0 10p"
+ },
+ "options": {
+  "timeout_s": 300,
+  "save_mode": "netlist",
+  "ngspice_init": [
+   "set num_threads=1",
+   "set numdgt=13"
+  ]
+ },
+ "measurements": [
+  {
+   "name": "input_mid",
+   "crossings": {
+    "signal": "v(clk)/v(dynamic)",
+    "level": 0.5,
+    "edge": "either",
+    "max": 10000
+   }
+  },
+  {
+   "name": "dynamic_rail",
+   "unit": "V",
+   "expr": "mean(v(dynamic))"
+  },
+  {
+   "name": "dynamic_mid",
+   "crossings": {
+    "signal": "v(qdynamic)/v(dynamic)",
+    "level": 0.5,
+    "edge": "either",
+    "max": 10000
+   }
+  },
+  {
+   "name": "dynamic_high",
+   "crossings": {
+    "signal": "v(qdynamic)/v(dynamic)",
+    "level": 0.9,
+    "edge": "either",
+    "max": 10000
+   }
+  },
+  {
+   "name": "dynamic_low",
+   "crossings": {
+    "signal": "v(qdynamic)/v(dynamic)",
+    "level": 0.1,
+    "edge": "either",
+    "max": 10000
+   }
+  },
+  {
+   "name": "dynamic_i45",
+   "unit": "A",
+   "spice": ".meas tran dynamic_i45 AVG i(vdynamic) FROM=735396.1931513p TO=751557.8093129p"
+  },
+  {
+   "name": "dynamic_i50",
+   "unit": "A",
+   "spice": ".meas tran dynamic_i50 AVG i(vdynamic) FROM=790574.6443297p TO=806736.2604913p"
+  },
+  {
+   "name": "dynamic_i55",
+   "unit": "A",
+   "spice": ".meas tran dynamic_i55 AVG i(vdynamic) FROM=845753.0955082p TO=861914.7116698p"
+  },
+  {
+   "name": "library_rail",
+   "unit": "V",
+   "expr": "mean(v(library))"
+  },
+  {
+   "name": "library_mid",
+   "crossings": {
+    "signal": "v(qlibrary)/v(library)",
+    "level": 0.5,
+    "edge": "either",
+    "max": 10000
+   }
+  },
+  {
+   "name": "library_high",
+   "crossings": {
+    "signal": "v(qlibrary)/v(library)",
+    "level": 0.9,
+    "edge": "either",
+    "max": 10000
+   }
+  },
+  {
+   "name": "library_low",
+   "crossings": {
+    "signal": "v(qlibrary)/v(library)",
+    "level": 0.1,
+    "edge": "either",
+    "max": 10000
+   }
+  },
+  {
+   "name": "library_i45",
+   "unit": "A",
+   "spice": ".meas tran library_i45 AVG i(vlibrary) FROM=735396.1931513p TO=751557.8093129p"
+  },
+  {
+   "name": "library_i50",
+   "unit": "A",
+   "spice": ".meas tran library_i50 AVG i(vlibrary) FROM=790574.6443297p TO=806736.2604913p"
+  },
+  {
+   "name": "library_i55",
+   "unit": "A",
+   "spice": ".meas tran library_i55 AVG i(vlibrary) FROM=845753.0955082p TO=861914.7116698p"
+  }
+ ]
+}
