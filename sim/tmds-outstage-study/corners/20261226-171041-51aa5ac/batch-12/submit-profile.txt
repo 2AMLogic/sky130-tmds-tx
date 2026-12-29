@@ -1,0 +1,4 @@
+2026-12-29, Codex submitting session after batch-12
+$ aws sts get-caller-identity --profile batch-runner-submit
+The config profile (batch-runner-submit) could not be found
+Exit 255

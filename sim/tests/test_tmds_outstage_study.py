@@ -213,6 +213,7 @@ class RenderTests(unittest.TestCase):
         self.assertFalse(marker.exists())
         rendered = (root / "records" / "test.md").read_text()
         self.assertIn("**Status**: STUDY", rendered)
+        self.assertNotIn("provisional", rendered)
         self.assertIn("submission HEAD `submitted-revision`, dirty: `True`", rendered)
         self.assertIn("has **no** isolated-well 5 V NFET", rendered)
         for cand in study.CANDIDATES:
@@ -225,6 +226,42 @@ class RenderTests(unittest.TestCase):
 
 
 class ReconcileTests(unittest.TestCase):
+    def test_newer_numbered_attempt_wins_with_either_report_directory_spelling(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp)
+            old = bundle / "batch-9" / "current.active" / "report.json"
+            new = bundle / "batch-12" / "current.active.request" / "report.json"
+            for path in (old, new):
+                path.parent.mkdir(parents=True)
+                path.write_text("{}")
+            self.assertEqual(study._reports(bundle), {("current", "active"): new})
+            for attempt in study.reconcile_sets(bundle, []):
+                self.assertEqual(attempt["members"][0]["request"],
+                                 "sim/tmds-outstage-study/current.active.request.json")
+
+    def test_batch_failure_before_a_manifest_still_names_the_requests(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp)
+            attempt = bundle / "batch-11"
+            attempt.mkdir()
+            path = "sim/tmds-outstage-study/flipped.active.request.json"
+            (attempt / "requests.txt").write_text(path + "\n")
+            sets = study.reconcile_sets(bundle, [{"dir": attempt.name, "klt_exit": 1, "max_in_flight": 2}])
+            self.assertEqual(sets[0]["members"], [{"request": path, "status": "requested", "job_id": None}])
+            self.assertIn("no client manifest", study._attempt_line(bundle, sets[0]))
+            self.assertIn("no member result", study.member_history(bundle, sets, "flipped.active")[0][1])
+
+    def test_slim_summary_keeps_the_client_error_without_a_job_id(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            bundle = Path(tmp)
+            out = bundle / "batch"
+            out.mkdir()
+            member = {"status": "error", "job_id": None,
+                      "error": {"code": "submit_failed", "message": "upload failed"}}
+            (bundle / "klt-stdout.json").write_text(json.dumps({"requests": [member]}))
+            study.slim_envelope(bundle, out)
+            self.assertEqual(json.loads((out / "set-summary.json").read_text())["members"], [member])
+
     def test_request_identity_does_not_depend_on_the_submitting_checkout(self):
         name = "current.disabled.request.json"
         portable = f"sim/tmds-outstage-study/{name}"

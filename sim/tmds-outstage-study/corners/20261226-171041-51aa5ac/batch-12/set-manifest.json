@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "requests": [
+    {
+      "index": 0,
+      "request": "/workspace/work/2amlogic-sky130-tmds-tx-de524704/.loom/worktrees/2amlogic-sky130-tmds-tx-de524704/issue-3/sim/tmds-outstage-study/iso5v.disabled.request.json",
+      "dir": "/workspace/work/2amlogic-sky130-tmds-tx-de524704/.loom/worktrees/2amlogic-sky130-tmds-tx-de524704/issue-3/sim/tmds-outstage-study/corners/20261226-171041-51aa5ac/batch-12/iso5v.disabled.request",
+      "status": "error",
+      "job_id": null,
+      "job_ids": [],
+      "attempts": 1
+    },
+    {
+      "index": 1,
+      "request": "/workspace/work/2amlogic-sky130-tmds-tx-de524704/.loom/worktrees/2amlogic-sky130-tmds-tx-de524704/issue-3/sim/tmds-outstage-study/iso20v.active.request.json",
+      "dir": "/workspace/work/2amlogic-sky130-tmds-tx-de524704/.loom/worktrees/2amlogic-sky130-tmds-tx-de524704/issue-3/sim/tmds-outstage-study/corners/20261226-171041-51aa5ac/batch-12/iso20v.active.request",
+      "status": "error",
+      "job_id": null,
+      "job_ids": [],
+      "attempts": 1
+    },
+    {
+      "index": 2,
+      "request": "/workspace/work/2amlogic-sky130-tmds-tx-de524704/.loom/worktrees/2amlogic-sky130-tmds-tx-de524704/issue-3/sim/tmds-outstage-study/iso20v.disabled.request.json",
+      "dir": "/workspace/work/2amlogic-sky130-tmds-tx-de524704/.loom/worktrees/2amlogic-sky130-tmds-tx-de524704/issue-3/sim/tmds-outstage-study/corners/20261226-171041-51aa5ac/batch-12/iso20v.disabled.request",
+      "status": "error",
+      "job_id": null,
+      "job_ids": [],
+      "attempts": 1
+    },
+    {
+      "index": 3,
+      "request": "/workspace/work/2amlogic-sky130-tmds-tx-de524704/.loom/worktrees/2amlogic-sky130-tmds-tx-de524704/issue-3/sim/tmds-outstage-study/cascoded.disabled.request.json",
+      "dir": "/workspace/work/2amlogic-sky130-tmds-tx-de524704/.loom/worktrees/2amlogic-sky130-tmds-tx-de524704/issue-3/sim/tmds-outstage-study/corners/20261226-171041-51aa5ac/batch-12/cascoded.disabled.request",
+      "status": "error",
+      "job_id": null,
+      "job_ids": [],
+      "attempts": 1
+    },
+    {
+      "index": 4,
+      "request": "/workspace/work/2amlogic-sky130-tmds-tx-de524704/.loom/worktrees/2amlogic-sky130-tmds-tx-de524704/issue-3/sim/tmds-outstage-study/flipped.active.request.json",
+      "dir": "/workspace/work/2amlogic-sky130-tmds-tx-de524704/.loom/worktrees/2amlogic-sky130-tmds-tx-de524704/issue-3/sim/tmds-outstage-study/corners/20261226-171041-51aa5ac/batch-12/flipped.active.request",
+      "status": "error",
+      "job_id": null,
+      "job_ids": [],
+      "attempts": 1
+    },
+    {
+      "index": 5,
+      "request": "/workspace/work/2amlogic-sky130-tmds-tx-de524704/.loom/worktrees/2amlogic-sky130-tmds-tx-de524704/issue-3/sim/tmds-outstage-study/flipped.disabled.request.json",
+      "dir": "/workspace/work/2amlogic-sky130-tmds-tx-de524704/.loom/worktrees/2amlogic-sky130-tmds-tx-de524704/issue-3/sim/tmds-outstage-study/corners/20261226-171041-51aa5ac/batch-12/flipped.disabled.request",
+      "status": "error",
+      "job_id": null,
+      "job_ids": [],
+      "attempts": 1
+    }
+  ]
+}
