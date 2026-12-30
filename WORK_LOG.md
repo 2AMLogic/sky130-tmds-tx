@@ -12,6 +12,12 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ### 2026-12-29
 
+- **PR #56**: Run the top digital tests on the routed netlist with SDF delays
+- **PR #55**: Check the digital layout with the PDK's own DRC and density decks
+- **PR #51**: Share the TMDS device walk and generate SOA measurements once per request
+- **Issue #52** (closed): Run the top digital tests on the routed netlist with SDF delays
+- **Issue #53** (closed): Check the digital layout with the PDK's own DRC and density decks
+- **Issue #48** (closed): Share the TMDS device walk and generate SOA measurements once per request
 - **PR #49**: Record blocked output-stage retries and correct provisional SOA comparison
 
 ### 2026-12-26
