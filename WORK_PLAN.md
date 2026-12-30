@@ -7,7 +7,7 @@ The body below is a snapshot of GitHub label state as of the last merged docs-ma
 <!-- Maintained automatically by the Guide triage agent. Manual edits are fine but may be overwritten. -->
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-29T09:51:36Z (snapshot; compare against live labels)_
+_Generated: 2026-12-30T23:00:28Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -66,10 +66,11 @@ Issues carrying `loom:curated`.
 - **#3**: Design 3.3 V thick-oxide TMDS CML open-drain differential driver and 2:1 mux and run 45-corner PVT eye/swing/SOA sims *(curated)* *(held)*
 - **#5**: Close 720p60 SKY130 TMDS digital timing and physical sign-off *(curated)*
 - **#31**: Add the two missing 1.65 V fast corners to the digital STA so it covers the spec's STA-8 set *(curated)* *(held)*
+- **#54**: Measure a transistor-level divide-by-two at 742.5 MHz over 45 corners *(curated)* *(held)*
 
 ## Proposed (Architect / Hermit)
 
-- **#48**: Share the TMDS device walk and generate SOA measurements once per request *(hermit)*
+- **#58**: Remove the SDF runner’s archive-to-build round trip *(hermit)*
 
 ## Epics
 
@@ -87,7 +88,7 @@ _None._
 | Held, no other bucket | 3 |
 | PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 0 |
-| Curated | 3 |
+| Curated | 4 |
 | Architect / Hermit proposals | 1 |
 | Active epics | 0 |
 <!-- guide:plan-body:end -->
