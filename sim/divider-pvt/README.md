@@ -14,7 +14,14 @@ The [single-corner debug record](records/20261229-182642-535c731.md) covers SS, 
 
 ## Running and reproducing a record
 
-Use `python3 sim/divider_pvt.py submit` on a host runtime with the fleet submit profile. It reserves an append-only bundle, runs `klt sim --backend batch --wait-for-capacity 600 --require-pdk-match` for each nine-corner process group and the extra point, then writes the record. Supply `KLT` to select a different klt executable. The PDK must match `sim/toolchain.json`.
+On a host runtime with the `batch-runner-submit` profile, run the following from the repository root. The `KLT` setting selects the revision recorded in the archived slow-corner probe. It supports both crossing measurements and the worker PDK check.
+
+```sh
+export KLT='uvx --from git+https://github.com/2AMLogic/klayout-tools@184df3681f979c7ec1bf0d2303cb6098a04ad8d1 klt'
+python3 sim/divider_pvt.py submit
+```
+
+The driver reserves an append-only bundle, runs `klt sim --backend batch --wait-for-capacity 600 --require-pdk-match` for each nine-corner process group and the extra point, then writes the record. The PDK must match `sim/toolchain.json`.
 
 `python3 sim/divider_pvt.py resume <id>` retries unfinished groups. Each attempt retains its transcript. `python3 sim/divider_pvt.py record <id>` generates the record from completed reports alone. `python3 sim/divider_pvt.py render <id>` prints it again from the archived bundle, including after completion. Use the driver revision in the record. The bundle contains both the clock stimulus and the relative-path requests used for the run.
 
