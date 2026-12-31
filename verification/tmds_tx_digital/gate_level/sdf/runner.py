@@ -148,9 +148,6 @@ def main() -> int:
     env = dict(os.environ, PDK="sky130A", PDK_ROOT=str(Path(args.pdk_root).expanduser()))
 
     make_sdfs(env)
-    for name in evidence.corners(ROOT):
-        data = gzip.decompress((HERE / f"{name}.sdf.gz").read_bytes())
-        (BUILD / "sdf" / f"tmds_tx_digital.{name}.sdf").write_bytes(data)
     env["KLT_REAL_IVERILOG"] = iverilog
     env["PATH"] = f"{HERE / 'shim'}{os.pathsep}{env['PATH']}"
     with concurrent.futures.ThreadPoolExecutor(args.jobs) as pool:
