@@ -10,6 +10,11 @@ Entries are grouped by date, newest first. Each entry references the merged PR o
 
 ## Entries
 
+### 2026-12-31
+
+- **PR #60**: Remove the SDF runner's archive-to-build round trip
+- **Issue #58** (closed): Remove the SDF runner’s archive-to-build round trip
+
 ### 2026-12-29
 
 - **PR #56**: Run the top digital tests on the routed netlist with SDF delays
