@@ -54,7 +54,6 @@ import toolchain_pin  # (import after a sys.path insert, on purpose)
 
 TOP = "tmds_tx_digital"
 PDK_VARIANT = "sky130A"
-STAGES = ("synthesize", "place-and-route", "sta", "sta-divider-inputs", "lvs", "drc", "erc")
 #: Repo-relative, because klt is run from the repo root; the paths inside each
 #: request resolve against the request file's own directory, as klt defines.
 REQUESTS = {
@@ -658,6 +657,8 @@ def freshness(env: dict[str, str]) -> int:
     return 0
 
 
+#: Insertion order is execution order: the flow runs these top to bottom, and
+#: --from starts at the named entry and runs every one after it.
 STAGE_FUNCTIONS = {
     "synthesize": stage_synthesize,
     "place-and-route": stage_place_and_route,
@@ -667,6 +668,7 @@ STAGE_FUNCTIONS = {
     "drc": stage_drc,
     "erc": stage_erc,
 }
+STAGES = tuple(STAGE_FUNCTIONS)
 
 
 def main(argv: list[str] | None = None) -> int:
